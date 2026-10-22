@@ -1,7 +1,7 @@
 """How the real servos answer a command, how noisy that is, and how far the sim is from it.
 
     .venv/bin/python -m hw.actuator_verify --dry                # plan, safety check, sim prediction; arm untouched
-    .venv/bin/python -m hw.actuator_verify                      # run it on the arm (~6 min, torque capped at 60%)
+    .venv/bin/python -m hw.actuator_verify                      # run it on the arm (~6 min, torque capped at 35%)
     .venv/bin/python -m hw.actuator_verify --analyse out/hw/actuator_verify_<stamp>   # re-analyse a recording
 
 The arm is driven from the keep-up start pose through four programs, every
@@ -30,7 +30,14 @@ From those it reports, per joint:
 
 Out: out/hw/actuator_verify_<stamp>/{raw.npz, segments.json, report.txt, fit.json}.
 
-Safety, as in hw/joint_test.py: torque capped (`--torque-cap`, default 0.6),
+Supply voltage, as each servo measures it, is logged through every segment
+and reported: on a battery it sags under load and falls as the pack drains,
+and the servos' speed and torque go with it, so a measurement is only good
+for the voltage it was taken at. The run refuses to start, and stops, below
+`--min-voltage`.
+
+Safety, as in hw/joint_test.py: torque capped (`--torque-cap`, default 0.35 -
+on the 12 V battery 35% is roughly what 70% was on the old 5 V supply),
 every target checked against the joint limits and the sim's table guard before
 anything moves, a load watchdog, and the arm folded and released at the end -
 including on Ctrl-C.
@@ -153,6 +160,7 @@ class Recording:
     cmd_q: np.ndarray
     read_t: np.ndarray
     read_q: np.ndarray
+    volt: np.ndarray | None = None  # (n, 2): time, lowest servo-measured supply voltage
 
     def commanded_at(self, t) -> np.ndarray:
         """Zero-order hold: the latest command sent at or before each time."""
@@ -279,6 +287,13 @@ def summarise(segs: list[Segment], recs: list[Recording], world=None) -> tuple[s
     lines, fit = [], {}
     by = lambda prog: [(s, r) for s, r in zip(segs, recs) if s.program == prog]  # noqa: E731
 
+    volts = [r.volt for r in recs if r.volt is not None and len(r.volt)]
+    if volts:
+        v = np.concatenate(volts)[:, 1]
+        lines += ["SUPPLY VOLTAGE (lowest of the five servos' own readings)",
+                  f"  start {volts[0][0, 1]:.1f} V, end {volts[-1][-1, 1]:.1f} V, lowest {v.min():.1f} V, "
+                  f"mean {v.mean():.2f} V. Speed and torque scale with it: compare runs at like voltages.", ""]
+
     rest = by("rest")
     if rest:
         q = rest[0][1].read_q
@@ -347,6 +362,8 @@ def save(out: Path, segs, recs, args) -> None:
     for i, r in enumerate(recs):
         for k in ("cmd_t", "cmd_q", "read_t", "read_q"):
             arrays[f"{i}_{k}"] = getattr(r, k)
+        if r.volt is not None:
+            arrays[f"{i}_volt"] = r.volt
     np.savez(out / "raw.npz", **arrays)
     (out / "segments.json").write_text(json.dumps(
         {"args": vars(args), "segments": [{"name": s.name, "program": s.program, "joint": s.joint,
@@ -356,7 +373,8 @@ def save(out: Path, segs, recs, args) -> None:
 def load(out: Path) -> tuple[list[Segment], list[Recording]]:
     meta = json.loads((out / "segments.json").read_text())["segments"]
     z = np.load(out / "raw.npz")
-    recs = [Recording(*(z[f"{i}_{k}"] for k in ("cmd_t", "cmd_q", "read_t", "read_q"))) for i in range(len(meta))]
+    recs = [Recording(*(z[f"{i}_{k}"] for k in ("cmd_t", "cmd_q", "read_t", "read_q")),
+                      volt=z[f"{i}_volt"] if f"{i}_volt" in z.files else None) for i in range(len(meta))]
     segs = [Segment(m["name"], m["program"], m["joint"], r.cmd_t, r.cmd_q, m["tail"], m["meta"])
             for m, r in zip(meta, recs)]
     return segs, recs
@@ -388,13 +406,16 @@ def bus_retry(what: str, fn, tries: int = 3, pause: float = 0.3):
             time.sleep(pause)
 
 
-def run_segment(arm, seg: Segment, torque_cap: float, max_overload_s: float = 0.5) -> Recording:
+def run_segment(arm, seg: Segment, torque_cap: float, min_v: float, max_overload_s: float = 0.5) -> Recording:
     """Send the segment's commands on time; read positions as fast as the bus
-    allows in between; abort if a joint stays near the torque cap."""
+    allows in between; abort if a joint stays near the torque cap or the
+    supply sags below `min_v`."""
     from hw import feetech as ft
+    from hw.so101 import LowSupply
 
     bus_retry(f"move to {seg.name}", lambda: arm.move_to(seg.q[0], speed=0.3))
-    cmd_t, cmd_q, read_t, read_q = [], [], [], []
+    cmd_t, cmd_q, read_t, read_q, volt = [], [], [], [], []
+    last_volt = -np.inf
     t0 = time.perf_counter()
     k, n, end = 0, len(seg.t), seg.t[-1] + seg.tail
     last_watch, heavy_since = 0.0, None
@@ -417,6 +438,16 @@ def run_segment(arm, seg: Segment, torque_cap: float, max_overload_s: float = 0.
             read_q.append(arm.to_rad(ticks))
         except ft.BusError:
             pass
+        if now - last_volt > 0.5:
+            last_volt = now
+            try:
+                v = float(arm.voltages().min())
+                volt.append((now, v))
+                if v < min_v:
+                    arm.hold()
+                    raise LowSupply(f"{seg.name}: supply sagged to {v:.1f} V, below {min_v:.1f} V - stopped")
+            except ft.BusError as e:
+                BUS_GLITCHES.append((time.strftime("%H:%M:%S"), f"voltage read: {e}"))
         if now - last_watch > 0.05:
             last_watch = now
             try:
@@ -428,7 +459,8 @@ def run_segment(arm, seg: Segment, torque_cap: float, max_overload_s: float = 0.
             if heavy_since is not None and now - heavy_since > max_overload_s:
                 arm.hold()
                 raise RuntimeError(f"{seg.name}: a joint stayed at the torque cap for {max_overload_s} s - stopped")
-    return Recording(np.array(cmd_t), np.array(cmd_q), np.array(read_t), np.array(read_q))
+    return Recording(np.array(cmd_t), np.array(cmd_q), np.array(read_t), np.array(read_q),
+                     np.array(volt).reshape(-1, 2))
 
 
 def main(argv=None) -> int:
@@ -438,8 +470,10 @@ def main(argv=None) -> int:
     p.add_argument("--programs", nargs="*", default=["rest", "steps", "chirp", "policy"])
     p.add_argument("--joints", nargs="*", default=list(JOINTS))
     p.add_argument("--repeats", type=int, default=5)
-    p.add_argument("--torque-cap", type=float, default=0.6,
+    p.add_argument("--torque-cap", type=float, default=0.35,
                    help="fraction of full servo output; 1.0 measures the true limits - only with someone watching")
+    p.add_argument("--min-voltage", type=float, default=None,
+                   help="refuse to start, and stop, below this supply voltage (default: hw.so101.MIN_SUPPLY_V)")
     args = p.parse_args(argv)
 
     if args.analyse:
@@ -475,11 +509,14 @@ def main(argv=None) -> int:
               "the current sim predicts. Nothing was sent to the servos.\n\n" + report)
         return 0
 
-    from hw.so101 import SO101
+    from hw.so101 import MIN_SUPPLY_V, SO101
 
+    min_v = MIN_SUPPLY_V if args.min_voltage is None else args.min_voltage
     out = ROOT / "out" / "hw" / f"actuator_verify_{time.strftime('%Y%m%d_%H%M%S')}"
     out.mkdir(parents=True, exist_ok=True)
     arm = SO101()
+    v0 = bus_retry("supply check", lambda: arm.check_supply(min_v))  # raises before anything moves
+    print(f"supply {v0:.1f} V (minimum {min_v:.1f} V)", flush=True)
     arm.configure(acceleration=0, torque_limit=int(args.torque_cap * 1000))
     arm.torque(True)
     recs = []
@@ -487,8 +524,9 @@ def main(argv=None) -> int:
         bus_retry("unfold", arm.unfold)
         bus_retry("move to the start pose", lambda: arm.move_to(q0, speed=0.25))
         for i, s in enumerate(segs):
-            print(f"[{i + 1}/{len(segs)}] {s.name}", flush=True)
-            recs.append(run_segment(arm, s, args.torque_cap))
+            v = bus_retry("supply check", lambda: arm.check_supply(min_v))
+            print(f"[{i + 1}/{len(segs)}] {s.name}  ({v:.1f} V)", flush=True)
+            recs.append(run_segment(arm, s, args.torque_cap, min_v))
     finally:
         bus_retry("hold", arm.hold)
         bus_retry("configure", lambda: arm.configure(acceleration=40, torque_limit=int(args.torque_cap * 1000)))

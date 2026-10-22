@@ -97,3 +97,39 @@ def test_the_sim_arm_replays_a_recording(env):
     end = np.searchsorted(rec.grid(), t[1] + 0.7)
     assert sim[end, 2] == pytest.approx(q[1, 2], abs=0.02)
     assert GRID_DT > 0
+
+
+class FakeVoltBus:
+    """Answers a sync read of the voltage register with fixed tenths of a volt."""
+
+    def __init__(self, tenths):
+        self.tenths = tenths
+
+    def sync_read(self, reg, ids):
+        return dict(zip(ids, self.tenths))
+
+
+def test_the_supply_guard_reads_the_lowest_servo_and_refuses_a_flat_battery():
+    from hw.so101 import SO101, LowSupply
+
+    arm = SO101.__new__(SO101)
+    arm.bus = FakeVoltBus([121, 120, 119, 121, 120])
+    assert arm.voltages().tolist() == [12.1, 12.0, 11.9, 12.1, 12.0]
+    assert arm.check_supply(10.5) == pytest.approx(11.9)
+    arm.bus = FakeVoltBus([121, 120, 98, 121, 120])  # one servo sees the sag first
+    with pytest.raises(LowSupply, match="9.8 V"):
+        arm.check_supply(10.5)
+
+
+def test_voltage_survives_saving_and_loading_a_recording(env, tmp_path):
+    import argparse
+
+    from hw.actuator_verify import Segment, load, save
+
+    t, q = steps(env.q0, n=2)
+    rec = synthetic(t, q)
+    rec.volt = np.array([[0.0, 12.0], [0.5, 11.8]])
+    seg = Segment("s", "steps", 2, t, q, meta={"amp": 0.25})
+    save(tmp_path, [seg], [rec], argparse.Namespace(x=1))
+    _, back = load(tmp_path)
+    assert np.allclose(back[0].volt, rec.volt)
