@@ -133,3 +133,22 @@ def test_voltage_survives_saving_and_loading_a_recording(env, tmp_path):
     save(tmp_path, [seg], [rec], argparse.Namespace(x=1))
     _, back = load(tmp_path)
     assert np.allclose(back[0].volt, rec.volt)
+
+
+def test_settling_and_backlash_are_measured_from_a_joint_with_a_known_deadband(env):
+    """A synthetic joint that stops `gap` short of every target, on the side it
+    came from - the signature of gear backlash under no net load."""
+    from hw.actuator_verify import backlash, backlash_segments, settle_times
+
+    seg = backlash_segments(env.q0, [2], delta=0.05, repeats=4, hold=1.2)[0]
+    rec = synthetic(seg.t, seg.q)
+    gap = np.radians(0.3)
+    y = rec.read_q[:, 2].copy()
+    k = np.searchsorted(seg.t, rec.read_t, side="right") - 1
+    came_down = np.r_[0, np.diff(seg.q[:, 2])][k] < 0
+    rec.read_q[:, 2] = y + np.where(came_down, gap / 2, -gap / 2)
+    above, below = backlash(rec, 2)
+    assert len(above) == len(below) == 4
+    assert np.mean(above) - np.mean(below) == pytest.approx(np.degrees(gap), abs=0.02)
+    st, fe, cr = settle_times(rec, 2, 360 / 4096)
+    assert np.mean(st) < 600 and np.max(cr) < 0.01

@@ -11,6 +11,11 @@ command and every position reading stamped on one clock:
   chirp    each joint swept as a 0.05 rad sine from 0.5 to 5 Hz, at the 30 Hz command rate
   policy   a real 30 Hz command stream recorded from the keep-up policy in sim, `--repeats` times
   rest     held still, for the encoders' own noise
+  settle   each joint moved 0.5 rad and back and held 2.5 s: how long until it is
+           still to within one encoder tick (0.088 deg, the finest it can see)
+  backlash each joint brought back to the start pose from 0.05 rad above, then
+           from 0.05 rad below, `--repeats` times: where it settles depends on
+           the side it came from by the deadband in the gears (under load)
 
 From those it reports, per joint:
 
@@ -121,6 +126,42 @@ def policy_segments(run="v7", ckpt="54009728", seconds=10.0, repeats=3, seed=300
                     "seed": seed}) for r in range(repeats)]
 
 
+def settle_segments(q0, joints, amp=0.5, repeats=3, hold=2.5) -> list[Segment]:
+    """Big moves, long holds: out by +/-amp and back, per joint. Directions the
+    table or joint limits forbid are dropped later, not refused."""
+    segs = []
+    for j in joints:
+        for sgn in (+1, -1):
+            t, q = [], []
+            for r in range(repeats):
+                for target in (sgn * amp, 0.0):
+                    t.append(len(t) * hold)
+                    qq = np.array(q0, float)
+                    qq[j] += target
+                    q.append(qq)
+            segs.append(Segment(f"settle_{JOINTS[j]}_{'+' if sgn > 0 else '-'}{amp:.1f}", "settle", j,
+                                np.array(t), np.array(q), tail=hold,
+                                meta={"amp": amp, "hold": hold, "optional": True}))
+    return segs
+
+
+def backlash_segments(q0, joints, delta=0.05, repeats=5, hold=1.2) -> list[Segment]:
+    """Approach the start pose alternately from above and from below; the
+    settled positions differ by the deadband (plus how gravity loads it)."""
+    segs = []
+    for j in joints:
+        t, q = [], []
+        for r in range(repeats):
+            for target in (+delta, 0.0, -delta, 0.0):
+                t.append(len(t) * hold)
+                qq = np.array(q0, float)
+                qq[j] += target
+                q.append(qq)
+        segs.append(Segment(f"backlash_{JOINTS[j]}", "backlash", j, np.array(t), np.array(q), tail=hold,
+                            meta={"delta": delta, "hold": hold, "repeats": repeats}))
+    return segs
+
+
 def rest_segment(q0, seconds=3.0) -> Segment:
     return Segment("rest", "rest", None, np.array([0.0]), np.array([q0], float), tail=seconds)
 
@@ -133,6 +174,10 @@ def build_programs(q0, programs, joints, repeats) -> list[Segment]:
         segs += step_segments(q0, joints, repeats=repeats)
     if "chirp" in programs:
         segs += chirp_segments(q0, joints)
+    if "settle" in programs:
+        segs += settle_segments(q0, joints)
+    if "backlash" in programs:
+        segs += backlash_segments(q0, joints, repeats=repeats)
     if "policy" in programs:
         segs += policy_segments(repeats=max(1, min(repeats, 3)))
     return segs
@@ -204,6 +249,47 @@ def step_metrics(rec: Recording, j: int) -> list[dict]:
                     "overshoot_pct": float(max(0.0, (frac.max() - 1.0) * 100)),
                     "settled_err_deg": float(np.degrees(tail.mean() - rec.cmd_q[k, j]))})
     return out
+
+
+def settle_times(rec: Recording, j: int, tol_deg: float) -> tuple[list, list, list]:
+    """For every command to joint j: the time after which the joint stays
+    within `tol_deg` of where it ends up, its final error from the command,
+    and how far it still creeps over the last 0.3 s of the hold (deg)."""
+    st, fe, cr = [], [], []
+    for k in range(1, len(rec.cmd_t)):
+        if abs(rec.cmd_q[k, j] - rec.cmd_q[k - 1, j]) < 1e-3:
+            continue
+        t0 = rec.cmd_t[k]
+        t1 = rec.cmd_t[k + 1] if k + 1 < len(rec.cmd_t) else rec.read_t[-1]
+        m = (rec.read_t >= t0) & (rec.read_t < t1)
+        if m.sum() < 20:
+            continue
+        tt, y = rec.read_t[m] - t0, np.degrees(rec.read_q[m, j])
+        last = tt > tt[-1] - 0.3
+        final = y[last].mean()
+        outside = np.flatnonzero(np.abs(y - final) > tol_deg * 1.01)
+        st.append(1000 * (tt[outside[-1]] if len(outside) else 0.0))
+        fe.append(final - np.degrees(rec.cmd_q[k, j]))
+        cr.append(float(np.ptp(y[last])))
+    return st, fe, cr
+
+
+def backlash(rec: Recording, j: int) -> tuple[list, list]:
+    """Settled error (deg) at the base target, split by the side the joint
+    approached from."""
+    above, below = [], []
+    base = np.median(rec.cmd_q[:, j])  # +d, base, -d, base, ...: the base is the middle value
+    for k in range(1, len(rec.cmd_t)):
+        prev = rec.cmd_q[k - 1, j] - rec.cmd_q[k, j]
+        if abs(prev) < 1e-3:
+            continue
+        t1 = rec.cmd_t[k + 1] if k + 1 < len(rec.cmd_t) else rec.read_t[-1]
+        m = (rec.read_t > t1 - 0.3) & (rec.read_t < t1)
+        if m.sum() < 5 or abs(rec.cmd_q[k, j] - base) > 1e-3:
+            continue  # only the returns to the base target
+        err = float(np.degrees(rec.read_q[m, j].mean() - rec.cmd_q[k, j]))
+        (above if prev > 0 else below).append(err)
+    return above, below
 
 
 def lag_and_rms(rec: Recording, j: int, max_lag=0.4) -> tuple[float, float]:
@@ -317,6 +403,28 @@ def summarise(segs: list[Segment], recs: list[Recording], world=None) -> tuple[s
             lines.append(f"  {JOINTS[s.joint]:14s} {s.meta['amp']:5.2f} {f('dead_ms')}ms {f('t90_ms')}ms "
                          f"{f('speed', 2)} {np.nanmean(col('overshoot_pct')):8.1f}% {f('settled_err_deg', 2)}deg")
         lines.append("")
+
+    TICK_DEG = 360.0 / 4096
+    settle = by("settle")
+    if settle:
+        lines += [f"SETTLING after 0.5 rad moves: time until still within one encoder tick ({TICK_DEG:.3f} deg)",
+                  f"  {'segment':28s} {'settle time':>16s} {'final error':>18s} {'creep last 0.3 s':>17s}"]
+        for s, r in settle:
+            st, fe, cr = settle_times(r, s.joint, TICK_DEG)
+            lines.append(f"  {s.name:28s} {np.mean(st):7.0f} +/- {np.std(st):<5.0f}ms "
+                         f"{np.mean(fe):+8.3f} +/- {np.std(fe):.3f}deg {np.mean(cr):10.3f}deg")
+        lines.append("")
+
+    back = by("backlash")
+    if back:
+        lines += ["BACKLASH: where the joint settles at the same target, approached from above vs below",
+                  f"  {'joint':14s} {'from above':>18s} {'from below':>18s} {'deadband':>20s}"]
+        for s, r in back:
+            above, below = backlash(r, s.joint)
+            gap = np.mean(above) - np.mean(below)
+            lines.append(f"  {JOINTS[s.joint]:14s} {np.mean(above):+8.3f} +/- {np.std(above):.3f} "
+                         f"{np.mean(below):+8.3f} +/- {np.std(below):.3f} {gap:+8.3f} deg ({gap / TICK_DEG:+.1f} ticks)")
+        lines += ["  (errors in deg from the commanded angle; the deadband is the difference)", ""]
 
     track = by("chirp") + by("policy")
     if track:
@@ -467,7 +575,7 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--dry", action="store_true", help="plan, check and predict in sim only; the arm is not touched")
     p.add_argument("--analyse", type=Path, default=None, help="re-analyse a saved recording directory")
-    p.add_argument("--programs", nargs="*", default=["rest", "steps", "chirp", "policy"])
+    p.add_argument("--programs", nargs="*", default=["rest", "steps", "chirp", "settle", "backlash", "policy"])
     p.add_argument("--joints", nargs="*", default=list(JOINTS))
     p.add_argument("--repeats", type=int, default=5)
     p.add_argument("--torque-cap", type=float, default=0.35,
@@ -490,6 +598,14 @@ def main(argv=None) -> int:
     q0, joints = env.q0, [JOINTS.index(j) for j in args.joints]
     segs = build_programs(q0, args.programs, joints, args.repeats)
     bad = unsafe_targets(segs, env.world.lower, env.world.upper, env.guard)
+    # Big settle moves may run into the table or a joint limit in one direction;
+    # those are dropped (the other direction still measures the joint).
+    optional = {s.name for s in segs if s.meta.get("optional")}
+    dropped = [b for b in bad if b.split(":")[0] in optional]
+    if dropped:
+        print("skipping, unsafe in sim:\n  " + "\n  ".join(dropped))
+        segs = [s for s in segs if s.name not in {b.split(":")[0] for b in dropped}]
+        bad = [b for b in bad if b not in dropped]
     duration = sum(s.t[-1] + s.tail + 1.5 for s in segs)  # + ~1.5 s to move to each start
     print(f"{len(segs)} segments, about {duration / 60:.1f} min of arm motion")
     if bad:
