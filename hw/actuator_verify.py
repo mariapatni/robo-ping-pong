@@ -364,13 +364,36 @@ def load(out: Path) -> tuple[list[Segment], list[Recording]]:
 
 # -- the hardware run ------------------------------------------------------------
 
+BUS_GLITCHES = []  # (when, what) for every bus error ridden out
+
+
+def bus_retry(what: str, fn, tries: int = 3, pause: float = 0.3):
+    """Run `fn`, riding out dropped bus replies. On this arm a reply is
+    occasionally lost while it moves - the first run lost three in a row on
+    the way to the start pose and aborted - though 300 reads at rest lose
+    none. Each glitch is counted and reported; a fault that persists still
+    raises."""
+    from hw import feetech as ft
+
+    for k in range(tries):
+        try:
+            return fn()
+        except ft.BusError as e:
+            BUS_GLITCHES.append((time.strftime("%H:%M:%S"), f"{what}: {e}"))
+            last = k + 1 == tries
+            print(f"  bus glitch during {what} ({e}); " + ("giving up" if last else f"retry {k + 1}/{tries - 1}"),
+                  flush=True)
+            if last:
+                raise
+            time.sleep(pause)
+
 
 def run_segment(arm, seg: Segment, torque_cap: float, max_overload_s: float = 0.5) -> Recording:
     """Send the segment's commands on time; read positions as fast as the bus
     allows in between; abort if a joint stays near the torque cap."""
     from hw import feetech as ft
 
-    arm.move_to(seg.q[0], speed=0.3)
+    bus_retry(f"move to {seg.name}", lambda: arm.move_to(seg.q[0], speed=0.3))
     cmd_t, cmd_q, read_t, read_q = [], [], [], []
     t0 = time.perf_counter()
     k, n, end = 0, len(seg.t), seg.t[-1] + seg.tail
@@ -379,7 +402,7 @@ def run_segment(arm, seg: Segment, torque_cap: float, max_overload_s: float = 0.
         now = time.perf_counter() - t0
         if k < n and now >= seg.t[k]:
             ticks = arm.to_ticks(seg.q[k])
-            arm.write_ticks(ticks)
+            bus_retry("command", lambda: arm.write_ticks(ticks), pause=0.0)
             cmd_t.append(time.perf_counter() - t0)
             cmd_q.append(arm.to_rad(ticks))  # what was actually sent, after rounding to ticks
             k += 1
@@ -396,7 +419,11 @@ def run_segment(arm, seg: Segment, torque_cap: float, max_overload_s: float = 0.
             pass
         if now - last_watch > 0.05:
             last_watch = now
-            heavy = np.abs(arm.loads()).max() > 0.9 * torque_cap
+            try:
+                heavy = np.abs(arm.loads()).max() > 0.9 * torque_cap
+            except ft.BusError as e:
+                BUS_GLITCHES.append((time.strftime("%H:%M:%S"), f"load watch: {e}"))
+                heavy = heavy_since is not None  # unknown this time: keep the last verdict
             heavy_since = (heavy_since or now) if heavy else None
             if heavy_since is not None and now - heavy_since > max_overload_s:
                 arm.hold()
@@ -457,19 +484,21 @@ def main(argv=None) -> int:
     arm.torque(True)
     recs = []
     try:
-        arm.unfold()
-        arm.move_to(q0, speed=0.25)
+        bus_retry("unfold", arm.unfold)
+        bus_retry("move to the start pose", lambda: arm.move_to(q0, speed=0.25))
         for i, s in enumerate(segs):
             print(f"[{i + 1}/{len(segs)}] {s.name}", flush=True)
             recs.append(run_segment(arm, s, args.torque_cap))
     finally:
-        arm.hold()
-        arm.configure(acceleration=40, torque_limit=int(args.torque_cap * 1000))
-        arm.fold()
-        arm.torque(False)
+        bus_retry("hold", arm.hold)
+        bus_retry("configure", lambda: arm.configure(acceleration=40, torque_limit=int(args.torque_cap * 1000)))
+        bus_retry("fold", arm.fold)
+        bus_retry("torque off", lambda: arm.torque(False))
         if recs:
             save(out, segs[: len(recs)], recs, args)
     report, fit = summarise(segs[: len(recs)], recs, arm.check.world)
+    report += f"\nBUS: {len(BUS_GLITCHES)} dropped replies ridden out\n" + "".join(
+        f"  {t} {w}\n" for t, w in BUS_GLITCHES)
     (out / "report.txt").write_text(report)
     (out / "fit.json").write_text(json.dumps(fit, indent=2))
     print(report + f"wrote {out}")
