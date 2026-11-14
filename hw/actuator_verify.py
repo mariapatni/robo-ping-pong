@@ -97,7 +97,7 @@ def step_segments(q0, joints, amps=(0.05, 0.10, 0.25), repeats=5, hold=0.8) -> l
                         qq = np.array(q0, float)
                         qq[j] += target
                         q.append(qq)
-            segs.append(Segment(f"steps_{JOINTS[j]}_{a:.2f}", "steps", j, np.array(t), np.array(q),
+            segs.append(Segment(f"steps_{JOINTS[j]}_{np.degrees(a):.2f}deg", "steps", j, np.array(t), np.array(q),
                                 tail=hold, meta={"amp": a, "hold": hold, "repeats": repeats}))
     return segs
 
@@ -166,12 +166,13 @@ def rest_segment(q0, seconds=3.0) -> Segment:
     return Segment("rest", "rest", None, np.array([0.0]), np.array([q0], float), tail=seconds)
 
 
-def build_programs(q0, programs, joints, repeats) -> list[Segment]:
+def build_programs(q0, programs, joints, repeats, amps=None, hold=0.8) -> list[Segment]:
     segs = []
     if "rest" in programs:
         segs.append(rest_segment(q0))
     if "steps" in programs:
-        segs += step_segments(q0, joints, repeats=repeats)
+        segs += step_segments(q0, joints, repeats=repeats, hold=hold,
+                              **({"amps": tuple(amps)} if amps else {}))
     if "chirp" in programs:
         segs += chirp_segments(q0, joints)
     if "settle" in programs:
@@ -390,18 +391,20 @@ def summarise(segs: list[Segment], recs: list[Recording], world=None) -> tuple[s
     if steps:
         lines += ["STEP RESPONSE: mean +/- std over repeats (the std is the noise on one command)",
                   f"  {'joint':14s} {'step':>5s} {'dead time':>14s} {'t90':>14s} {'speed rad/s':>12s} "
-                  f"{'overshoot':>10s} {'settled':>12s}"]
+                  f"{'overshoot':>10s} {'settled':>12s} {'reached 90%':>12s}"]
         for s, r in steps:
             ms = step_metrics(r, s.joint)
             # Steps of this size, out and back: commands are rounded to whole
             # encoder ticks (0.0015 rad), so the size is matched loosely.
-            ms = [x for x in ms if abs(abs(x["move"]) - s.meta["amp"]) < 0.004]
+            ms = [x for x in ms if abs(abs(x["move"]) - s.meta["amp"]) < max(0.0008, 0.15 * s.meta["amp"])]
             if not ms:
                 continue
             col = lambda k: np.array([x[k] for x in ms], float)  # noqa: E731
             f = lambda k, w=0: f"{np.nanmean(col(k)):6.{w}f} +/- {np.nanstd(col(k)):<5.{w}f}"  # noqa: E731
-            lines.append(f"  {JOINTS[s.joint]:14s} {s.meta['amp']:5.2f} {f('dead_ms')}ms {f('t90_ms')}ms "
-                         f"{f('speed', 2)} {np.nanmean(col('overshoot_pct')):8.1f}% {f('settled_err_deg', 2)}deg")
+            reached = np.mean(np.isfinite(col("t90_ms"))) * 100
+            lines.append(f"  {JOINTS[s.joint]:14s} {np.degrees(s.meta['amp']):4.2f}d {f('dead_ms')}ms {f('t90_ms')}ms "
+                         f"{f('speed', 2)} {np.nanmean(col('overshoot_pct')):8.1f}% {f('settled_err_deg', 2)}deg "
+                         f"{reached:9.0f}%")
         lines.append("")
 
     TICK_DEG = 360.0 / 4096
@@ -578,6 +581,12 @@ def main(argv=None) -> int:
     p.add_argument("--programs", nargs="*", default=["rest", "steps", "chirp", "settle", "backlash", "policy"])
     p.add_argument("--joints", nargs="*", default=list(JOINTS))
     p.add_argument("--repeats", type=int, default=5)
+    p.add_argument("--amps-deg", type=float, nargs="*", default=None,
+                   help="step sizes in degrees (default 2.9, 5.7, 14.3: 0.05, 0.10, 0.25 rad)")
+    p.add_argument("--hold", type=float, default=0.8, help="seconds each step is held")
+    p.add_argument("--start-from", type=Path, default=None,
+                   help="a play_ethan try_NN.npz: step around the pose the arm held at that try's start "
+                        "(its encoder angles), instead of the keep-up start pose")
     p.add_argument("--torque-cap", type=float, default=0.35,
                    help="fraction of full servo output; 1.0 measures the true limits - only with someone watching")
     p.add_argument("--min-voltage", type=float, default=None,
@@ -596,8 +605,17 @@ def main(argv=None) -> int:
 
     env = KeepUpEnv()
     q0, joints = env.q0, [JOINTS.index(j) for j in args.joints]
-    segs = build_programs(q0, args.programs, joints, args.repeats)
-    bad = unsafe_targets(segs, env.world.lower, env.world.upper, env.guard)
+    amps = [np.radians(a) for a in args.amps_deg] if args.amps_deg else None
+    check_q0 = q0
+    if args.start_from:
+        raw = np.load(args.start_from)["raw"]
+        q0 = raw[0, 0:5].copy()  # encoder angles (SO101.q), as play_ethan held its home
+        check_q0 = raw[0, 5:10].copy()  # the same pose in the sim's frame, for the safety check
+        print(f"start pose from {args.start_from}: {np.round(np.degrees(q0), 2)} deg")
+    segs = build_programs(q0, args.programs, joints, args.repeats, amps, args.hold)
+    # Safety is checked in the sim's frame: the same moves about the same pose there.
+    check = [Segment(s.name, s.program, s.joint, s.t, s.q - q0 + check_q0, s.tail, s.meta) for s in segs]
+    bad = unsafe_targets(check, env.world.lower, env.world.upper, env.guard)
     # Big settle moves may run into the table or a joint limit in one direction;
     # those are dropped (the other direction still measures the joint).
     optional = {s.name for s in segs if s.meta.get("optional")}
