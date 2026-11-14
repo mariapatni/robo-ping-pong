@@ -105,6 +105,52 @@ class Camera:
         self.cap.release()
 
 
+class NamedCamera(Camera):
+    """`Camera`, opened by device name through ffmpeg rather than by OpenCV
+    index: macOS reorders indices (an iPhone in range shifts them, and OpenCV
+    and ffmpeg have disagreed), so a name is the only safe handle. Frames are
+    raw BGR, uncompressed. Another reader of the same camera (hw.cam_stream)
+    can run alongside."""
+
+    RATES = {10: "10.000000", 30: "30.000030", 60: "60.000240", 80: "80.000000", 120: "120.000480",
+             150: "150.001500", 200: "200.000000"}  # AVFoundation's exact mode rates (Global Shutter Camera, 1280x720)
+
+    def __init__(self, device: str = "Global Shutter Camera", width: int = WIDTH, height: int = HEIGHT,
+                 fps: int = FPS):
+        import subprocess
+        self.width, self.height = width, height
+        self.proc = subprocess.Popen(
+            ["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "avfoundation", "-pixel_format", "nv12",
+             "-framerate", self.RATES[fps], "-video_size", f"{width}x{height}", "-i", f"{device}:none",
+             "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE)
+        frame = self._grab()
+        if frame is None:
+            raise RuntimeError(f"camera {device!r} gives no frames (not connected, or no permission?)")
+        self._frame, self._t, self._n = frame, time.monotonic(), 1
+        self._lock = threading.Lock()
+        self._stop = False
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+
+    def _grab(self) -> np.ndarray | None:
+        n = self.width * self.height * 3
+        buf = self.proc.stdout.read(n)
+        return np.frombuffer(buf, np.uint8).reshape(self.height, self.width, 3) if len(buf) == n else None
+
+    def _run(self) -> None:
+        while not self._stop:
+            frame = self._grab()
+            if frame is None:
+                break
+            with self._lock:
+                self._frame, self._t, self._n = frame, time.monotonic(), self._n + 1
+
+    def close(self) -> None:
+        self._stop = True
+        self.proc.terminate()
+        self._thread.join(timeout=1.0)
+
+
 # -- the camera in the world -----------------------------------------------------
 
 
@@ -573,6 +619,172 @@ class BallDetector:
         if not (0.6 * r < r2 < 1.6 * r):
             return u, v, r
         return ex + x0, ey + y0, r2
+
+
+class BlackBallDetector:
+    """A black (inked) ball, held still: the one dark thing in the room whose
+    outline is a circle.
+
+    Candidates come loose from the Hough transform (circle centres voted for
+    by the image's edge directions). Each is then judged on its outline alone:
+    along 64 rays from its centre, the first dark-to-light step going outward
+    is found to a fraction of a pixel, and one circle is fitted through the
+    steps. A ball's steps lie on that circle within a pixel nearly all the way
+    round; hair, a servo, a cable's loop or the shadows in a hoodie do not.
+    The rays that find no step (where the ball touches the black paddle, or a
+    finger) are left out, so a ball partly against something dark still fits.
+
+    Same call as BallDetector, so it drops into hw.ball_point.Watcher."""
+
+    def __init__(self, r_min: float = 7.0, r_max: float = 60.0, scale: float = 0.5, min_step: float = 25.0,
+                 min_cover: float = 0.55, max_resid: float = 0.9, max_resid_frac: float = 0.03,
+                 gate_px: float = 120.0):
+        self.r_min, self.r_max, self.scale = r_min, r_max, scale
+        self.min_step = min_step  # grey levels, dark inside to light outside, for the blob and for each ray
+        # Off the circle: rms px, or this share of the radius for a big (near) ball,
+        # whose outline fingers break up more. Measured on held balls: 2-3%;
+        # the wrist servo's grille and hair, 4-5% and half the outline or less.
+        self.min_cover, self.max_resid, self.max_resid_frac = min_cover, max_resid, max_resid_frac
+        self.gate_px = gate_px
+        self.max_seeds = 25
+        self.candidates: list[Detection] = []
+        self.debug: dict[str, np.ndarray] = {}
+
+    def reset(self) -> None:
+        pass
+
+    def __call__(self, frame: np.ndarray, roi=None, predict=None, r_expect: float | None = None,
+                 mask_out: np.ndarray | None = None, min_moving: float = 0.0, **_) -> Detection | None:
+        s = self.scale
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        smooth = cv2.GaussianBlur(gray, (5, 5), 1.0).astype(np.float32)
+        small = cv2.GaussianBlur(cv2.resize(gray, None, fx=s, fy=s, interpolation=cv2.INTER_AREA), (5, 5), 1.0)
+        if roi is not None or mask_out is not None:
+            hide = np.zeros(small.shape, bool)
+            if roi is not None:
+                x0, y0, x1, y1 = (int(round(v * s)) for v in roi)
+                hide[:] = True
+                hide[y0:y1, x0:x1] = False
+            if mask_out is not None:
+                hide |= cv2.resize(mask_out.astype(np.uint8), small.shape[::-1],
+                                   interpolation=cv2.INTER_NEAREST).astype(bool)
+            small = np.where(hide, 255, small).astype(np.uint8)
+        # Seeds: circle centres voted for by the edges' gradient directions
+        # (Hough), loose on purpose - the outline fit below is the judge.
+        hc = cv2.HoughCircles(small, cv2.HOUGH_GRADIENT, dp=1, minDist=max(2.0, self.r_min * s),
+                              param1=60, param2=10, minRadius=int(self.r_min * s * 0.8),
+                              maxRadius=int(np.ceil(self.r_max * s * 1.1)))
+        seeds = []
+        if hc is not None:
+            c = hc[0]
+            if predict is not None:
+                c = c[np.hypot(c[:, 0] / s - predict[0], c[:, 1] / s - predict[1]) <= self.gate_px]
+            # Ranked by how much darker the inside is than a ring just
+            # outside it (medians of 16 samples each), worst of the two
+            # halves so a disc half on a dark thing still counts: a busy
+            # frame gives thousands of Hough circles and the ball is rarely
+            # the best-voted.
+            a = np.linspace(0, 2 * np.pi, 16, endpoint=False)
+
+            def ring(f):
+                x = np.clip(np.rint(c[:, :1] + f * c[:, 2:] * np.cos(a)), 0, small.shape[1] - 1).astype(int)
+                y = np.clip(np.rint(c[:, 1:2] + f * c[:, 2:] * np.sin(a)), 0, small.shape[0] - 1).astype(int)
+                return small[y, x].astype(np.float32)
+
+            inner, outer = ring(0.6), ring(1.4)
+            contrast = np.minimum(np.median(outer[:, :8], 1) - np.median(inner[:, :8], 1),
+                                  np.median(outer[:, 8:], 1) - np.median(inner[:, 8:], 1))
+            contrast = np.maximum(contrast, np.median(outer, 1) - np.median(inner, 1) - 20)
+            for k in np.argsort(-contrast)[:self.max_seeds]:
+                if contrast[k] < 0.6 * self.min_step:
+                    break
+                seeds.append((c[k, 0] / s, c[k, 1] / s, c[k, 2] / s, float(contrast[k])))
+        if predict is not None and r_expect:  # where it should be, in case it has merged with something dark
+            seeds.append((predict[0], predict[1], r_expect, 0.0))
+        found = []
+        for u, v, r, fill in seeds:
+            fit = self.fit(smooth, u, v, r)
+            if fit is None:
+                continue
+            u, v, r, cover, resid = fit
+            if not (self.r_min <= r <= self.r_max and cover >= self.min_cover
+                    and resid <= max(self.max_resid, self.max_resid_frac * r)):
+                continue
+            score = cover - 10 * resid / r
+            if predict is not None:
+                score -= 0.5 * np.hypot(u - predict[0], v - predict[1]) / self.gate_px
+            if r_expect:
+                score -= 0.5 * abs(np.log(r / r_expect))
+            if all(np.hypot(u - d.u, v - d.v) > max(r, d.r) for d in found):
+                found.append(Detection(u, v, r, float(score), 1.0, 0.0, 1.0, float(1 - resid / r), float(fill),
+                                       float(cover)))
+        self.candidates = sorted(found, key=lambda d: -d.score)
+        return self.candidates[0] if self.candidates else None
+
+    def fit(self, g: np.ndarray, u: float, v: float, r: float, rays: int = 64):
+        """(u, v, r, share of rays with a step, rms px off the circle), or None.
+        Three rounds: steps found along rays from the current centre, a
+        circle through them, outliers out."""
+        a = np.linspace(0, 2 * np.pi, rays, endpoint=False)
+        ca, sa = np.cos(a), np.sin(a)
+        cover = resid = 0.0
+        for _ in range(3):
+            t = np.arange(max(1.0, 0.4 * r), 1.7 * r + 3, 0.25)
+            mx = (u + np.outer(ca, t)).astype(np.float32)
+            my = (v + np.outer(sa, t)).astype(np.float32)
+            prof = cv2.remap(g, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+            # The step's strength: light 2 px out minus dark 2 px in.
+            k = 8  # samples per 2 px
+            step = prof[:, 2 * k:] - prof[:, :-2 * k]
+            # The first step out from the centre, not the strongest: just
+            # outside the ball may be a harder edge (the table's, a frame's).
+            above = step >= self.min_step
+            first = np.argmax(above, axis=1)
+            win = np.arange(2 * k)
+            idx = np.clip(first[:, None] + win, 0, step.shape[1] - 1)
+            j = first + np.argmax(np.take_along_axis(step, idx, 1), axis=1)
+            ok = above.any(axis=1)
+            if ok.sum() < 8:
+                return None
+            # Sub-sample peak (parabola), at the middle of the 4 px window.
+            jj = np.clip(j, 1, step.shape[1] - 2)
+            y0, y1, y2 = (step[np.arange(rays), jj + d] for d in (-1, 0, 1))
+            off = np.clip(0.5 * (y0 - y2) / np.where(np.abs(y0 - 2 * y1 + y2) > 1e-6, y0 - 2 * y1 + y2, 1e-6), -1, 1)
+            rad = t[0] + (jj + off + k) * 0.25
+            X, Y = u + ca * rad, v + sa * rad
+            # Consensus first: the circle through three of the steps that the
+            # most other steps lie on. Where the ball is against something
+            # dark (the arm behind it, tape on it) those rays find some other
+            # edge, and a least-squares fit through all of them is dragged off.
+            idx = np.flatnonzero(ok)
+            tri = np.random.default_rng(0).integers(0, len(idx), (150, 3))
+            P = np.stack([X[idx[tri]], Y[idx[tri]]], -1)  # (150, 3, 2)
+            A3 = np.concatenate([2 * (P[:, 1:] - P[:, :1]), np.zeros((150, 2, 0))], -1)
+            b3 = (P[:, 1:] ** 2).sum(-1) - (P[:, :1] ** 2).sum(-1)
+            good = np.abs(np.linalg.det(A3)) > 1e-6
+            if good.any():
+                cen = np.linalg.solve(A3[good], b3[good][..., None])[..., 0]
+                rr = np.hypot(*(P[good, 0] - cen).T)
+                dist = np.abs(np.hypot(X[None] - cen[:, :1], Y[None] - cen[:, 1:]) - rr[:, None])
+                votes = ok[None] & (dist <= max(1.0, 0.03 * r)) & ((0.5 * r < rr) & (rr < 1.6 * r))[:, None]
+                if votes.sum(1).max() >= 8:
+                    ok = votes[int(np.argmax(votes.sum(1)))]
+            for _ in range(3):
+                A = np.c_[X[ok], Y[ok], np.ones(ok.sum())]
+                D, E, F = np.linalg.lstsq(A, -(X[ok] ** 2 + Y[ok] ** 2), rcond=None)[0]
+                fu, fv = -D / 2, -E / 2
+                fr = np.sqrt(max(fu * fu + fv * fv - F, 1e-6))
+                d = np.hypot(X - fu, Y - fv) - fr
+                med = np.median(np.abs(d[ok]))
+                ok2 = ok & (np.abs(d) <= max(1.0, 3 * med))
+                if ok2.sum() < 8 or (ok2 == ok).all():
+                    break
+                ok = ok2
+            cover, resid = ok.mean(), float(np.sqrt(np.mean(d[ok] ** 2)))
+            if np.hypot(fu - u, fv - v) > r or not 0.4 * r < fr < 1.8 * r:
+                return None
+            u, v, r = fu, fv, fr
+        return float(u), float(v), float(r), float(cover), resid
 
 
 class PaddleFinder:
