@@ -180,5 +180,25 @@
   "evidence": [
    "hw/handeye.py (gate)"
   ]
+ },
+ {
+  "id": "hidden-backlash",
+  "date": "2026-10-22",
+  "area": "Calibration",
+  "title": "The arm has ~3 degrees of play the encoders do not see",
+  "question": "Why did the STag hand-eye fit grow from 0.65 px on nearby poses to 12 px over the workspace?",
+  "conclusion": "Not the lens, the camera, the marker, the mount, link lengths, axis tilts or encoder nonlinearity (each tested by 6-fold cross-validation on 72 real views). The arm repeats a pose to 0.8 px, yet lift, elbow and wrist flex each sit ~2.3-2.8 deg to one side or the other of their reading depending on the sign of the gravity torque, plus ~3.5 deg/N m sag on lift. Modelled, the held-out error falls from 9.3 to 1.8 px median. The encoders' own deadband is only 0.2-0.6 deg (hw.actuator_verify), so the play is after them: horns, brackets, gear-to-output.",
+  "evidence": [
+   "out/hw/stag_cal/20261022_003453/views.jpg"
+  ]
+ },
+ {
+  "id": "camera-depth-floor",
+  "date": "2026-10-22",
+  "area": "Calibration",
+  "title": "One 88 mm STag at 0.9 m: the camera alone is good to ~2 mm",
+  "question": "Is the 8 mm 3D error the camera or the arm?",
+  "conclusion": "Returning to one pose 7 times, the camera-alone marker position scatters 0.8 mm sideways and 1.7 mm in depth; the focal length is pinned to 0.25%. The 8-9 mm view-to-view 3D scatter is the arm being off along the line of sight, which reprojection cannot see - the same hidden play.",
+  "evidence": []
  }
 ]

@@ -163,5 +163,181 @@
    "cad/out/paddle_tags_faces.png",
    "cad/out/charuco_board.png"
   ]
+ },
+ {
+  "id": "stag-real-cal",
+  "date": "2026-10-22",
+  "status": "partial",
+  "area": "Calibration",
+  "title": "Real camera calibration from the paddle STag (no ChArUco)",
+  "summary": "Back-face STag read live; lens solved with the hand-eye fit (f 968 px, 67 x 41 deg). 72 views: held-out reprojection 1.78 px (goal < 1), 3D camera-vs-arm 8.4 mm (goal 3-5), both limited by ~3 deg of hidden joint play, not the camera (camera alone: 0.8 mm sideways, 1.7 mm depth at a fixed pose).",
+  "links": [
+   {
+    "tab": "calibration"
+   }
+  ],
+  "media": [
+   "out/hw/stag_cal/20261022_003453/views.jpg"
+  ]
+ },
+ {
+  "id": "ball-hover",
+  "date": "2026-10-22",
+  "status": "partial",
+  "area": "Calibration",
+  "title": "Ball hover: paddle centre under a held ball (real arm, STag calibration)",
+  "summary": "hw.ball_hover with a Sharpie-black ball (new BlackBallDetector: Hough seeds, judged by a sub-pixel circle fit to the outline). 16 rounds on the recalibrated camera (out/hw/stag_cal/20261022_113159; the laptop had moved ~20 cm). The arm put the level face under the camera's ball estimate every time. The truth step fired while the ball was still held over the paddle in all but one round, so most 'errors' are the 30 mm hover gap; the one real rest (round 6) read 5, -3, -3 mm (6.6 mm). Next: require the ball to land before reading truth.",
+  "links": [
+   {
+    "tab": "live"
+   }
+  ],
+  "media": [
+   "out/hw/ball_hover/20261022_114039/05_hover.jpg",
+   "out/hw/ball_hover/20261022_114039/05_truth.jpg"
+  ]
+ },
+ {
+  "id": "string-bounce",
+  "date": "2026-10-22",
+  "status": "failed",
+  "area": "Real arm",
+  "title": "String bounce: tap a hanging black ball (scripted, real arm)",
+  "summary": "hw.string_bounce: the ball found as the black circle under its pink string tape (circle fit seeded below the tape; depth from its size at rest, then the string's plane). Try 1 (26 min, rest 29 cm out, 26.5 cm up): the paddle tapped every 0.65 s but the ball rose only 15-37 mm (median 25) with the face aimed 12 mm past rest - shoved up the string, not bounced. The 2,134 'bounces' it logged were wrong: a bounce now has to clear the face's aim point by 15 mm. Next: aim 35 mm past rest so the paddle meets the ball at speed.",
+  "links": [
+   {
+    "tab": "live"
+   }
+  ],
+  "media": []
+ },
+ {
+  "id": "keepup-v8",
+  "date": "2026-10-22",
+  "status": "failed",
+  "area": "Training",
+  "title": "Keep-up v8: v5 on the real arm's paddle and camera",
+  "summary": "v5 fine-tuned with --plant real (150 mm PLA paddle, restitution 0.50-0.75, camera noise 6 mm, 1-2 steps late). Only lost ground: its best evaluation was its start (v5 on the new plant, mean 94.7 s of 300); after 16M steps at lr 3e-4 ~55 s. Stopped at 37.5M.",
+  "links": [
+   {
+    "tab": "training"
+   }
+  ],
+  "media": []
+ },
+ {
+  "id": "keepup-v9",
+  "date": "2026-10-22",
+  "status": "partial",
+  "area": "Training",
+  "title": "Keep-up v9: a paddle that barely bounces",
+  "summary": "v5 fine-tuned with --plant dead: restitution 0.25-0.45 (the real PLA face barely bounces), apex band 12-30 cm, camera noise and lag, lr 1e-4 -> 1e-5. Training in tmux so101:train.",
+  "links": [
+   {
+    "tab": "training"
+   }
+  ],
+  "media": []
+ },
+ {
+  "id": "stroke-learn",
+  "date": "2026-10-22",
+  "status": "failed",
+  "area": "Real arm",
+  "title": "Learning a string-ball stroke on the real arm (cross-entropy search)",
+  "summary": "hw.stroke_learn on the real string rig. Its bounce counts (5-9 'in a row') were wrong: a bounce was any rise 2 cm above rest, which the paddle shoving the ball up the string passes - the user watched and saw no such runs. Fixed: the ball must clear the highest point the face was driven to by 15 mm. Real findings: a long follow-through does launch the ball off the string; strokes start 55 ms late and are torque-limited; the shoulder lift hesitates 75 ms on half of them. No sim policy has yet run on the real arm.",
+  "links": [
+   {
+    "tab": "live"
+   }
+  ],
+  "media": []
+ },
+ {
+  "id": "servo-fit",
+  "date": "2026-10-22",
+  "status": "success",
+  "area": "Sim",
+  "title": "Sim servos fitted to real taps; the shoulder lift hesitates",
+  "summary": "Encoder traces of real strikes fitted in MuJoCo at 2.8 mm rms: 55 ms command delay, motion torque-limited (70% cap); position gains did not matter. Per-joint: elbow and wrist start at ~50 ms every time, the shoulder lift at 55 or 125-130 ms on about half the strokes - the weak taps, and the joint in the stall log. All three now in the sim (wild/string/dead worlds), with the 30 fps camera and the string.",
+  "links": [],
+  "media": []
+ },
+ {
+  "id": "balance1",
+  "date": "2026-10-22",
+  "status": "failed",
+  "area": "Training",
+  "title": "Balance: hold a ball still on the paddle (new task, from scratch)",
+  "summary": "Balance from scratch, wrong reward: any moment over the blade paid, touching or not, so it learned to hop the ball with jerky bats. Real arm (hw.play_policy, sag/play-compensated): 0.3-0.5 s per try, the wrist driven 35 deg in half a second; the same policy in sim lasts 1.3 s. Found on the way: the camera's ball readings jump by cm on the paddle, and with three trainings running detections arrived >0.2 s late. Replaced by balance3.",
+  "links": [
+   {
+    "tab": "training"
+   }
+  ],
+  "media": []
+ },
+ {
+  "id": "sim-flaw-ablation",
+  "date": "2026-10-22",
+  "status": "success",
+  "area": "Sim",
+  "title": "Which real-arm flaw breaks a sim policy? The command delay",
+  "summary": "v5 and v9 in sim with one measured flaw at a time (60 s tries): dead paddle 38-45 s, torque cap 28-29 s, lift hesitation 26-29 s, 30 fps camera 27-28 s, 55 ms command delay 2.7-2.9 s, all together 1.5-2.0 s. Policies trained without delay react to where the ball is, not where it will be. v10, trained with all of them exaggerated, reached 164 s of 300 - so they are learnable.",
+  "links": [],
+  "media": []
+ },
+ {
+  "id": "play-policy",
+  "date": "2026-10-22",
+  "status": "partial",
+  "area": "Real arm",
+  "title": "Sim policies on the real arm (hw.play_policy)",
+  "summary": "Closed loop at ~30 Hz from encoders, calibration and camera, building the sim's 33 inputs. Converting sim<->real angles needs the calibration's gravity sag and hidden play as well as the offsets: without them the sim's start pose left the real face 3 cm low and 7.5 deg tilted. First runs (balance1) failed for reasons found in sim too - see balance1.",
+  "links": [
+   {
+    "tab": "live"
+   }
+  ],
+  "media": []
+ },
+ {
+  "id": "arm2-elp-bringup",
+  "date": "2026-11-12",
+  "status": "success",
+  "area": "Real arm",
+  "title": "Second arm + ELP global-shutter camera bring-up",
+  "summary": "ELP 'Global Shutter Camera' (USB3, 32e4:5234) advertises up to 200 fps at 640x480/1280x720 and 120 fps up to 1920x1200, but delivers 82-87 fps at most at every resolution, with no repeated frames; 30 and 60 fps are delivered exactly. AVFoundation device order changes between enumerations, so open it by name ('Global Shutter Camera:none'), not index. Image is rotated 90 deg as mounted. Arm 2 on /dev/cu.usbmodem5A7A0567111: 6 STS3215 servos (IDs 1-5 + gripper 6), 12.6 V, P=16. Every joint moved ~10 deg out and back at 50% torque cap: final error within 6 ticks (0.5 deg) except elbow, which stopped 19 ticks (1.7 deg) short. No paddle attached; no calibration yet.",
+  "links": [],
+  "media": [
+   "out/hw/arm2_bringup_20261112/armtest_sheet.jpg",
+   "out/hw/arm2_bringup_20261112/armtest.mp4"
+  ]
+ },
+ {
+  "id": "arm2-hand-rehome",
+  "date": "2026-11-12",
+  "status": "partial",
+  "area": "Real arm",
+  "title": "Arm 2 rehomed by hand (hw.hand_calibrate, SO101_ARM=arm2)",
+  "summary": "User swept pan, lift, elbow and wrist flex end to end with torque off: 224/207/194/170 deg against the sim's 220/201/194/190. Each joint was centred on its range and the new offsets and limits written to arm 2's EEPROM (originals in hw/arm2/calibration_backup.json). Wrist roll kept its pre-gripper-removal zero; the paddle now sits ~101 deg (-1.76 rad) round from it at rest. The folded rest matches arm 1's rest within 1 deg on the lift (-1.784 vs -1.769 rad), but the elbow is 17 deg off (1.686 vs 1.389), the same 17 deg elbow offset the camera found on arm 1. The hand-posed 'level' pose comes out in sim with the upper arm ~40 deg up, so either that pose wasn't level or the lift needs an offset: to be checked with the camera and STag paddle.",
+  "links": [],
+  "media": []
+ },
+ {
+  "id": "arm2-elp-stag-cal",
+  "date": "2026-11-12",
+  "status": "success",
+  "area": "Calibration",
+  "title": "ELP camera calibrated from the paddle STag on arm 2",
+  "summary": "hw.stag_calibrate (SO101_ARM=arm2, --camera 'Global Shutter Camera', --paddle-roll 180): 67 views kept (corner jitter 0.05-0.16 px; FaceTime was ~0.5). Lens f 1040 px (63 x 38 deg field), centre (629, 324), strong barrel k1 -0.375. Camera ~1.03 m in front of the arm base, 0.22 m up. Held-out reprojection 1.78 px (1.4 mm sideways at the marker); 3D 7.1 mm RMS, almost all along the viewing direction (sideways 1.5 mm). About the same as arm 1's best run (1.78 px, 8.4 mm). Not yet trustworthy: the elbow offset (+45 deg) and elbow play (+52 deg) trade off against each other (their net, about -6 deg, is what the views pin down), and 5 of 17 held-out views were rejected. Lessons: the paddle is mounted half a turn from the CAD on arm 2 too, and the search that finds this is skipped when the marker is already in view, so pass --paddle-roll 180; the camera has to be aimed so the paddle at home sits inside the frame margins.",
+  "links": [
+   {
+    "tab": "live"
+   }
+  ],
+  "media": [
+   "out/hw/stag_cal/20261112_190535"
+  ]
  }
 ]

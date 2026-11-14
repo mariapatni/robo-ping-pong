@@ -41,6 +41,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 ROOT = Path(__file__).resolve().parents[1]
 HERE = Path(__file__).resolve().parent
 RUNS = ROOT / "out" / "runs"
+CAM = ROOT / "out" / "hw" / "cam"  # written by hw.cam_stream
 SERVE = ("out/", "cad/out/", "policies/keepup/", "lab/content/")  # what /files/ may read
 STALE_S = 20.0
 
@@ -179,6 +180,13 @@ def calibration() -> dict:
         if (d / "report.txt").exists():
             lens.append({"name": d.name, "report": (d / "report.txt").read_text(),
                          "views": rel(d / "views.jpg") if (d / "views.jpg").exists() else None})
+    stag = []  # the real camera, calibrated from the paddle's STag (hw/stag_calibrate.py)
+    for d in sorted((out / "hw" / "stag_cal").glob("2*"), reverse=True):
+        r = read_json(d / "results.json")
+        if r:
+            stag.append({"dir": rel(d), "name": d.name, "r": r,
+                         "views": [rel(d / "views.jpg")] if (d / "views.jpg").exists() else [],
+                         "log": (d / "log.txt").read_text()[-4000:] if (d / "log.txt").exists() else ""})
     cam = read_json(ROOT / "hw" / "camera.json", {})
     prints = [{"file": "cad/out/paddle_tags.3mf", "title": "Tagged paddle",
                "how": "Hitting face down on textured PEI, no supports. Black body, white inlays.",
@@ -189,7 +197,7 @@ def calibration() -> dict:
                "how": "Pattern face down on textured PEI. Glue it flat afterwards; measure 7 squares each way.",
                "images": [p for p in ("out/dashboard/prints/board.jpg", "cad/out/charuco_board.png")
                           if (ROOT / p).exists()]}]
-    return {"handeye": handeye, "hover": hover, "lens": lens, "camera": {"fit": cam.get("fit"), "f": cam.get("f")},
+    return {"stag": stag, "handeye": handeye, "hover": hover, "lens": lens, "camera": {"fit": cam.get("fit"), "f": cam.get("f")},
             "prints": prints}
 
 
@@ -251,12 +259,16 @@ def launch(name: str, args: dict) -> dict:
     for k, v in (args or {}).items():
         if k in a:
             a[k] = int(v)  # integers only: nothing from the page reaches a shell
+    if ex.get("single"):
+        busy = subprocess.run(["pgrep", "-f", "--", f"-m {ex['single']}( |$)"], capture_output=True, text=True).stdout.split()
+        if busy:
+            raise ValueError(f"{ex['title']} is already running (pid {', '.join(busy)})")
     cmd = ex["command"](a)
     log = RUNS / f"launch_{time.strftime('%Y%m%d_%H%M%S')}_{name}.log"
     RUNS.mkdir(parents=True, exist_ok=True)
     with open(log, "w") as f:
         p = subprocess.Popen(cmd, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, start_new_session=True,
-                             env={**os.environ, "PYTHONUNBUFFERED": "1"})
+                             env={**os.environ, "PYTHONUNBUFFERED": "1", **ex.get("env", {})})
     return {"pid": p.pid, "command": " ".join(cmd), "log": rel(log)}
 
 
@@ -300,6 +312,9 @@ class Handler(BaseHTTPRequestHandler):
             m = re.match(r"^/live/([\w.\-]+)/(frame\.jpg|stream\.mjpg|curves\.json|log)$", path)
             if m:
                 return self._live(m.group(1), m.group(2))
+            m = re.match(r"^/camera/(frame\.jpg|stream\.mjpg|status\.json|ball\.json)$", path)
+            if m:
+                return self._camera(m.group(1))
             if path.startswith("/files/"):
                 return self._file(path[len("/files/"):])
             self._send(404, b"not found", "text/plain")
@@ -316,6 +331,23 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if self.path == "/api/launch":
                 return self._json(launch(body.get("experiment", ""), body.get("args", {})))
+            if self.path == "/camera/settings":
+                # What hw.cam_stream should run at: frame rate, exposure (raw UVC value, None = auto), gain.
+                from hw.cam_stream import RATES
+                cur = read_json(CAM / "settings.json", {})
+                if "fps" in body:
+                    if int(body["fps"]) not in RATES:
+                        return self._json({"error": f"fps must be one of {sorted(RATES)}"}, 400)
+                    cur["fps"] = int(body["fps"])
+                if "exposure" in body:
+                    cur["exposure"] = None if body["exposure"] is None else int(min(max(int(body["exposure"]), 1), 10000))
+                if "gain" in body:
+                    cur["gain"] = int(min(max(int(body["gain"]), 0), 190))
+                CAM.mkdir(parents=True, exist_ok=True)
+                tmp = CAM / "settings.tmp.json"
+                tmp.write_text(json.dumps(cur))
+                os.replace(tmp, CAM / "settings.json")
+                return self._json(cur)
             if self.path == "/api/stop":
                 s = read_json(RUNS / re.sub(r"[^\w.\-]", "", body.get("id", "")) / "status.json")
                 if not s:
@@ -334,27 +366,44 @@ class Handler(BaseHTTPRequestHandler):
         if what == "curves.json":
             return self._json(read_json(d / "curves.json", {}))
         if what == "stream.mjpg":
-            self.send_response(200)
-            self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            last, idle = 0.0, 0.0
-            while idle < 600:
-                p = d / "frame.jpg"
-                try:
-                    mt = p.stat().st_mtime
-                except FileNotFoundError:
-                    mt = 0
-                if mt and mt != last:
-                    data = p.read_bytes()
-                    self.wfile.write(b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: " +
-                                     str(len(data)).encode() + b"\r\n\r\n" + data + b"\r\n")
-                    self.wfile.flush()
-                    last, idle = mt, 0.0
-                time.sleep(0.05)
-                idle += 0.05
-            return
+            return self._mjpeg(d / "frame.jpg")
         self._send(404, b"", "text/plain")
+
+    def _mjpeg(self, p: Path, poll: float = 0.05, idle_s: float = 600):
+        """Stream a JPEG file that something else keeps replacing, as MJPEG."""
+        self.send_response(200)
+        self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        last, idle = 0, 0.0
+        while idle < idle_s:
+            try:
+                mt = p.stat().st_mtime_ns
+            except FileNotFoundError:
+                mt = 0
+            if mt and mt != last:
+                data = p.read_bytes()
+                self.wfile.write(b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: " +
+                                 str(len(data)).encode() + b"\r\n\r\n" + data + b"\r\n")
+                self.wfile.flush()
+                last, idle = mt, 0.0
+            time.sleep(poll)
+            idle += poll
+
+    def _camera(self, what: str):
+        if what == "ball.json":  # hw.ball_watch's newest detection
+            b = read_json(CAM / "ball.json", {})
+            b["live"] = bool(b) and time.time() - b.get("t", 0) < 2
+            return self._json(b)
+        if what == "stream.mjpg":
+            return self._mjpeg(CAM / "frame.jpg", poll=0.01)
+        if what == "frame.jpg":
+            p = CAM / "frame.jpg"
+            return self._send(200, p.read_bytes(), "image/jpeg") if p.exists() else self._send(404, b"", "text/plain")
+        st = read_json(CAM / "status.json", {})
+        st["live"] = bool(st) and time.time() - st.get("updated", 0) < 3
+        st["settings"] = read_json(CAM / "settings.json", {})
+        return self._json(st)
 
     def _file(self, relpath: str):
         p = (ROOT / relpath).resolve()

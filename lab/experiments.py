@@ -8,9 +8,34 @@ a command line.
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 PY = ".venv/bin/python"
+CAM_SETTINGS = Path(__file__).resolve().parents[1] / "out" / "hw" / "cam" / "settings.json"
+
+
+def _cam_fps() -> int:
+    """The frame rate hw.cam_stream runs the camera at: the calibration must open it in the same mode."""
+    try:
+        return int(json.loads(CAM_SETTINGS.read_text()).get("fps") or 80)
+    except (OSError, ValueError):
+        return 80
 
 EXPERIMENTS = {
+    "stag_calibrate": {
+        "title": "Recalibrate the camera (REAL ARM)",
+        "kind": "real arm",
+        "description": (
+            "Moves the real arm (arm2) through ~80 poses showing the paddle's STag to the Global Shutter Camera, "
+            "then solves the lens, the camera's pose, the joint offsets and the paddle mount. Run it after the "
+            "camera moves. Clear the space around the arm first. About 15 minutes; the result appears on the "
+            "Calibration page and every real-arm script uses the newest one."),
+        "args": {},
+        "env": {"SO101_ARM": "arm2"},
+        "single": "hw.stag_calibrate",  # refused while one is already moving the arm
+        "command": lambda a: [PY, "-u", "-m", "hw.stag_calibrate", "--fps", str(_cam_fps())],
+    },
     "hover_touch": {
         "title": "Hover-the-ball touch test (sim)",
         "kind": "calibration",
@@ -50,9 +75,11 @@ EXPERIMENTS = {
         "description": (
             "Plays a keep-up policy version in the randomised world from a given drop seed, streaming the sim "
             "live and saving the video for the Policies page."),
-        "args": {"version": 5, "seed": 10000, "episodes": 2},
+        "args": {"version": 5, "seed": 10000, "episodes": 2, "plant": 0},
+        # plant: 0 the original sim world, 1 the real arm's paddle and camera (v8), 2 a face that barely bounces (v9)
         "command": lambda a: [PY, "-m", "lab.render_policy", "--run", f"v{a['version']}", "--seed", str(a["seed"]),
-                              "--episodes", str(a["episodes"])],
+                              "--episodes", str(a["episodes"]),
+                              "--plant", ("sim", "real", "dead")[min(max(a["plant"], 0), 2)]],
     },
     "policy_curves": {
         "title": "Rebuild training curves from checkpoints",

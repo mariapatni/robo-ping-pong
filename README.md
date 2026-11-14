@@ -131,6 +131,10 @@ cad/charuco.py      the 248 x 128 mm ChArUco board for lens calibration, as a tw
 cad/paddle_tags.py  the 150 mm paddle with STag HD21 id 0 / id 1 inlaid in its faces (two-colour print)
 cad/threemf.py      write a multi-part 3MF (one object, a part per filament) from STL meshes
 tests/test_vision.py  the tracker's geometry, detector and filter on synthetic frames
+hw/ethan_bridge.py  Ethan's networks (cyeb/robo-ping-pong, cloned beside this repo) in our stack; our paddle in his sim
+hw/play_ethan.py    run one of his networks on the real arm under his controller, through our calibration and camera
+scripts/ethan_paddle_test.py  score his networks in his sim, his paddle -> ours -> our bounciness and friction
+tests/test_ethan_bridge.py  our tagged paddle sits on his wrist link as ours does
 ```
 
 The vendored model is never edited. Everything this project adds to the world -

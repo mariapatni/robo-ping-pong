@@ -91,6 +91,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <div class="brand">Ping-Pong Lab<small>SO-101 · localhost</small></div>
   <nav id="nav"></nav>
   <span class="spacer"></span>
+  <button onclick="recalibrate()" title="Moves the real arm through ~80 poses to solve the camera again (~15 min)">Recalibrate camera</button>
   <span class="meta" id="clock"></span>
 </div></header>
 <main id="main"></main>
@@ -98,7 +99,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 
 <script>
 const TABS = [["overview","Overview"],["research","Research"],["experiments","Experiments"],["policies","Policies"],
-              ["training","Training"],["calibration","Calibration"],["live","Live sim"]];
+              ["training","Training"],["calibration","Calibration"],["camera","Camera"],["live","Live sim"]];
 const $ = (s, el=document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const api = p => fetch(p).then(r => r.json());
@@ -150,6 +151,10 @@ const PALETTE = ["#b8602a","#2f7a9a","#2f7a4a","#8a4fa8","#a8711a","#b03a32","#5
 async function launch(exp, args){
   const r = await fetch("/api/launch", {method:"POST", body: JSON.stringify({experiment: exp, args})}).then(r => r.json());
   if (r.error) alert(r.error); else { location.hash = "#live"; }
+}
+async function recalibrate(){
+  if (!confirm("Recalibrate the camera?\n\nThe REAL arm will move through ~80 poses for about 15 minutes. Clear the space around it first.")) return;
+  launch("stag_calibrate", {});
 }
 async function stopRun(id){
   if (!confirm("Stop this run?")) return;
@@ -287,14 +292,24 @@ PAGES.training = async () => {
 };
 
 // calibration
-let heSel = 0;
+let heSel = 0, stSel = 0;
 PAGES.calibration = async () => {
   const C = await api("/api/calibration");
   window._C = C;
   const he = C.handeye, hv = C.hover;
-  setTimeout(() => { drawHE(); drawHover(); });
+  setTimeout(() => { drawHE(); drawHover(); drawStag(); });
   const ok = b => `<span class="tag st-${b ? "pass" : "fail"}">${b ? "pass" : "fail"}</span>`;
   return `<section><h1>Calibration</h1><p class="sub">The camera has to place the ball in the robot's own frame. The plan is to measure the lens with a ChArUco board, find where the camera sits from the STag markers on the paddle (hand-eye), then check end to end by touching a hovering ball. Each step is proven in the sim against ground truth before the real arm.</p></section>
+  <section><div class="row"><h2>Real camera: STag calibration</h2></div>
+    <p class="sub">No ChArUco board yet, so the FaceTime lens is solved together with the hand-eye fit from the back-face STag (id 1) alone (<code>python -m hw.stag_calibrate</code>; watch it on the Live page). Goals: <b>sub-pixel reprojection</b> on held-out views and <b>3-5 mm 3D RMSE</b>. 3D here is each held-out marker located by the camera alone (PnP, solved lens) against where the fitted arm puts it; it is mostly depth, which one 88 mm marker at ~0.9 m measures least well. Click a row for its views and log.</p>
+    ${C.stag.length ? `<div class="scroll"><table><thead><tr><th>Run</th><th>Views fit+held</th><th>Model</th><th>f px (°)</th><th>Fit px</th><th>Held-out px</th><th>3D held mm</th><th>depth / sideways mm</th><th></th></tr></thead><tbody>
+    ${C.stag.map((h,i) => { const r = h.r, c = r.camera_vs_arm_3d_held || {}; const good = r.held_reproj_rms_px < 1 && c.rmse_mm <= 5;
+      return `<tr class="click ${i===stSel?"sel":""}" onclick="stSel=${i};render()"><td class="mono">${esc(h.name)}</td><td class="num">${r.views_fit}+${r.views_held}</td><td>${esc((r.terms||[]).join("+")||"base")}</td>
+      <td class="num">${fmt(r.lens.K[0][0],1)} (${fmt(r.lens.hfov_deg,1)})</td><td class="num">${fmt(r.reproj_rms_px,3)}</td><td class="num">${fmt(r.held_reproj_rms_px,3)}</td>
+      <td class="num">${fmt(c.rmse_mm,2)}</td><td class="num">${fmt(c.depth_rmse_mm,2)} / ${fmt(c.sideways_rmse_mm,2)}</td><td>${ok(good)}</td></tr>`; }).join("")}</tbody></table></div>
+    ${C.stag[stSel] ? `<div class="grid wide"><div class="card"><h3>${esc(C.stag[stSel].name)}: error per image</h3><div class="chart"><canvas id="stimg"></canvas></div><pre>${esc(C.stag[stSel].log.split("\n").filter(l => !l.startsWith("  ")).slice(-14).join("\n"))}</pre></div>
+      <div class="card"><h3>Views</h3><p class="note">Green: detected corners. Magenta: where the fitted camera + arm put them.</p>${mediaHTML(C.stag[stSel].views)}</div></div>` : ""}`
+    : `<p class="empty">No real run yet.</p>`}</section>
   <section><h2>Print files</h2><div class="grid wide">${C.prints.map(p => `<div class="card"><h3>${esc(p.title)}</h3><a class="mono" href="${fileUrl(p.file)}">${esc(p.file)}</a><div class="note">${esc(p.how)}</div>${mediaHTML(p.images)}</div>`).join("")}</div></section>
   <section><div class="row"><h2>Hand-eye proof (sim)</h2><span class="spacer"></span>seed <input type="number" id="hes" value="${he.length}"><button onclick="launch('handeye',{seed:$('#hes').value})">Run live</button></div>
     <p class="sub">Camera pose, joint offsets and paddle mount solved from the STag corners, scored against a truth the fit never sees. Click a row for its per-image errors and views.</p>
@@ -321,6 +336,13 @@ function drawHE(){
   const h = window._C.handeye[heSel]; if (!h) return;
   const a = h.r.reproj_per_image_px, b = h.r.held_reproj_per_image_px || [];
   chart("heimg", {type:"bar", data:{labels:[...a.map((_,i)=>"fit "+(i+1)), ...b.map((_,i)=>"held "+(i+1))],
+    datasets:[{label:"RMS corner error (px)", data:[...a, ...b], backgroundColor:[...a.map(()=> "#b8602a"), ...b.map(()=> "#2f7a9a")]}]},
+    options:{maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{title:{display:true,text:"px"}}}}});
+}
+function drawStag(){
+  const h = window._C.stag[stSel]; if (!h) return;
+  const a = h.r.reproj_per_image_px, b = h.r.held_reproj_per_image_px || [];
+  chart("stimg", {type:"bar", data:{labels:[...a.map((_,i)=>"fit "+(i+1)), ...b.map((_,i)=>"held "+(i+1))],
     datasets:[{label:"RMS corner error (px)", data:[...a, ...b], backgroundColor:[...a.map(()=> "#b8602a"), ...b.map(()=> "#2f7a9a")]}]},
     options:{maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{title:{display:true,text:"px"}}}}});
 }
@@ -364,6 +386,135 @@ PAGES.live = async () => {
     <section><h2>Finished</h2>${past.length ? `<div class="grid wide">${past.map(runCard).join("")}</div>` : `<p class="empty">None yet.</p>`}</section>`;
 };
 
+PAGES.camera = async () => {
+  const st = await api("/camera/status.json");
+  return `<section><h1>Camera</h1><p class="sub">Live view from the ELP global-shutter camera, written by <code>hw.cam_stream</code> (tmux <code>so101:camstream</code>). Scripts can read the newest frame from <code>out/hw/cam/frame.jpg</code> without opening the camera.</p></section>
+  <section><div class="card">
+    ${st.live ? `<div style="position:relative;line-height:0">
+        <img id="camimg" src="/camera/stream.mjpg?t=${Date.now()}" onerror="setTimeout(() => this.src = '/camera/stream.mjpg?t=' + Date.now(), 1000)" alt="Live camera" style="width:100%;height:auto;border-radius:6px;background:#000">
+        <svg id="balloverlay" viewBox="0 0 1280 720" preserveAspectRatio="none"
+             style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></svg></div>
+      <p id="ballstat" class="note" style="margin:.5em 0 0"></p>`
+              : `<p class="empty">The camera stream isn't running. Start it with <code>.venv/bin/python -m hw.cam_stream</code>.</p>`}
+    ${camControls(st)}
+    <dl class="kv" id="camstat">${camStat(st)}</dl></div></section>`;
+};
+// Exposure and gain sliders span what the camera itself says it accepts (hw.cam_stream reports
+// its UVC min and max). Exposure is on a log scale, as its useful values crowd the low end.
+let EXP = [1, 10000];
+const expToPos = r => Math.round(1000 * Math.log(r / EXP[0]) / Math.log(EXP[1] / EXP[0])),
+      posToExp = p => Math.round(EXP[0] * Math.pow(EXP[1] / EXP[0], p / 1000));
+const expLabel = r => `${r}`;
+function camControls(st){
+  const s = st.settings || {}, rg = st.ranges || {}, auto = s.exposure == null,
+        exp = s.exposure ?? st.exposure ?? 156, gain = s.gain ?? st.gain ?? 128,
+        fps = s.fps ?? st.mode_fps ?? 30, rates = st.rates || [10,30,60,80,120,150,200];
+  EXP = rg.exposure || [1, 10000];
+  const [g0, g1] = rg.gain || [0, 190], frameUnits = Math.round(1e4 / fps);  // one frame, in the camera's 100 us units
+  const end = t => `<span class="note" style="font-size:.8em">${t}</span>`;
+  return `<div class="camctl" style="display:grid;grid-template-columns:7em 3em 1fr 4em 12em;gap:.5em .6em;align-items:center;margin:.8em 0">
+    <label>Exposure</label>${end(EXP[0])}
+    <input type="range" id="cexp" min="0" max="1000" value="${expToPos(Math.min(Math.max(exp, EXP[0]), EXP[1]))}"
+      oninput="$('#cexpv').textContent = expLabel(posToExp(this.value)); $('#cauto').checked = false"
+      onchange="camSet({exposure: posToExp(this.value)})">${end(EXP[1])}
+    <span><span id="cexpv">${auto ? "auto" : expLabel(exp)}</span>
+      <label style="margin-left:.6em" title="Let the camera choose; moving the slider switches to manual">
+        <input type="checkbox" id="cauto" ${auto ? "checked" : ""}
+        onchange="camSet({exposure: this.checked ? null : posToExp($('#cexp').value)}).then(render)"> auto</label></span>
+    <label>Gain</label>${end(g0)}
+    <input type="range" id="cgain" min="${g0}" max="${g1}" value="${gain}"
+      oninput="$('#cgainv').textContent = this.value" onchange="camSet({gain: +this.value})">${end(g1)}
+    <span id="cgainv">${gain}</span>
+    <label>Frame rate</label><span></span>
+    <select id="cfps" onchange="camSet({fps: +this.value})">${rates.map(r => `<option value="${r}" ${r === fps ? "selected" : ""}>${r} fps</option>`).join("")}</select>
+    <span></span><span class="note">1280×720</span>
+  </div>
+  <p class="note" style="margin:.2em 0 .6em">Exposure is the camera's own value (${EXP[0]}-${EXP[1]}). Moving the slider switches to manual; tick auto to hand it back.
+    In manual mode the camera drops the extra gain it uses in auto, so frames look darker at the same setting, and
+    exposure can't last longer than a frame (${(1000 / fps).toFixed(1)} ms at ${fps} fps; the camera reports about ${frameUnits} there in auto).</p>
+  ${st.control_error ? `<p class="note">Camera controls unavailable: ${esc(st.control_error)}</p>` : ""}`;
+}
+// The ball as hw.ball_watch sees it, redrawn over the live image ~every 10 ms: each fetch starts
+// 10 ms after the last is drawn (never two at once). Polling every 100 ms drew the circle from a
+// detection ~63 ms older than the frame under it, trailing a waved ball by ~20-60 px.
+let ballTimer = null, ballDraws = [];
+async function ballTick(){
+  const svg = $("#balloverlay"), stat = $("#ballstat");
+  if (current !== "camera" || !svg){ ballTimer = null; return; }
+  let b;
+  try { b = await (await fetch("/camera/ball.json")).json(); } catch(e){ return; }
+  // How stale the circle is when drawn (detection written -> drawn here; same machine, same clock),
+  // and how often it is redrawn, over the last ~100 draws.
+  const nowS = Date.now() / 1000;
+  ballDraws.push([nowS, b.t ? (nowS - b.t) * 1000 : NaN]);
+  if (ballDraws.length > 100) ballDraws.shift();
+  if (!b.live){
+    svg.innerHTML = "";
+    stat.innerHTML = `Ball detection isn't running. Start it with <code>.venv/bin/python -m hw.ball_watch</code>.`;
+    return;
+  }
+  const [w, h] = b.size || [1280, 720];
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  // Colour by the tracker's state: tracking green, starting yellow, coasting orange.
+  const col = {tracking: "#3ddc84", starting: "#ffd54a", coasting: "#ff9f43"}[b.state] || "#3ddc84";
+  const txt = (x, y, t, c, sz = 18) => `<text x="${x}" y="${y}" fill="${c}" font-size="${sz}" font-family="monospace" paint-order="stroke" stroke="#000" stroke-width="4">${t}</text>`;
+  let s = "";
+  // Every candidate: a thin ring and its confidence (the chosen one in the state's colour).
+  for (const c of (b.candidates || [])){
+    const cc = c.chosen ? col : "rgba(200,200,200,.75)";
+    s += `<circle cx="${c.u}" cy="${c.v}" r="${Math.max(c.r, 6) + 3}" fill="none" stroke="${cc}" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+    s += txt(c.u + c.r + 6, c.v + c.r + 16, `${Math.round(100 * c.confidence)}%${c.sigmas != null ? " · " + c.sigmas.toFixed(1) + "σ" : ""}`, cc, 15);
+  }
+  if (b.best){
+    const c = b.best, lx = Math.min(c.u + c.r + 12, w - 260), ly = Math.max(c.v - c.r - 10, 24);
+    if (b.ellipse){  // 2-sigma uncertainty of the filtered position
+      const [a1, a2, ang] = b.ellipse;
+      s += `<ellipse cx="${c.u}" cy="${c.v}" rx="${Math.max(a1, 1)}" ry="${Math.max(a2, 1)}" transform="rotate(${ang} ${c.u} ${c.v})" fill="${col}" fill-opacity=".12" stroke="${col}" stroke-opacity=".6" stroke-width="1"/>`;
+    }
+    s += `<circle cx="${c.u}" cy="${c.v}" r="${Math.max(c.r, 6) + 4}" fill="none" stroke="${col}" stroke-width="4"/>`
+       + `<line x1="${c.u - 6}" y1="${c.v}" x2="${c.u + 6}" y2="${c.v}" stroke="${col}" stroke-width="2"/>`
+       + `<line x1="${c.u}" y1="${c.v - 6}" x2="${c.u}" y2="${c.v + 6}" stroke="${col}" stroke-width="2"/>`;
+    if (b.measured) s += `<circle cx="${b.measured.u}" cy="${b.measured.v}" r="2.5" fill="#fff"/>`;  // this frame's raw measurement
+    s += txt(lx, ly, `ball ${b.state} r ${c.r.toFixed(0)} px`, col, 22);
+  }
+  svg.innerHTML = s;
+  const pct = Math.round(100 * b.found_share), v = b.velocity;
+  const words = {tracking: "Tracking", starting: "Starting a track", coasting: "Coasting on the prediction", searching: "Searching"};
+  stat.innerHTML = (b.best
+      ? `<b style="color:${col}">${words[b.state]}</b> at (${b.best.u.toFixed(0)}, ${b.best.v.toFixed(0)}) px, radius ${b.best.r.toFixed(1)} px`
+        + (v ? `, moving ${Math.hypot(v[0], v[1]).toFixed(0)} px/s` : "")
+      : `<b style="color:#ff6b6b">${words[b.state] || "No ball"}</b>`)
+    + ` · seen in ${pct}% of frames over the last ${b.window_s} s · "none of them" ${Math.round(100 * (b.none_confidence || 0))}%`
+    + ` · ${b.rate} frames/s checked (${b.detect_ms} ms each)`
+    + (() => { const ages = ballDraws.map(d => d[1]).filter(x => isFinite(x)).sort((x, y) => x - y);
+               if (ballDraws.length < 10 || !ages.length) return "";
+               const span = ballDraws[ballDraws.length - 1][0] - ballDraws[0][0];
+               return ` · circle drawn ${ages[Math.floor(ages.length / 2)].toFixed(0)} ms after its detection (90th ${ages[Math.floor(0.9 * (ages.length - 1))].toFixed(0)} ms), redrawn ${((ballDraws.length - 1) / span).toFixed(0)}/s`; })()
+    + (b.colour_matches_camera === false ? `<br><b style="color:#ff9f43">The ball's colour test was measured at exposure
+        ${b.colour_for.exposure ?? "auto"}, gain ${b.colour_for.gain}, ${b.colour_for.fps} fps; the camera is set differently now,
+        so detection may fail. Set it back, or re-measure (out/hw/cam/ball_colour.json).</b>` : "")
+    + `<br><span style="opacity:.8">Bold ring: the filtered ball; shaded ellipse: its 2σ uncertainty; white dot: this frame's raw measurement;
+       dashed rings: every candidate, with its confidence and distance from the prediction in σ.</span>`;
+}
+async function ballLoop(){
+  while (ballTimer){
+    await ballTick();
+    if (!ballTimer) break;
+    await new Promise(r => setTimeout(r, 10));  // about a camera frame (13 ms at 80 fps); timers also run off-screen
+  }
+}
+function startBallOverlay(){ if (!ballTimer){ ballTimer = true; ballLoop(); } }
+async function camSet(change){
+  const r = await fetch("/camera/settings", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(change)});
+  return r.json();
+}
+function camStat(st){
+  if (!st.device) return "";
+  return `<dt>device</dt><dd>${esc(st.device)}</dd><dt>mode</dt><dd>${esc(st.size)} @ ${st.mode_fps} fps, rotated ${st.rotate}°</dd>
+    <dt>delivered</dt><dd>${st.live ? `${st.fps} fps` : "stopped"} · ${st.frames} frames</dd>
+    <dt>applied</dt><dd>exposure ${st.exposure == null ? "auto" : st.exposure} · gain ${st.gain ?? "–"}</dd>`;
+}
+
 // ---------------------------------------------------------------- router
 let current = null, timer = null, lastLiveSig = "";
 async function render(){
@@ -373,6 +524,7 @@ async function render(){
   const y = t === current ? scrollY : 0;
   current = t;
   try { $("#main").innerHTML = await PAGES[t](); } catch(e){ $("#main").innerHTML = `<pre>${esc(e.stack||e)}</pre>`; }
+  if (t === "camera") startBallOverlay();
   scrollTo(0, y);
 }
 async function tick(){
@@ -381,6 +533,7 @@ async function tick(){
     const runs = await api("/api/live");
     const n = runs.filter(r => r.state === "running").length;
     const lc = $("#livecount"); if (lc) lc.textContent = n ? n : "";
+    if (current === "camera"){ const st = await api("/camera/status.json"); const el = $("#camstat"); if (el) el.innerHTML = camStat(st); if (st.live !== !!$("#camimg")) render(); }
     // Re-render the live and overview pages when a run starts, stops or reports.
     if (current === "live" || current === "overview"){
       const sig = runs.map(r => r.id + r.state + JSON.stringify(r.fields) + (r.log||[]).length).join("|");
