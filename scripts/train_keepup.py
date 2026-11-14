@@ -28,12 +28,48 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 
-def make_env(rank: int, seed: int, randomize: bool = False, episode_s: float | None = None):
-    def thunk():
-        from sim.keepup import KeepUpConfig, KeepUpEnv
+def config(randomize: bool, episode_s: float | None, plant: str = "sim"):
+    from sim.keepup import KeepUpConfig
 
-        over = {} if episode_s is None else {"episode_s": episode_s}
-        env = KeepUpEnv(KeepUpConfig.randomized(**over) if randomize else KeepUpConfig(**over))
+    over = {} if episode_s is None else {"episode_s": episode_s}
+    if plant == "real":
+        return KeepUpConfig.real(**over)
+    if plant == "dead":
+        return KeepUpConfig.dead(**over)
+    if plant == "string":
+        return KeepUpConfig.string(**over)
+    if plant == "wild":
+        return KeepUpConfig.wild(**over)
+    if plant == "balance":
+        from sim.balance import balance_config
+        return balance_config(**over)
+    if plant == "balance_hard":
+        from sim.balance import balance_hard_config
+        return balance_hard_config(**over)
+    if plant == "balance_string":
+        from sim.balance import balance_config
+        return balance_config(**over)
+    return KeepUpConfig.randomized(**over) if randomize else KeepUpConfig(**over)
+
+
+def env_class(plant: str):
+    """The task: keep-up, or holding the ball still on the paddle."""
+    if plant == "balance":
+        from sim.balance import BalanceEnv
+        return BalanceEnv
+    if plant == "balance_hard":
+        from sim.balance import BalanceHardEnv
+        return BalanceHardEnv
+    if plant == "balance_string":
+        from sim.balance import BalanceStringEnv
+        return BalanceStringEnv
+    from sim.keepup import KeepUpEnv
+    return KeepUpEnv
+
+
+def make_env(rank: int, seed: int, randomize: bool = False, episode_s: float | None = None, plant: str = "sim"):
+    def thunk():
+        env = env_class(plant)(config(randomize, episode_s, plant))
         env.reset(seed=seed + rank)
         return env
 
@@ -50,6 +86,11 @@ def main(argv=None) -> int:
                    help="wide drops, randomised physics, sensor noise and pushes")
     p.add_argument("--resume", type=int, default=None,
                    help="continue this run from its checkpoint at this step count")
+    p.add_argument("--plant", choices=("sim", "real", "dead", "string", "wild", "balance", "balance_hard", "balance_string"), default="sim",
+                   help="real: the arm as it is now - printed 150 mm PLA paddle, camera noise and lag "
+                        "(KeepUpConfig.real); dead: the same with a face that barely bounces (KeepUpConfig.dead)")
+    p.add_argument("--reset-std", type=float, default=None,
+                   help="on resume, set the policy's action noise (std, in action units) to this")
     p.add_argument("--start-stage", type=int, default=0, help="curriculum stage to start at")
     p.add_argument("--episode-s", type=float, default=None,
                    help="episode time limit; longer practises the drift that ends long rallies")
@@ -77,7 +118,7 @@ def main(argv=None) -> int:
     out = ROOT / "policies" / "keepup" / args.run
     out.mkdir(parents=True, exist_ok=True)
 
-    venv = SubprocVecEnv([make_env(i, args.seed, args.randomize, args.episode_s) for i in range(args.envs)])
+    venv = SubprocVecEnv([make_env(i, args.seed, args.randomize, args.episode_s, args.plant) for i in range(args.envs)])
     venv = VecMonitor(venv, info_keywords=("bounces",))
     # Observations span joint angles in rad and ball velocities in m/s, so
     # they are normalised. Rewards are not: a bounce is worth 1 and that unit
@@ -209,7 +250,7 @@ def main(argv=None) -> int:
             self.last, self.best, self.history = -np.inf, -np.inf, []
 
         def _on_training_start(self) -> None:
-            env = SubprocVecEnv([make_env(1000 + i, 0, args.randomize, args.eval_limit_s)
+            env = SubprocVecEnv([make_env(1000 + i, 0, args.randomize, args.eval_limit_s, args.plant)
                                  for i in range(args.envs)])
             self.eval_env = VecNormalize(env, training=False, norm_obs=True, norm_reward=False, clip_obs=10.0)
 
@@ -316,10 +357,8 @@ def main(argv=None) -> int:
         def _preview(self, seconds: float = 8.0) -> None:
             """A few seconds of the current policy, streamed to the card."""
             import cv2
-            from sim.keepup import KeepUpConfig, KeepUpEnv
-            over = {} if args.episode_s is None else {"episode_s": args.episode_s}
-            cfg = KeepUpConfig.randomized(**over) if args.randomize else KeepUpConfig(**over)
-            env = KeepUpEnv(cfg, render_size=(640, 480))
+            from sim.keepup import KeepUpEnv
+            env = env_class(args.plant)(config(args.randomize, args.episode_s, args.plant), render_size=(640, 480))
             obs, _ = env.reset(seed=int(self.num_timesteps) % 100_000)
             for _ in range(int(seconds * 30)):
                 a, _ = self.model.predict(venv.normalize_obs(obs), deterministic=True)
@@ -379,6 +418,14 @@ def main(argv=None) -> int:
         model.learning_rate = lr_schedule(model.num_timesteps)
         model._setup_lr_schedule()
         print(f"resumed {args.run} from {args.resume:,} steps", flush=True)
+        if args.reset_std:
+            # A policy trained long enough explores with almost no noise; a new
+            # task it must discover (a ball hanging still, to be hit first)
+            # needs some back.
+            import math
+            with torch.no_grad():
+                model.policy.log_std.fill_(math.log(args.reset_std))
+            print(f"exploration noise reset to {args.reset_std}", flush=True)
     # Losses and rewards to progress.csv as well as the terminal, for the
     # dashboard's Training page. A resumed run keeps the earlier file under
     # its own name; the dashboard joins them.

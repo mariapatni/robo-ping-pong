@@ -37,7 +37,7 @@ import numpy as np
 from .ball import BALL_GEOM
 from .config import GRAVITY, EnvConfig
 from .env import PingPongEnv
-from .paddle import FACE_SITE, PADDLE_BODY, PaddleConfig, face_pose
+from .paddle import FACE_SITE, PADDLE_BODY, PaddleConfig, face_pose, tagged_paddle
 from .reward import face_hit_quality
 from .safety import TableGuard
 
@@ -94,6 +94,29 @@ class Randomization:
     joint_vel_noise: float = 0.02
     # Camera pipeline lag: the ball is observed this many decisions late.
     ball_latency_steps: tuple[int, ...] = (0, 1)
+    # The camera as it really is (None: the idealised sensor above). The ball
+    # is seen only in frames, `camera_fps` a second at a random phase to the
+    # decisions, each frame `camera_latency_s` old when the policy gets it;
+    # its velocity is not measured but differenced between the last two
+    # frames, as the real tracker must. Error is a per-episode bias (the
+    # calibration: ~6 mm, mostly depth) plus per-frame jitter (~1.5 mm: the
+    # detector), so the velocity's noise is the jitter's, not the bias's.
+    camera_fps: float | None = None
+    # The servos as measured on the real arm (2026-10-22, taps on a hanging
+    # ball, encoder traces fitted at 2.8 mm rms): every command takes effect
+    # `servo_delay_s` late (bus, servo firmware), and the motion is limited by
+    # the torque cap - set by hw.so101.configure - not the position gains,
+    # which changed the fit by nothing. None: the idealised servo.
+    servo_delay_s: tuple[float, float] | None = None
+    servo_torque: tuple[float, float] | None = None  # fraction of the STS3215's 2.94 N m
+    # The real shoulder lift starts ~75 ms later than the other joints on about
+    # half of all strokes (2026-10-22: 55 or 125-130 ms, nothing between; the
+    # same joint fills the stall log). Per episode, with this probability.
+    lift_hesitation_s: float = 0.0
+    lift_hesitation_p: float = 0.5
+    camera_latency_s: tuple[float, float] = (0.033, 0.070)  # one frame + detection and transfer
+    camera_bias: float = 0.006
+    camera_jitter: float = 0.0015
 
     # Disturbances: a sideways nudge to the ball in flight, standing in for
     # spin, air currents and everything else the v1 ball model leaves out.
@@ -202,6 +225,17 @@ class KeepUpConfig:
 
     # None: a fixed world. See `randomized()`.
     rand: Randomization | None = None
+    # "rubber": the 110 mm rubber-faced paddle v1-v7 trained on. "tagged":
+    # the printed 150 mm STag paddle on the real arm, bare PLA.
+    paddle: str = "rubber"
+    # The rig on the real arm: the ball hangs on a string from a fixed point.
+    # None: a free ball. Otherwise the string's length range (m), drawn per
+    # episode, and where the ball hangs: its bottom this far above the face's
+    # nominal height (m), over a point up to `hang_offset` from the face's
+    # home. The ball starts hanging there, nearly still.
+    string_length: tuple[float, float] | None = None
+    hang_gap: tuple[float, float] = (0.05, 0.12)
+    hang_offset: float = 0.03
 
     @classmethod
     def randomized(cls, **overrides) -> "KeepUpConfig":
@@ -214,6 +248,56 @@ class KeepUpConfig:
                     drop_vz=(-0.3, 0.2), joint_noise=0.06, rand=Randomization())
         base.update(overrides)
         return cls(**base)
+
+    @classmethod
+    def real(cls, **overrides) -> "KeepUpConfig":
+        """`randomized()` with the plant the real arm has now (v8 on):
+
+        - the printed 150 mm paddle, bare PLA. Its restitution is not yet
+          measured: tagged_paddle() guesses 0.60, drawn here from 0.50-0.75;
+        - the camera's ball as the real one delivers it (`camera_fps`): 30
+          frames a second, 33-70 ms old, ~6 mm calibration bias plus 1.5 mm
+          jitter (the STag-calibrated FaceTime camera reads a ball to ~7 mm,
+          mostly depth), velocity differenced between frames.
+        """
+        rand = Randomization(paddle_restitution=(0.50, 0.75), camera_fps=30.0)
+        return cls.randomized(**{"rand": rand, "paddle": "tagged", **overrides})
+
+    @classmethod
+    def string(cls, **overrides) -> "KeepUpConfig":
+        """`dead()` on the rig the real arm has: the ball on a string, starting
+        at rest where it hangs. A bounce must lift it off the string; it falls
+        back onto it, never to the table, so a try ends only by stalling."""
+        return cls.dead(**{"string_length": (0.30, 0.70), "stall_s": 3.0, **overrides})
+
+    @classmethod
+    def wild(cls, **overrides) -> "KeepUpConfig":
+        """`string()` with every uncertain number made wide, not measured:
+        robustness from variety rather than from a precise model (the user's
+        call, 2026-10-22). Each range takes in what the real arm was measured
+        to do and well past it on both sides."""
+        rand = Randomization(
+            ball_mass=(0.8, 1.2), drag_coefficient=(0.35, 0.65),
+            paddle_restitution=(0.15, 0.65), restitution_jitter=0.05, takeoff_scatter_deg=4.0,
+            servo_kp=(0.5, 2.0), servo_kv=(0.5, 3.0), joint_damping=(0.5, 2.0),
+            camera_fps=30.0, camera_latency_s=(0.02, 0.12), camera_bias=0.010, camera_jitter=0.003,
+            servo_delay_s=(0.03, 0.12), servo_torque=(0.4, 1.0), lift_hesitation_s=0.075,
+            joint_pos_noise=0.004, joint_vel_noise=0.05, push_rate_hz=0.3, push_speed=0.05)
+        return cls.randomized(**{"rand": rand, "paddle": "tagged", "height_band": (0.12, 0.30),
+                                 "string_length": (0.25, 0.90), "hang_gap": (0.04, 0.15), "hang_offset": 0.05,
+                                 "stall_s": 3.0, **overrides})
+
+    @classmethod
+    def dead(cls, **overrides) -> "KeepUpConfig":
+        """`real()` with a paddle that barely bounces - the printed PLA/ASA
+        face, as the user found it on the arm (2026-10-22: tapped from rest,
+        a hanging ball rose only 1-3 cm). Restitution 0.25-0.45, so the
+        bounce has to come from the paddle's own speed and follow-through;
+        and a lower target band (12-30 cm), since a 20-35 cm apex off a dead
+        face needs the paddle rising at over 1 m/s at contact."""
+        rand = Randomization(paddle_restitution=(0.25, 0.45), camera_fps=30.0, servo_delay_s=(0.045, 0.065),
+                             servo_torque=(0.6, 0.8), lift_hesitation_s=0.075)
+        return cls.randomized(**{"rand": rand, "paddle": "tagged", "height_band": (0.12, 0.30), **overrides})
 
 
 class KeepUpEnv(gym.Env):
@@ -233,7 +317,8 @@ class KeepUpEnv(gym.Env):
 
     def __init__(self, cfg: KeepUpConfig | None = None, render_size: tuple[int, int] | None = None):
         self.cfg = cfg or KeepUpConfig()
-        self.world = PingPongEnv(EnvConfig(paddle=PaddleConfig()), offscreen=render_size)
+        paddle = tagged_paddle() if self.cfg.paddle == "tagged" else PaddleConfig()
+        self.world = PingPongEnv(EnvConfig(paddle=paddle), offscreen=render_size)
         self.guard = TableGuard(self.world)
         m = self.world.model
 
@@ -274,6 +359,9 @@ class KeepUpEnv(gym.Env):
         act = self.world.actuator_ids
         self._kp = m.actuator_gainprm[act, 0].copy()
         self._kv = -m.actuator_biasprm[act, 2].copy()
+        self._forcerange = m.actuator_forcerange[act].copy()
+        self._delay_steps = np.zeros(5, int)  # per joint, substeps from command to effect
+        self._pending: list = []  # (substep commanded, target)
         self._damping = m.dof_damping[self.world.qvel_adr].copy()
 
         self.world.reset(self.q0)
@@ -296,14 +384,26 @@ class KeepUpEnv(gym.Env):
         self.world.reset(q)
         self.target = self.world.qpos
 
-        vxy = rng.uniform(-c.drop_speed, c.drop_speed, 2)
-        vz = rng.uniform(*c.drop_vz)
-        spawn = self._spawn_point()
-        self.spawn_dist = float(np.hypot(*(spawn[:2] - self.home)))
-        self.world.set_ball(spawn, (vxy[0], vxy[1], vz))
+        self.anchor = None
+        if c.string_length:
+            off = rng.uniform(-c.hang_offset, c.hang_offset, 2)
+            hang = np.array([self.home[0] + off[0], self.home[1] + off[1],
+                             self.face0[2] + self.r + rng.uniform(*c.hang_gap)])
+            self.string = rng.uniform(*c.string_length)
+            self.anchor = hang + [0.0, 0.0, self.string]
+            self.spawn_dist = float(np.hypot(*off))
+            self.world.set_ball(hang, (*rng.normal(0.0, 0.01, 2), 0.0))
+        else:
+            vxy = rng.uniform(-c.drop_speed, c.drop_speed, 2)
+            vz = rng.uniform(*c.drop_vz)
+            spawn = self._spawn_point()
+            self.spawn_dist = float(np.hypot(*(spawn[:2] - self.home)))
+            self.world.set_ball(spawn, (vxy[0], vxy[1], vz))
         self._seen_ball = (self.world.ball_pos(), self.world.ball_vel())
 
         self.t = 0
+        self._substep = 0
+        self._pending = []
         self.bounces = 0
         self.prev_action = np.zeros(5)
         self.armed = True  # the drop itself counts as having risen
@@ -322,7 +422,10 @@ class KeepUpEnv(gym.Env):
         a = np.clip(np.asarray(action, float), -1.0, 1.0)
         want = w.clip(self.target + a * c.max_joint_speed * self.dt)
         self.target = self.guard.clamp(want, w.qpos)
-        w.command(self.target)
+        if self._delay_steps.any():
+            self._pending.append((self._substep, self.target.copy()))
+        else:
+            w.command(self.target)
 
         if c.rand and c.rand.push_rate_hz > 0 and not self.in_contact \
                 and self.np_random.random() < c.rand.push_rate_hz * self.dt:
@@ -332,7 +435,12 @@ class KeepUpEnv(gym.Env):
 
         reward = 0.0
         for _ in range(self.substeps):
+            if self._pending:
+                self._apply_delayed()
+            self._substep += 1
             w.step(1)
+            if self.anchor is not None:
+                self._tether()
             reward += self._contacts()
             if self.cause:
                 break
@@ -431,6 +539,11 @@ class KeepUpEnv(gym.Env):
         self.dt = self.substeps * m.opt.timestep
         self.max_steps = int(round(self.cfg.episode_s / self.dt))
         self.latency = int(rng.choice(R.ball_latency_steps)) if R else 0
+        self._cam = None
+        if R is not None and R.camera_fps:
+            self._cam = {"period": 1.0 / R.camera_fps, "next": rng.uniform(0.0, 1.0 / R.camera_fps),
+                           "latency": rng.uniform(*R.camera_latency_s),
+                           "bias": rng.normal(0.0, R.camera_bias, 3), "frames": []}
         if R is None:
             return
 
@@ -449,6 +562,13 @@ class KeepUpEnv(gym.Env):
         m.actuator_gainprm[act, 0] = kp
         m.actuator_biasprm[act, 1] = -kp
         m.actuator_biasprm[act, 2] = -self._kv * rng.uniform(*R.servo_kv, 5)
+        m.actuator_forcerange[act] = self._forcerange * (rng.uniform(*R.servo_torque) if R.servo_torque else 1.0)
+        self._delay_steps = np.zeros(5, int)
+        if R.servo_delay_s:
+            d = np.full(5, rng.uniform(*R.servo_delay_s))
+            if R.lift_hesitation_s and rng.random() < R.lift_hesitation_p:
+                d[1] += R.lift_hesitation_s
+            self._delay_steps = np.round(d / m.opt.timestep).astype(int)
         m.dof_damping[w.qvel_adr] = self._damping * rng.uniform(*R.joint_damping, 5)
 
     def _set_restitution(self, e: float) -> None:
@@ -463,17 +583,78 @@ class KeepUpEnv(gym.Env):
         now = (w.ball_pos(), w.ball_vel())
         ball_pos, ball_vel = self._seen_ball if self.latency else now
         self._seen_ball = now
+        cam = getattr(self, "_cam", None)
+        if cam is not None:
+            ball_pos, ball_vel = self._camera_ball(cam)
         q, qd = w.qpos - self.q0, w.qvel
         if R:
             n = self.np_random.normal
-            ball_pos = ball_pos + n(0.0, R.ball_pos_noise, 3)
-            ball_vel = ball_vel + n(0.0, R.ball_vel_noise, 3)
+            if cam is None:  # the camera model brings its own error
+                ball_pos = ball_pos + n(0.0, R.ball_pos_noise, 3)
+                ball_vel = ball_vel + n(0.0, R.ball_vel_noise, 3)
             q = q + n(0.0, R.joint_pos_noise, 5)
             qd = qd + n(0.0, R.joint_vel_noise, 5)
         to_home = face - np.array([self.home[0], self.home[1], self.face0[2]])
         period = np.array([self.dt * 30.0])
         return np.concatenate([q, self.target - self.q0, qd, ball_pos - face, ball_vel, normal,
                                to_home, self.prev_action, period]).astype(np.float32)
+
+    def _apply_delayed(self) -> None:
+        """Each joint's command as it was its own delay ago."""
+        now = self._substep
+        ctrl = self.world.data.ctrl[self.world.actuator_ids]
+        for j, d in enumerate(self._delay_steps):
+            for t, target in reversed(self._pending):
+                if t + d <= now:
+                    ctrl[j] = target[j]
+                    break
+        self.world.data.ctrl[self.world.actuator_ids] = ctrl
+        oldest = now - int(self._delay_steps.max())
+        while len(self._pending) > 1 and self._pending[1][0] <= oldest:
+            self._pending.pop(0)
+
+    def _tether(self) -> None:
+        """The string: slack, nothing; pulled past its length, the ball is put
+        back on it and loses its outward speed (a string does not bounce)."""
+        w = self.world
+        p, v = w.ball_pos(), w.ball_vel()
+        d = p - self.anchor
+        dist = float(np.linalg.norm(d))
+        if dist <= self.string:
+            return
+        n = d / dist
+        out = float(v @ n)
+        # Written straight into the state: the next mj_step recomputes from
+        # it, and a hanging ball is on its string every substep - a full
+        # set_ball (mj_forward) there would double the cost of a step.
+        i, j = w.ball_qpos_adr, w.ball_dof_adr
+        w.data.qpos[i:i + 3] = self.anchor + n * self.string
+        w.data.qvel[j:j + 3] = v - max(out, 0.0) * n
+
+    def _camera_ball(self, cam: dict) -> tuple[np.ndarray, np.ndarray]:
+        """(position, velocity) of the ball from the frames a 30 fps camera
+        would have delivered by now: the newest frame at least `latency` old,
+        and the difference from the frame before it."""
+        R, w = self.cfg.rand, self.world
+        t_now = self.t * self.dt
+        # Frames taken since the last decision. Between decisions the ball
+        # moves on a line under gravity, so each is placed at its own time.
+        p, v = w.ball_pos(), w.ball_vel()
+        g = np.array([0.0, 0.0, -GRAVITY])
+        while cam["next"] <= t_now + 1e-9:
+            back = t_now - cam["next"]
+            true = p - v * back + 0.5 * g * back * back
+            cam["frames"].append((cam["next"], true + cam["bias"]
+                                  + self.np_random.normal(0.0, R.camera_jitter, 3)))
+            cam["next"] += cam["period"]
+        cam["frames"] = cam["frames"][-8:]
+        seen = [f for f in cam["frames"] if f[0] <= t_now - cam["latency"]]
+        if not seen:
+            return p + cam["bias"], np.zeros(3)
+        if len(seen) < 2:
+            return seen[-1][1], np.zeros(3)
+        (t0, p0), (t1, p1) = seen[-2], seen[-1]
+        return p1, (p1 - p0) / (t1 - t0)
 
     def _contacts(self) -> float:
         """Score this substep's ball contacts; set `cause` on a fault.
