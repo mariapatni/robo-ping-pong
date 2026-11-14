@@ -1,6 +1,6 @@
 {
  "episodes": 8,
- "episode_s": 30.0,
+ "episode_s": 120.0,
  "seed": 10000,
  "points": [
   {
@@ -11,63 +11,63 @@
   },
   {
    "steps": 2500000,
-   "median_s": 17.244,
-   "mean_s": 15.704875000000001,
-   "mean_bounces": 42.625
+   "median_s": 29.51325,
+   "mean_s": 52.518375000000006,
+   "mean_bounces": 142.125
   },
   {
    "steps": 4500000,
-   "median_s": 29.99275,
-   "mean_s": 21.8308125,
-   "mean_bounces": 64.375
+   "median_s": 43.511,
+   "mean_s": 52.3995,
+   "mean_bounces": 150.25
   },
   {
    "steps": 6500000,
-   "median_s": 29.99275,
-   "mean_s": 22.582875,
-   "mean_bounces": 65.25
+   "median_s": 119.995,
+   "mean_s": 90.0804375,
+   "mean_bounces": 269.25
   },
   {
    "steps": 8500000,
-   "median_s": 29.988,
-   "mean_s": 19.746875000000003,
-   "mean_bounces": 53.5
+   "median_s": 65.26075,
+   "mean_s": 62.312875000000005,
+   "mean_bounces": 173.875
   },
   {
    "steps": 10500000,
-   "median_s": 29.99275,
-   "mean_s": 22.110375,
-   "mean_bounces": 57.0
+   "median_s": 114.714,
+   "mean_s": 77.0345625,
+   "mean_bounces": 201.125
   },
   {
    "steps": 12500000,
-   "median_s": 28.7735,
-   "mean_s": 18.64875,
-   "mean_bounces": 48.125
+   "median_s": 43.890750000000004,
+   "mean_s": 53.258250000000004,
+   "mean_bounces": 140.0
   },
   {
    "steps": 14500000,
-   "median_s": 21.169,
-   "mean_s": 16.776937500000003,
-   "mean_bounces": 41.5
+   "median_s": 41.391,
+   "mean_s": 53.387437500000004,
+   "mean_bounces": 134.0
   },
   {
    "steps": 16500000,
-   "median_s": 29.99275,
-   "mean_s": 18.933375,
-   "mean_bounces": 44.5
+   "median_s": 55.08925000000001,
+   "mean_s": 58.9545,
+   "mean_bounces": 141.75
   },
   {
    "steps": 18500000,
-   "median_s": 29.99275,
-   "mean_s": 22.582875,
-   "mean_bounces": 54.75
+   "median_s": 119.989,
+   "mean_s": 87.75243750000001,
+   "mean_bounces": 213.875
   },
   {
    "steps": 20000000,
-   "median_s": 29.99275,
-   "mean_s": 22.582875,
-   "mean_bounces": 55.0
+   "median_s": 119.995,
+   "mean_s": 83.87043750000001,
+   "mean_bounces": 204.625
   }
  ]
 }

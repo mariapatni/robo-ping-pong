@@ -1,0 +1,20 @@
+{
+  "steps": 20000000.0,
+  "envs": 8,
+  "seed": 0,
+  "run": "v10",
+  "randomize": true,
+  "resume": 22000008,
+  "plant": "wild",
+  "reset_std": 0.3,
+  "start_stage": 5,
+  "episode_s": 60.0,
+  "gamma": 0.99,
+  "lr": 0.0001,
+  "lr_end": 1e-05,
+  "eval_every": 2000000.0,
+  "eval_episodes": 48,
+  "eval_limit_s": 300.0,
+  "preview_every": 1000000.0,
+  "max_stage": 5
+}

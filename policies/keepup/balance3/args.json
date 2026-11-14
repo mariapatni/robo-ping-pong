@@ -1,0 +1,20 @@
+{
+  "steps": 10000000.0,
+  "envs": 6,
+  "seed": 0,
+  "run": "balance3",
+  "randomize": true,
+  "resume": null,
+  "plant": "balance_string",
+  "reset_std": null,
+  "start_stage": 0,
+  "episode_s": 30.0,
+  "gamma": 0.99,
+  "lr": 0.0003,
+  "lr_end": 0.0,
+  "eval_every": 2000000.0,
+  "eval_episodes": 48,
+  "eval_limit_s": 300.0,
+  "preview_every": 1000000.0,
+  "max_stage": 9
+}

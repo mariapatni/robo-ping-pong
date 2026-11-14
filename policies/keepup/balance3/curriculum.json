@@ -1,0 +1,14 @@
+{
+  "stage": 0,
+  "stages": 9,
+  "spawn_scale": 0.0,
+  "spawn_scale_prev": 0.0,
+  "bar_bounces": 15.0,
+  "history": [
+    {
+      "stage": 0,
+      "spawn_scale": 0.0,
+      "timesteps": 0
+    }
+  ]
+}

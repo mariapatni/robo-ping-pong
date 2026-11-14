@@ -1,0 +1,55 @@
+{
+  "best_mean_s": 172.7,
+  "history": [
+    {
+      "timesteps": 20000008,
+      "mean_s": 112.1,
+      "median_s": 81.6,
+      "full": 0.021,
+      "best": true
+    },
+    {
+      "timesteps": 22000008,
+      "mean_s": 172.7,
+      "median_s": 156.5,
+      "full": 0.208,
+      "best": true
+    },
+    {
+      "timesteps": 24000008,
+      "mean_s": 127.6,
+      "median_s": 102.0,
+      "full": 0.125
+    },
+    {
+      "timesteps": 26000008,
+      "mean_s": 138.1,
+      "median_s": 105.9,
+      "full": 0.104
+    },
+    {
+      "timesteps": 28000008,
+      "mean_s": 102.4,
+      "median_s": 74.3,
+      "full": 0.062
+    },
+    {
+      "timesteps": 30000008,
+      "mean_s": 100.2,
+      "median_s": 80.1,
+      "full": 0.021
+    },
+    {
+      "timesteps": 32000008,
+      "mean_s": 93.1,
+      "median_s": 56.6,
+      "full": 0.083
+    },
+    {
+      "timesteps": 34000008,
+      "mean_s": 111.9,
+      "median_s": 85.7,
+      "full": 0.083
+    }
+  ]
+}

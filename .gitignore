@@ -11,3 +11,6 @@ MUJOCO_LOG.TXT
 
 # Intermediate training checkpoints; the final policy.zip of a run is small and may be committed.
 policies/**/ckpt/
+
+# Full training stdout; progress.csv carries the curves.
+policies/**/train.log

@@ -1,37 +1,37 @@
 {
  "episodes": 8,
- "episode_s": 30.0,
+ "episode_s": 120.0,
  "seed": 10000,
  "points": [
   {
    "steps": 22000000,
-   "median_s": 18.1845,
-   "mean_s": 16.5786875,
-   "mean_bounces": 46.25
+   "median_s": 49.49575000000001,
+   "mean_s": 56.86237500000001,
+   "mean_bounces": 158.125
   },
   {
    "steps": 24000000,
    "median_s": 23.604,
-   "mean_s": 18.113875,
-   "mean_bounces": 47.5
+   "mean_s": 51.8618125,
+   "mean_bounces": 142.75
   },
   {
    "steps": 26000000,
-   "median_s": 29.9925,
-   "mean_s": 20.29325,
-   "mean_bounces": 52.625
+   "median_s": 100.7835,
+   "mean_s": 71.74025,
+   "mean_bounces": 186.375
   },
   {
    "steps": 28000000,
-   "median_s": 29.9925,
-   "mean_s": 22.672062500000003,
-   "mean_bounces": 58.25
+   "median_s": 110.10600000000001,
+   "mean_s": 76.466875,
+   "mean_bounces": 201.5
   },
   {
    "steps": 30000000,
    "median_s": 24.842,
-   "mean_s": 18.2393125,
-   "mean_bounces": 46.75
+   "mean_s": 32.6629375,
+   "mean_bounces": 86.125
   }
  ]
 }

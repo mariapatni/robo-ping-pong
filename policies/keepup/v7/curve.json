@@ -1,73 +1,73 @@
 {
  "episodes": 8,
- "episode_s": 30.0,
+ "episode_s": 120.0,
  "seed": 10000,
  "points": [
   {
    "steps": 40000000,
-   "median_s": 29.988,
-   "mean_s": 20.942875,
-   "mean_bounces": 48.625
+   "median_s": 88.435,
+   "mean_s": 69.3039375,
+   "mean_bounces": 160.875
   },
   {
    "steps": 42009728,
-   "median_s": 21.395500000000002,
-   "mean_s": 17.845312500000002,
-   "mean_bounces": 42.375
+   "median_s": 66.39550000000001,
+   "mean_s": 62.840375,
+   "mean_bounces": 147.5
   },
   {
    "steps": 44009728,
-   "median_s": 28.418,
-   "mean_s": 21.354375,
-   "mean_bounces": 50.5
+   "median_s": 50.717,
+   "mean_s": 58.0074375,
+   "mean_bounces": 135.75
   },
   {
    "steps": 46009728,
-   "median_s": 29.988,
-   "mean_s": 18.930875,
-   "mean_bounces": 44.5
+   "median_s": 116.69500000000002,
+   "mean_s": 74.3569375,
+   "mean_bounces": 176.625
   },
   {
    "steps": 48009728,
-   "median_s": 29.988,
-   "mean_s": 18.878875,
-   "mean_bounces": 43.875
+   "median_s": 78.0995,
+   "mean_s": 64.65143750000001,
+   "mean_bounces": 151.125
   },
   {
    "steps": 50009728,
    "median_s": 17.568,
-   "mean_s": 15.818375,
-   "mean_bounces": 36.375
+   "mean_s": 49.5699375,
+   "mean_bounces": 115.5
   },
   {
    "steps": 52009728,
-   "median_s": 29.99275,
-   "mean_s": 22.582875,
-   "mean_bounces": 53.5
+   "median_s": 51.147000000000006,
+   "mean_s": 61.824937500000004,
+   "mean_bounces": 148.875
   },
   {
    "steps": 54009728,
-   "median_s": 29.99275,
-   "mean_s": 22.582875,
-   "mean_bounces": 53.0
+   "median_s": 56.3305,
+   "mean_s": 63.9428125,
+   "mean_bounces": 149.5
   },
   {
    "steps": 56009728,
-   "median_s": 29.988,
-   "mean_s": 18.938875,
-   "mean_bounces": 43.125
+   "median_s": 60.96325,
+   "mean_s": 58.44556250000001,
+   "mean_bounces": 135.125
   },
   {
    "steps": 58009728,
-   "median_s": 29.874000000000002,
-   "mean_s": 18.850875000000002,
-   "mean_bounces": 42.25
+   "median_s": 36.228,
+   "mean_s": 54.0019375,
+   "mean_bounces": 123.0
   },
   {
    "steps": 60009728,
    "median_s": 0.8932500000000001,
-   "mean_s": 10.463625,
-   "mean_bounces": 24.125
+   "mean_s": 25.464750000000002,
+   "mean_bounces": 59.375
   }
  ]
 }
