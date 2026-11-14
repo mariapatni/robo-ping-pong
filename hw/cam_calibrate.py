@@ -270,7 +270,7 @@ def main(argv=None) -> int:
         from .so101 import SO101
         cam = Camera()
         arm = SO101()
-        arm.configure(acceleration=30, torque_limit=600)
+        arm.configure(acceleration=30, torque_limit=350)  # 35%: on the 12 V battery this pushes about as hard as 70% did at 5 V
         arm.torque(True)
         try:
             arm.unfold()

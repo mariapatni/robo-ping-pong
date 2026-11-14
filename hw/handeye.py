@@ -168,6 +168,52 @@ class View:
 # -- the sim world --------------------------------------------------------------
 
 
+class NominalWorld:
+    """The arm as the CAD says, tagged paddle on: what the fit and the pose
+    planner see, for a real run (no truth exists)."""
+
+    def __init__(self):
+        from sim.arm import Arm
+        from sim.config import EnvConfig
+        from sim.paddle import PADDLE_BODY, add_paddle, tagged_paddle
+        from sim.safety import TableGuard
+        from sim.table import add_table
+
+        self.cfg = EnvConfig(paddle=tagged_paddle())
+        self.tags = {g.id: g for g in self.cfg.paddle.tags}
+
+        def build(spec):
+            add_table(spec, self.cfg.table, self.cfg.surface)
+            add_paddle(spec, self.cfg.paddle)
+
+        self.nominal = Arm(modify=build)
+        self.body = mujoco.mj_name2id(self.nominal.model, mujoco.mjtObj.mjOBJ_BODY, PADDLE_BODY)
+        self.kin = Kinematics(self.nominal.model, self.nominal.qpos_adr, self.body)
+        self.guard = TableGuard(self.nominal)
+        self._data = mujoco.MjData(self.nominal.model)
+
+    def unblocked(self, q, tag_id: int, cam_pos) -> bool:
+        """No part of the arm (or table) between the camera and the marker:
+        rays from the camera to points just inside its corners and its centre,
+        stopped 2 mm short, must hit nothing."""
+        m, d = self.nominal.model, self._data
+        d.qpos[self.nominal.qpos_adr] = q
+        mujoco.mj_forward(m, d)
+        tag = self.tags[tag_id]
+        loc = tag.corners()
+        loc = np.vstack([loc.mean(0) + 0.85 * (loc - loc.mean(0)), loc.mean(0)])
+        loc = loc + 0.001 * np.asarray(tag.outward)
+        Rb, pb = d.xmat[self.body].reshape(3, 3), d.xpos[self.body]
+        gid = np.zeros(1, np.int32)
+        for P in loc @ Rb.T + pb:
+            v = P - cam_pos
+            dist = np.linalg.norm(v)
+            hit = mujoco.mj_ray(m, d, np.asarray(cam_pos, float), v / dist, None, 1, -1, gid)
+            if 0 <= hit < dist - 0.002:
+                return False
+        return True
+
+
 class SimWorld:
     def __init__(self, truth: Truth, render: bool = True):
         from sim.arm import Arm
@@ -240,9 +286,14 @@ class SimWorld:
                 if int(i) in self.tags and inside(c.reshape(4, 2), EDGE_PX)]
 
 
-def project(K, R, t, P) -> tuple[np.ndarray, np.ndarray]:
+def project(K, R, t, P, dist=None) -> tuple[np.ndarray, np.ndarray]:
+    """Pixels and depths of world points; `dist` = (k1, k2) radial, if any."""
     pc = np.atleast_2d(P) @ R.T + t
-    return pc[:, :2] / pc[:, 2:3] * [K[0, 0], K[1, 1]] + K[:2, 2], pc[:, 2]
+    xn = pc[:, :2] / pc[:, 2:3]
+    if dist is not None:
+        r2 = (xn ** 2).sum(1, keepdims=True)
+        xn = xn * (1 + dist[0] * r2 + dist[1] * r2 ** 2)
+    return xn * [K[0, 0], K[1, 1]] + K[:2, 2], pc[:, 2]
 
 
 def inside(uv, margin) -> bool:
@@ -253,15 +304,18 @@ def inside(uv, margin) -> bool:
 # -- choosing the poses ---------------------------------------------------------
 
 
-def plan_poses(world: SimWorld, K, R, t, n: int, rng, pool: int = 4000) -> list[tuple[np.ndarray, int]]:
+def plan_poses(world, K, R, t, n: int, rng, pool: int = 4000, tag_ids=None,
+               lo=None, hi=None, margin_px: float = MARGIN_PX, max_view_deg: float = MAX_VIEW_DEG,
+               check_view=None, near=None) -> list[tuple[np.ndarray, int]]:
     """n arm poses that each show a marker to the camera (as far as a rough
     guess of the camera can tell): facing it within MAX_VIEW_DEG, corners
     MARGIN_PX inside the frame, edges at least MIN_EDGE_PX, the arm clear of
     the table. Spread by farthest-point sampling over where the marker is and
     which way it faces, so the fit sees every direction."""
     arm = world.nominal
-    lo, hi = arm.lower.copy(), arm.upper.copy()
-    lo[1], hi[1] = -1.2, 1.2  # keep the paddle over the table, not behind the base
+    lo = arm.lower.copy() if lo is None else np.asarray(lo, float)
+    hi = arm.upper.copy() if hi is None else np.asarray(hi, float)
+    lo[1], hi[1] = max(lo[1], -1.2), min(hi[1], 1.2)  # keep the paddle over the table, not behind the base
     cam = -R.T @ t
     cands, feats = [], []
     tries = 0
@@ -272,14 +326,18 @@ def plan_poses(world: SimWorld, K, R, t, n: int, rng, pool: int = 4000) -> list[
             continue
         Rb, pb = world.kin.paddle(q)
         for tid, tag in world.tags.items():
+            if tag_ids is not None and tid not in tag_ids:
+                continue
             c = Rb @ np.asarray(tag.centre) + pb
             nrm = Rb @ tag.outward
             ray = cam - c
             cos = nrm @ ray / np.linalg.norm(ray)
-            if cos < np.cos(np.radians(MAX_VIEW_DEG)):
+            if cos < np.cos(np.radians(max_view_deg)):
                 continue
             uv, z = project(K, R, t, tag.corners() @ Rb.T + pb)
-            if np.any(z <= 0.1) or not inside(uv, MARGIN_PX):
+            if np.any(z <= 0.1) or not inside(uv, margin_px):
+                continue
+            if check_view is not None and not check_view(q, tid):
                 continue
             if np.linalg.norm(np.roll(uv, -1, 0) - uv, axis=1).min() < MIN_EDGE_PX:
                 continue
@@ -288,7 +346,10 @@ def plan_poses(world: SimWorld, K, R, t, n: int, rng, pool: int = 4000) -> list[
     if len(cands) < n:
         raise RuntimeError(f"only {len(cands)} usable poses found")
     F = np.array(feats)
-    pick = [int(rng.integers(len(F)))]
+    # Start from the candidate nearest `near` (joint space), if given: the
+    # first pose is then a short move from where the arm is.
+    pick = [int(rng.integers(len(F))) if near is None else
+            int(np.argmin([np.abs(c[0] - near).max() for c in cands]))]
     d = np.linalg.norm(F - F[pick[0]], axis=1)
     while len(pick) < n:
         k = int(np.argmax(d))
@@ -301,6 +362,18 @@ def plan_poses(world: SimWorld, K, R, t, n: int, rng, pool: int = 4000) -> list[
 
 
 N_PARAMS = 6 + len(FIT_JOINTS) + 5
+# With `lens=True` the fit also solves the lens: one focal length (square
+# pixels), the image centre, and two radial terms - appended after N_PARAMS.
+LENS_NAMES = ("f", "cx", "cy", "k1", "k2")
+
+
+def lens_of(x, K):
+    """(K, dist) for parameter vector x: from x's tail if it carries the lens,
+    else the K handed in and no distortion."""
+    if len(x) == N_PARAMS:
+        return K, None
+    f, cx, cy, k1, k2 = x[N_PARAMS:]
+    return np.array([[f, 0, cx], [0, f, cy], [0, 0, 1.0]]), (k1, k2)
 
 
 def unpack(x):
@@ -312,11 +385,12 @@ def unpack(x):
 
 
 def residuals(x, views, kin: Kinematics, tags, K) -> np.ndarray:
-    R, t, off, mt, mR = unpack(x)
+    K, dist = lens_of(x, K)
+    R, t, off, mt, mR = unpack(x[:N_PARAMS])
     res = []
     for v in views:
         P = kin.points(v.q, tags[v.tag].corners(), off, mt, mR)
-        uv, _ = project(K, R, t, P)
+        uv, _ = project(K, R, t, P, dist)
         res.append((uv - v.corners).ravel())
     return np.concatenate(res)
 
@@ -330,10 +404,40 @@ def initial_camera(views, kin: Kinematics, tags, K) -> np.ndarray:
     return np.r_[rv.ravel(), tv.ravel()]
 
 
-def fit(views, kin: Kinematics, tags, K, log=print) -> tuple[np.ndarray, dict]:
+def start_lens(views, kin: Kinematics, tags, K, log=print) -> np.ndarray:
+    """Camera pose and focal length with the nominal arm, from several focal
+    guesses (the FaceTime lens is unknown to a factor of ~2): x = cam 6 + f."""
+    from scipy.optimize import least_squares
+    best = None
+    for f in (500, 650, 800, 950, 1100, 1300, 1600):
+        Kf = K.copy()
+        Kf[0, 0] = Kf[1, 1] = f
+
+        def r(c):
+            Kc = Kf.copy()
+            Kc[0, 0] = Kc[1, 1] = c[6]
+            return residuals(np.r_[c[:6], np.zeros(N_PARAMS - 6)], views, kin, tags, Kc)
+
+        try:
+            c0 = np.r_[initial_camera(views, kin, tags, Kf), f]
+            s = least_squares(r, c0, method="lm", x_scale="jac")
+        except cv2.error:
+            continue
+        log(f"  focal guess {f:5d} px -> {s.x[6]:7.1f} px, rms {np.sqrt(2 * s.cost / len(s.fun)):.2f}")
+        if best is None or s.cost < best.cost:
+            best = s
+    return best.x
+
+
+def fit(views, kin: Kinematics, tags, K, log=print, lens: bool = False) -> tuple[np.ndarray, dict]:
     from scipy.optimize import least_squares
     x0 = np.zeros(N_PARAMS)
-    x0[:6] = initial_camera(views, kin, tags, K)
+    if lens:
+        c = start_lens(views, kin, tags, K, log)
+        x0[:6] = c[:6]
+        x0 = np.r_[x0, c[6], K[0, 2], K[1, 2], 0.0, 0.0]
+    else:
+        x0[:6] = initial_camera(views, kin, tags, K)
     r0 = residuals(x0, views, kin, tags, K)
     log(f"  start: camera from all corners with the nominal arm, rms {np.sqrt(np.mean(r0 ** 2)):.1f} px")
     # Big joint offsets (the elbow's 17 deg) make the first PnP camera poor;
@@ -363,8 +467,59 @@ def fit(views, kin: Kinematics, tags, K, log=print) -> tuple[np.ndarray, dict]:
         s = least_squares(residuals, s.x, args=(kept, kin, tags, K), method="lm", x_scale="jac")
     per = view_rms(s.fun)
     r = s.fun.reshape(-1, 4, 2)
+    # 1-sigma of every parameter from the fit's own scatter (J'J)^-1 s^2:
+    # how tightly these views pin each one down.
+    J = s.jac
+    dof = max(1, len(s.fun) - len(s.x))
+    try:
+        sigma = np.sqrt(np.diag(np.linalg.pinv(J.T @ J)) * 2 * s.cost / dof)
+    except np.linalg.LinAlgError:
+        sigma = np.full(len(s.x), np.nan)
     return s.x, {"rms_px": float(np.sqrt(np.mean(np.sum(r ** 2, -1)))), "per_image_px": per.tolist(),
-                 "dropped": len(dropped), "dropped_px": [float(first[i]) for i in dropped]}
+                 "dropped": len(dropped), "dropped_px": [float(first[i]) for i in dropped],
+                 "kept": keep.tolist(), "sigma": sigma.tolist()}
+
+
+def camera_3d(views, x, K, kin: Kinematics, tags) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Each view's marker corners located by the camera alone - PnP of the
+    one marker with the solved lens, into the world with the solved camera -
+    next to where the arm's fitted kinematics put them. (n, 4, 3) each, plus
+    the unit ray from the camera to each marker centre (n, 3), to split the
+    error into depth (along the ray) and sideways. On the real arm this is
+    the 3D check that needs no ground truth."""
+    Kf, dist = lens_of(x, K)
+    R, t, off, mt, mR = unpack(x[:N_PARAMS])
+    d = np.zeros(5) if dist is None else np.r_[dist, 0.0, 0.0, 0.0]
+    cam, arm, rays = [], [], []
+    for v in views:
+        loc = tags[v.tag].corners()
+        # The marker's own frame: corners in its plane, for planar PnP (IPPE).
+        c0 = loc.mean(0)
+        e1 = loc[1] - loc[0]
+        e1 /= np.linalg.norm(e1)
+        e2 = loc[3] - loc[0]
+        e2 -= e2 @ e1 * e1
+        e2 /= np.linalg.norm(e2)
+        obj = np.c_[(loc - c0) @ e1, (loc - c0) @ e2, np.zeros(4)]
+        ok, rv, tv = cv2.solvePnP(obj, v.corners.astype(np.float64), Kf, d, flags=cv2.SOLVEPNP_IPPE)
+        pc = obj @ rot(rv).T + tv.ravel()  # camera frame
+        cam.append((pc - t) @ R)  # world frame
+        arm.append(kin.points(v.q, loc, off, mt, mR))
+        ray = R.T @ pc.mean(0)
+        rays.append(ray / np.linalg.norm(ray))
+    return np.array(cam), np.array(arm), np.array(rays)
+
+
+def split_3d(cam, arm, rays) -> dict:
+    """RMSE (mm) of camera-located against arm-predicted corners: total, along
+    the camera ray (depth) and across it."""
+    e = (cam - arm) * 1000
+    along = (e * rays[:, None, :]).sum(-1)
+    across = np.linalg.norm(e - along[..., None] * rays[:, None, :], axis=-1)
+    tot = np.linalg.norm(e, axis=-1)
+    return {"rmse_mm": float(np.sqrt(np.mean(tot ** 2))), "depth_rmse_mm": float(np.sqrt(np.mean(along ** 2))),
+            "sideways_rmse_mm": float(np.sqrt(np.mean(across ** 2))), "max_mm": float(tot.max()),
+            "per_view_mm": np.sqrt((tot ** 2).mean(1)).tolist()}
 
 
 def view_rms(fun) -> np.ndarray:
@@ -381,7 +536,7 @@ def gate(per) -> float:
 
 
 def run_sim(seed: int, n_fit: int, n_held: int, render: bool, out: Path | None, log=print,
-            exact_lens: bool = False) -> dict:
+            exact_lens: bool = False, fit_lens: bool = False, back_only: bool = False) -> dict:
     from lab.experiments import EXPERIMENTS
     from lab.live import Live
     live = Live("handeye", EXPERIMENTS["handeye"]["title"] + f" · seed {seed}", EXPERIMENTS["handeye"]["description"],
@@ -396,6 +551,14 @@ def run_sim(seed: int, n_fit: int, n_held: int, render: bool, out: Path | None, 
     rng = np.random.default_rng(seed)
     truth = make_truth(rng)
     K = lens_estimate(truth.K, exact_lens)
+    if fit_lens:
+        # No lens calibration at all: the truth anywhere from 60 to 80 deg
+        # across, and the fit handed only hw.stag_calibrate's nominal guess.
+        from hw.stag_calibrate import F_GUESS
+        f = rng.uniform(760, 1100)
+        truth.K[0, 0] = truth.K[1, 1] = f
+        K = np.array([[F_GUESS, 0, SIZE[0] / 2], [0, F_GUESS, SIZE[1] / 2], [0, 0, 1.0]])
+    tag_ids = {1} if back_only else None
     # A lens centre off by d px turns every ray by atan(d / f): the camera's
     # angle can only come out that far off, and it does not matter - the rays
     # through the workspace are what is fitted, and they come out right.
@@ -409,14 +572,14 @@ def run_sim(seed: int, n_fit: int, n_held: int, render: bool, out: Path | None, 
     # Plan with a rough guess of the camera: 5 cm and 5 deg off.
     guess_pos = truth.cam_pos + rng.normal(size=3) * 0.05 / np.sqrt(3)
     guess_R = rot(rng.normal(size=3) * np.radians(5) / np.sqrt(3)) @ truth.R
-    plan = plan_poses(world, K, guess_R, -guess_R @ guess_pos, n_fit + n_held, rng)
+    plan = plan_poses(world, K, guess_R, -guess_R @ guess_pos, n_fit + n_held, rng, tag_ids=tag_ids)
     log(f"planned {len(plan)} poses with the camera guessed "
         f"{np.linalg.norm(guess_pos - truth.cam_pos) * 1000:.0f} mm off")
 
     views = []
     t0 = time.time()
     for k, (q, want) in enumerate(plan):
-        got = world.capture(q, rng)
+        got = [g for g in world.capture(q, rng) if tag_ids is None or g[0] in tag_ids]
         if got and got[0][2] is not None:
             img = got[0][2].copy()
             for tid, c, _ in got:
@@ -436,8 +599,11 @@ def run_sim(seed: int, n_fit: int, n_held: int, render: bool, out: Path | None, 
     log(f"{len(fit_views)} views to fit, {len(held)} held out; "
         f"{sum(v.tag == 1 for v in views)} of the back marker (id 1)")
 
-    x, st = fit(fit_views, world.kin, tags, K, log=log)
+    x, st = fit(fit_views, world.kin, tags, K, log=log, lens=fit_lens)
     R, t, off, mt, mR = unpack(x)
+    K_fit, dist = lens_of(x, K)
+    if fit_lens:
+        lens_deg = float(np.degrees(np.arctan(np.hypot(*(K_fit[:2, 2] - truth.K[:2, 2])) / truth.K[0, 0])))
 
     # -- against the truth --
     cam_pos = -R.T @ t
@@ -496,8 +662,24 @@ def run_sim(seed: int, n_fit: int, n_held: int, render: bool, out: Path | None, 
         "corner_rmse_fit_mm": rms(ce_fit), "corner_rmse_held_mm": rms(ce_held),
         "corner_max_held_mm": float(ce_held.max()) if len(ce_held) else float("nan"),
         "face_rmse_mm": rms(fe), "face_max_mm": float(fe.max()), "face_poses": int(len(fe)),
-        "camera": {"K": K.tolist(), "R": R.tolist(), "t": t.tolist()},
+        "camera": {"K": K_fit.tolist(), "dist": list(dist or ()), "R": R.tolist(), "t": t.tolist()},
+        "fit_lens": fit_lens, "back_only": back_only,
     }
+    if fit_lens:
+        names = list(LENS_NAMES)
+        lv = x[N_PARAMS:]
+        res["lens"] = {"fit": dict(zip(names, map(float, lv))),
+                       "true": {"f": float(truth.K[0, 0]), "cx": float(truth.K[0, 2]), "cy": float(truth.K[1, 2]),
+                                "k1": 0.0, "k2": 0.0},
+                       "sigma": dict(zip(names, map(float, st["sigma"][N_PARAMS:])))}
+        res["lens"]["f_err_pct"] = 100 * (lv[0] / truth.K[0, 0] - 1)
+    # The camera-only 3D check the real run reports, and how far it is from
+    # the truth's own error: does it measure what it claims to?
+    if held:
+        c3, a3, rays = camera_3d(held, x, K, world.kin, tags)
+        res["camera_vs_arm_3d_held"] = split_3d(c3, a3, rays)
+        tp = np.array([world.true_points(v.q, tags[v.tag].corners()) for v in held])
+        res["camera_vs_truth_3d_held"] = split_3d(c3, tp, rays)
     res["pass"] = {
         "camera_mm": cam_err_mm <= PASS["cam_mm"], "camera_deg": cam_err_deg <= PASS["cam_deg"] + lens_deg,
         "offsets": bool(np.abs(off_err).max() <= PASS["offset_deg"]),
@@ -522,6 +704,15 @@ def run_sim(seed: int, n_fit: int, n_held: int, render: bool, out: Path | None, 
         f"mm rms (max {res['corner_max_held_mm']:.2f})")
     log(f"paddle face 3D    {res['face_rmse_mm']:.2f} mm rms, max {res['face_max_mm']:.2f} mm "
         f"over {len(fe)} random poses")
+    if fit_lens:
+        L = res["lens"]
+        log(f"lens              f {L['fit']['f']:.1f} px (true {L['true']['f']:.1f}, {res['lens']['f_err_pct']:+.2f}%, "
+            f"1-sigma {L['sigma']['f']:.1f}); centre ({L['fit']['cx']:.1f}, {L['fit']['cy']:.1f}) true "
+            f"({L['true']['cx']:.1f}, {L['true']['cy']:.1f}); k1 {L['fit']['k1']:+.4f} k2 {L['fit']['k2']:+.4f}")
+    if held:
+        a, b = res["camera_vs_arm_3d_held"], res["camera_vs_truth_3d_held"]
+        log(f"camera-only 3D    vs arm {a['rmse_mm']:.2f} mm rms (depth {a['depth_rmse_mm']:.2f}, sideways "
+            f"{a['sideways_rmse_mm']:.2f}); vs truth {b['rmse_mm']:.2f} mm rms (depth {b['depth_rmse_mm']:.2f})")
     log("per image (px):  " + " ".join(f"{e:.2f}" for e in st["per_image_px"]))
     log(f"{'PASS' if res['passed'] else 'FAIL'}: " + ", ".join(f"{k} {'ok' if v else 'NO'}" for k, v in res["pass"].items()))
 
@@ -531,7 +722,7 @@ def run_sim(seed: int, n_fit: int, n_held: int, render: bool, out: Path | None, 
         for k, v in enumerate([v for v in views if v.image is not None][:5]):
             img = v.image.copy()
             P = world.kin.points(v.q, tags[v.tag].corners(), off, mt, mR)
-            uv, _ = project(K, R, t, P)
+            uv, _ = project(K_fit, R, t, P, dist)
             for a, b in zip(v.corners, uv):
                 cv2.circle(img, tuple(np.int32(np.round(a))), 6, (0, 255, 0), 1, cv2.LINE_AA)
                 cv2.drawMarker(img, tuple(np.int32(np.round(b))), (255, 0, 255), cv2.MARKER_CROSS, 14, 1)
@@ -546,6 +737,8 @@ def main(argv=None) -> int:
     p.add_argument("--sim", action="store_true", help="prove it in the sim against a known truth")
     p.add_argument("--no-render", action="store_true", help="exact corners plus 0.15 px noise, no rendering")
     p.add_argument("--exact-lens", action="store_true", help="hand the fit the true lens, not one 0.1%% / 1.5 px off")
+    p.add_argument("--fit-lens", action="store_true", help="no lens handed in: solve f, centre, k1, k2 too")
+    p.add_argument("--back-only", action="store_true", help="only marker id 1 (the back face)")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--poses", type=int, default=40)
     p.add_argument("--held", type=int, default=12)
@@ -553,7 +746,8 @@ def main(argv=None) -> int:
     a = p.parse_args(argv)
     if not a.sim:
         p.error("only --sim exists so far: the real run needs the printed paddle and the lens calibration")
-    out = a.out or OUT / time.strftime(f"sim_%Y%m%d_%H%M%S_seed{a.seed}{'_norender' if a.no_render else ''}")
+    tag = ("_norender" if a.no_render else "") + ("_lens" if a.fit_lens else "") + ("_back" if a.back_only else "")
+    out = a.out or OUT / time.strftime(f"sim_%Y%m%d_%H%M%S_seed{a.seed}{tag}")
     out.mkdir(parents=True, exist_ok=True)
     logf = open(out / "log.txt", "w")
 
@@ -562,7 +756,8 @@ def main(argv=None) -> int:
         logf.write(s + "\n")
         logf.flush()
 
-    res = run_sim(a.seed, a.poses, a.held, not a.no_render, out, log=log, exact_lens=a.exact_lens)
+    res = run_sim(a.seed, a.poses, a.held, not a.no_render, out, log=log, exact_lens=a.exact_lens,
+                  fit_lens=a.fit_lens, back_only=a.back_only)
     log(f"wrote {out}")
     return 0 if res["passed"] else 1
 

@@ -259,7 +259,7 @@ def session(args) -> list[dict]:
     def set_face():
         S["face"] = face(world, arm.q())[0]
 
-    arm.configure(acceleration=30, torque_limit=500)
+    arm.configure(acceleration=30, torque_limit=350)  # 35%: on the 12 V battery this pushes about as hard as 70% did at 5 V
     arm.torque(True)
     try:
         arm.unfold()

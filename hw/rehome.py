@@ -176,7 +176,7 @@ def main(argv=None) -> int:
     arm.lo[:4], arm.hi[:4] = 0, 4095
 
     fold_ticks = [arm.center + w / RAD_PER_TICK * arm.sign for w in arm.fold_path]  # frame-independent
-    arm.configure(acceleration=40, torque_limit=600)
+    arm.configure(acceleration=40, torque_limit=350)  # 35%: on the 12 V battery this pushes about as hard as 70% did at 5 V
     arm.torque(True)
     stops = {}
     try:

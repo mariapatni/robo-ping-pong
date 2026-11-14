@@ -45,7 +45,7 @@ def gravity_dir(arm, q):
 
 def main() -> int:
     arm = SO101()
-    arm.configure(acceleration=40, torque_limit=600)
+    arm.configure(acceleration=40, torque_limit=350)  # 35%: on the 12 V battery this pushes about as hard as 70% did at 5 V
     arm.torque(True)
     poses = [arm.fold_path[1].copy(), arm.fold_path[2].copy()]
     try:

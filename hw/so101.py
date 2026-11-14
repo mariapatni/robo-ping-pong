@@ -16,6 +16,7 @@ and holds the last legal one instead.
 from __future__ import annotations
 
 import json
+import os
 import time
 from pathlib import Path
 
@@ -24,14 +25,31 @@ import numpy as np
 from . import feetech as ft
 
 ROOT = Path(__file__).resolve().parents[1]
-CALIBRATION = Path(__file__).resolve().parent / "calibration.json"
-BACKUP = Path(__file__).resolve().parent / "calibration_backup.json"  # as the arm arrived
-PORT = "/dev/cu.usbmodem5A680086121"
+# Which physical arm: SO101_ARM=arm2 selects the second arm (stronger, plugged
+# in 2026-11-12), with its own port and calibration files under hw/arm2/.
+ARM = os.environ.get("SO101_ARM", "arm1")
+_ARMS = {
+    "arm1": (Path(__file__).resolve().parent, "/dev/cu.usbmodem5A680086121"),
+    "arm2": (Path(__file__).resolve().parent / "arm2", "/dev/cu.usbmodem5A7A0567111"),
+}
+_DIR, PORT = _ARMS[ARM]
+CALIBRATION = _DIR / "calibration.json"
+BACKUP = _DIR / "calibration_backup.json"  # as the arm arrived
 
 JOINTS = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll")
 IDS = (1, 2, 3, 4, 5)
 RAD_PER_TICK = 2 * np.pi / ft.TICKS
 STALL_LOG = ROOT / "out" / "hw" / "stalls.jsonl"
+
+
+# Below this the supply is spent: 3.5 V a cell on a 3S lithium pack, and also
+# where a 12 V lead-acid battery counts as empty. Running lower harms a lithium
+# pack and leaves the servos too weak to move as they were measured to.
+MIN_SUPPLY_V = 10.5
+
+
+class LowSupply(RuntimeError):
+    """The servos' supply voltage fell below the minimum."""
 
 
 class Stall(RuntimeError):
@@ -48,12 +66,14 @@ def load_calibration() -> dict | None:
 class SimCheck:
     """The simulator's table guard, used to vet real-arm targets."""
 
-    def __init__(self, clearance: float = 0.010):
+    def __init__(self, clearance: float = 0.010, paddle=None):
+        """`paddle`: the PaddleConfig on the arm (default: the 110 mm one;
+        sim.paddle.tagged_paddle() for the 150 mm STag paddle)."""
         from sim.env import EnvConfig, PingPongEnv
         from sim.paddle import PaddleConfig
         from sim.safety import SafetyLimits, TableGuard
 
-        self.world = PingPongEnv(EnvConfig(paddle=PaddleConfig()))
+        self.world = PingPongEnv(EnvConfig(paddle=paddle or PaddleConfig()))
         self.guard = TableGuard(self.world, SafetyLimits(table_margin=clearance))
         self.lower, self.upper = self.world.lower, self.world.upper
 
@@ -158,8 +178,11 @@ class SO101:
 
     def configure(self, acceleration: int = 0, torque_limit: int = 500) -> None:
         """RAM settings for motion. acceleration 0 = the servo's own maximum.
-        The default caps output at 50%, so a collision is a push, not a crush;
-        normal moves on this 5 V arm need under 35%."""
+        The default caps output at 50%, so a collision is a push, not a crush.
+        The cap is a fraction of full output, and full output scales with the
+        supply: on the 12 V battery the same cap pushes roughly twice as hard
+        as it did on the original 5 V supply, where normal moves needed under
+        35%. Re-measure the loads at 12 V before relying on that figure."""
         self.torque_cap = torque_limit / 1000
         for i in IDS:
             self.bus.write(i, ft.ACCELERATION, acceleration)
@@ -182,6 +205,27 @@ class SO101:
                 if i == 2:
                     raise
         raise AssertionError
+
+    def voltages(self) -> np.ndarray:
+        """Supply voltage each servo measures at its own input, in volts
+        (register 62, in 0.1 V). On a battery it sags under load and falls as
+        the pack discharges, so log it with anything measured."""
+        for i in range(3):
+            try:
+                v = self.bus.sync_read(ft.VOLTAGE, IDS)
+                return np.array([v[i] for i in IDS], float) / 10
+            except ft.BusError:
+                if i == 2:
+                    raise
+        raise AssertionError
+
+    def check_supply(self, min_v: float = MIN_SUPPLY_V) -> float:
+        """The lowest servo-measured supply voltage; raises LowSupply below
+        `min_v`. Callers on a different supply pass their own minimum."""
+        v = float(self.voltages().min())
+        if v < min_v:
+            raise LowSupply(f"supply at {v:.1f} V, below the {min_v:.1f} V minimum - charge or swap the battery")
+        return v
 
     def move_to(self, q, retries: int = 3, **kw) -> np.ndarray:
         """`_move_once`, retried from wherever the arm stopped if it stalls.
