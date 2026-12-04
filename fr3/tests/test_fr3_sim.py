@@ -1,5 +1,7 @@
 """The FR3 model against published numbers, and the benchmark's moving parts against closed forms."""
 
+from pathlib import Path
+
 import mujoco
 import numpy as np
 import pytest
@@ -9,6 +11,8 @@ from fr3.bench.backend import RealBackend, SimBackend, SimParams, make
 from fr3.bench.common import stream, trapezoid
 from fr3.sim import check
 from fr3.sim import spec as S
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture(scope="module")
@@ -265,3 +269,15 @@ def test_below_the_floor_the_arm_may_only_rise():
     for _ in range(200):
         to, _ = a.floor.guard(q, q + r.uniform(-0.02, 0.02, 6), 0.01)
         assert a.floor.lowest(to) >= a.floor.lowest(q) - 2e-9
+
+
+def test_sim_replays_the_real_arm_within_a_tenth_of_a_degree():
+    """Step C, 2026-12-03: joint 4's recorded steps and wiggle, replayed through the sim as built."""
+    from fr3.sysid import analyse_servo as A
+    from fr3.sysid import replay
+    rec = ROOT / "out/fr3/sysid/servo-20261203-224219.npz"
+    if not rec.is_file():
+        pytest.skip("the real recording lives in out/, which is not in git")
+    d, cols = A.load(rec)
+    steps, (wiggle, _) = replay.errors(d, cols, 4, SimParams())
+    assert steps < 0.1 and wiggle < 0.1

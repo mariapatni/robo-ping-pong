@@ -60,10 +60,10 @@ class Backend(ABC):
 class SimParams:
     """Everything between 'we sent a target' and 'the joint moved'. Labels say what is known."""
 
-    latency: float = S.LATENCY  # assumption: send -> controller sees it
+    latency: float = S.LATENCY  # real, fitted: send -> controller sees it
     cmd_period: float = S.SERVOJ_CMDT  # spec default cmdT; the controller ramps over this long
     interp: str = "linear"  # "linear": ramp to each target over cmd_period; "hold": jump to it
-    filter_tau: float = 0.0  # assumption: extra first-order smoothing, s
+    filter_tau: float = S.SERVO_TAU  # real, fitted: the controller's first-order smoothing, s
     vmax: float = float(S.VMAX[0])  # spec
     amax: float = float(S.LOAD_CURVE_ACC)  # spec operating point (360 deg/s2), not a published maximum
     servo_hz: float = S.SERVO_HZ  # assumption

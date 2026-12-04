@@ -78,5 +78,8 @@ the table weights are on.
 - **Step C, 2026-12-03** (real arm, bare flange, halfway pose, all six joints): every joint is
   a 36 ms pure delay then a 47 ms first-order lag, no overshoot. Error on the held-out wiggle
   0.02-0.09 deg, against 0.43-0.52 deg for the sim's current 8 ms / 20 Hz guess. Passes both
-  marks. Proposed sim change (not landed): `LATENCY` 0.036, and replace the 20 Hz loop with a
-  47 ms lag on the target. Conclusion `fr3-servo-measured`; script `fr3/sysid/analyse_servo.py`.
+  marks. Conclusion `fr3-servo-measured`; script `fr3/sysid/analyse_servo.py`.
+- **Sim changed, 2026-12-03**: `LATENCY` 0.008 -> 0.0155 and a new `SERVO_TAU` 0.045 (the
+  bench backend's filter), fitted by replaying the recording through the sim
+  (`fr3/sysid/replay.py`). Replay error 0.02-0.10 deg on every joint. Not yet carried into the
+  balance env, whose delay ranges are drawn per try and belong to its policies.

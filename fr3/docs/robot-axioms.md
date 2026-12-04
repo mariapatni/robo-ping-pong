@@ -107,3 +107,6 @@ Our arm: FAIRINO FR3, serial 124024-0012, controller **V3.9.25-QX**, web **v3.9.
     The state stream itself is clean at 2 ms (p99 2.7 ms), and its robot clock does count.
 33. **Two degrees at up to 20 deg/s, one joint at a time, is safe at the halfway pose** (elbow
     -79): all six joints, 3 minutes, no fault, back within 0.01 deg.
+34. **Fit sim parameters by replaying real data through the sim, not by copying a fitted
+    model's numbers.** The sim's 8 ms command ramp and 20 Hz loop already lag about 20 ms, so
+    the measured 36 ms delay becomes 15.5 ms inside the sim. *(fr3-sim-servo-fitted)*

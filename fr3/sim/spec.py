@@ -88,7 +88,14 @@ DAMPING = np.array([2.0, 2.0, 2.0, 0.5, 0.5, 0.5])  # N m s/rad, joint friction 
 TORQUE = np.array([110.0, 110.0, 60.0, 20.0, 20.0, 20.0])
 SERVO_HZ = 20.0  # natural frequency of the joint position loop
 SERVO_ZETA = 1.0
-LATENCY = 0.008  # s, command sent to command acting
+# --- real: measured on our arm, calibration step C, 2026-12-03 (fr3-servo-measured). Every joint
+# follows a streamed target as a pure delay then a first-order lag, no overshoot: 36 ms + 47 ms
+# from the Mac's send to the Mac seeing the joint. These two are fitted *inside the sim* (replay of
+# the real recording through SimBackend, fr3.sysid.replay): the 8 ms command ramp and the 20 Hz
+# loop above already add about 20 ms, so the sim's own delay is smaller than 36. Replay error on
+# the unseen wiggle: 0.05-0.06 deg, against 0.44 with the old 8 ms, no-filter guess.
+LATENCY = 0.0155  # s, command sent to command acting (was an 8 ms assumption)
+SERVO_TAU = 0.045  # s, the controller's smoothing of each target, first order
 ACC_FAST = np.deg2rad(1000.0)  # a brisk cobot joint; the manual's operating point is 360
 
 # --- assumption: the tool. A real racket in the printed holder (fr3/cad/racket_holder.py, version 3).

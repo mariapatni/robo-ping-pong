@@ -17,7 +17,7 @@ RENDERS = ROOT / "out" / "fr3" / "renders"
 
 ASSUMPTIONS = {
     "servo loop": f"{S.SERVO_HZ:.0f} Hz, critically damped, no velocity feed-forward (assumption)",
-    "command latency": f"{S.LATENCY * 1e3:.0f} ms (optimistic assumption; the one figure found is one FR5 owner's 160 to 280 ms, through ROS 2)",
+    "command latency": f"{S.LATENCY * 1e3:.1f} ms, then a {S.SERVO_TAU * 1e3:.0f} ms smoothing filter (real: fitted to our arm, 2026-12-03)",
     "peak torque N m": f"{S.TORQUE.astype(int).tolist()} (assumption, not published)",
     "rotor inertia kg m2": f"{S.ARMATURE.tolist()} (assumption, not published)",
     "acceleration": "360 deg/s2 (spec operating point, not a maximum) and 1000 deg/s2 (assumption)",
