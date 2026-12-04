@@ -16,12 +16,12 @@
     {
       "label": "One joint from rest",
       "verdict": "ok",
-      "note": "tips at 1293 deg/s²"
+      "note": "tips at 1293 deg/s\u00b2"
     },
     {
       "label": "All six from rest",
       "verdict": "no",
-      "note": "tips at 743 deg/s²"
+      "note": "tips at 743 deg/s\u00b2"
     },
     {
       "label": "All six at full speed",
@@ -29,7 +29,7 @@
       "note": "tips every table tried"
     }
   ],
-  "picture": "out/fr3/bench/mount/mount.png",
+  "picture": "out/fr3/bench-8ms-2026-11-24/mount/mount.png",
   "evidence": [
     "out/fr3/bench/mount"
   ],

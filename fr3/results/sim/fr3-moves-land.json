@@ -3,24 +3,24 @@
   "area": "sim",
   "robot": "fr3",
   "date": "2026-11-24",
-  "title": "Sim moves land; a 90° swing takes 0.7 to 1.0 s",
-  "status": "current",
+  "title": "Sim moves land; a 90\u00b0 swing takes 0.7 to 1.0 s",
+  "status": "replaced",
   "why": "Twelve moves, all end where told. How hard the joints may accelerate decides how long it takes.",
   "kind": "sim",
   "carries_over": "yes",
   "options": [
     {
-      "label": "If it may accelerate 1000 deg/s²",
+      "label": "If it may accelerate 1000 deg/s\u00b2",
       "verdict": "best",
       "note": "0.7 s, a guess"
     },
     {
-      "label": "At the manual's 360 deg/s²",
+      "label": "At the manual's 360 deg/s\u00b2",
       "verdict": "ok",
       "note": "1.0 s"
     }
   ],
-  "picture": "out/fr3/bench/goto/goto.png",
+  "picture": "out/fr3/bench-8ms-2026-11-24/goto/goto.png",
   "evidence": [
     "out/fr3/bench/goto"
   ],

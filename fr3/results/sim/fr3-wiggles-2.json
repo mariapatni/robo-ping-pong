@@ -1,0 +1,29 @@
+{
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "status": "current",
+  "kind": "sim",
+  "carries_over": "yes",
+  "id": "fr3-wiggles-2",
+  "title": "Wiggles fade past about 3 times a second",
+  "why": "With the measured lag, a 1\u00b0 wiggle survives to 3.3 Hz (was 6.1) and a 5\u00b0 one to 2.8 Hz. The lag, not acceleration, is now what limits small fast corrections.",
+  "options": [
+    {
+      "label": "1\u00b0 wiggle",
+      "verdict": "best",
+      "note": "to 3.3 Hz"
+    },
+    {
+      "label": "5\u00b0 wiggle",
+      "verdict": "ok",
+      "note": "to 2.8 Hz"
+    }
+  ],
+  "picture": "out/fr3/bench/bandwidth/bandwidth.png",
+  "evidence": [
+    "out/fr3/bench/bandwidth/summary.json",
+    "out/fr3/bench/summary.md"
+  ],
+  "replaces": "fr3-wiggles"
+}

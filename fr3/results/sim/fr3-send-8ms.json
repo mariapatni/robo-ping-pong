@@ -4,7 +4,7 @@
   "robot": "fr3",
   "date": "2026-11-24",
   "title": "A target every 8 ms is plenty, in sim",
-  "status": "current",
+  "status": "replaced",
   "why": "The shape of the motion barely changes with a slower rate. What grows is how far behind the arm trails.",
   "kind": "sim",
   "carries_over": "yes",
@@ -25,7 +25,7 @@
       "note": "trails 55 ms"
     }
   ],
-  "picture": "out/fr3/bench/rate/rate.png",
+  "picture": "out/fr3/bench-8ms-2026-11-24/rate/rate.png",
   "evidence": [
     "out/fr3/bench/rate"
   ],

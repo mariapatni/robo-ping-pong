@@ -4,7 +4,7 @@
   "robot": "fr3",
   "date": "2026-11-24",
   "title": "How quick, strong and late is the real arm?",
-  "status": "open",
+  "status": "replaced",
   "why": "Servo speed, delay and strength are guesses until we measure. Delay matters most.",
   "kind": "guess",
   "carries_over": "yes",
@@ -27,7 +27,7 @@
   ],
   "picture": null,
   "evidence": [
-    "out/fr3/bench/summary.md"
+    "out/fr3/bench-8ms-2026-11-24/summary.md"
   ],
   "replaces": null
 }

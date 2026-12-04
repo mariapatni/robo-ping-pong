@@ -61,7 +61,7 @@ def report():
     L += [f"- **{n}**: {R[n]['answer']}" for n in NAMES]
     L += ["", "## Where the numbers come from", "", "| Input | Value | Label |", "|---|---|---|"]
     L += [f"| {k} | {v['value']} | spec, [source]({v['url']}) |" for k, v in SPEC.items()]
-    L += [f"| {k} | {v} | {'mixed' if k == 'acceleration' else 'assumption'} |" for k, v in ASSUMPTIONS.items()]
+    L += [f"| {k} | {v} | {'mixed' if k == 'acceleration' else 'real' if 'real:' in str(v) else 'assumption'} |" for k, v in ASSUMPTIONS.items()]
     L += ["", "## Model check (model vs spec)", "", "| Check | Result |", "|---|---|",
           f"| Flange position vs published DH, worst of 2000 poses | {chk['fk']['max_mm']:.1e} mm |",
           f"| Reach | {chk['reach_mm']['model']:.0f} mm (spec {chk['reach_mm']['spec']:.0f}) |",

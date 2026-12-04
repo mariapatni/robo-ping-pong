@@ -1,0 +1,35 @@
+{
+  "id": "fr3-latency-split",
+  "area": "network",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "The 80 ms is mostly the box's own smoothing",
+  "why": "A sent point reaches the box's target in 12-28 ms. The joint then trails that target by about 63 ms, the same on every joint. Firmware 3.9 has no filter setting, so this is what we live with.",
+  "status": "current",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Under 60 ms",
+      "verdict": "no",
+      "note": "not on firmware 3.9"
+    },
+    {
+      "label": "36 ms + 47 ms lag",
+      "verdict": "best",
+      "note": "measured, every joint"
+    },
+    {
+      "label": "Firmware 4.0 filter setting",
+      "verdict": "ok",
+      "note": "might shorten it; untested"
+    }
+  ],
+  "picture": "out/fr3/sysid/servo.png",
+  "evidence": [
+    "out/fr3/sysid/servo-20261203-224219-fit.json",
+    "out/fr3/sysid/servo-20261203-224219-replay.json",
+    "fr3/sysid/analyse_servo.py"
+  ],
+  "replaces": "fr3-latency-real"
+}

@@ -184,6 +184,12 @@ class Config:
     stale_state: float = 0.10
     track_deg: float = 8.0         # commanded minus measured
     queue_max: int = 4             # skip a tick rather than build up delay
+    # Lost points: the box holds its last one, then lunges to whatever arrives next (2026-12-03,
+    # fr3-late-points-real). If the box's own target stands still for `resync_after` while our
+    # setpoint is more than `resync_deg` away, pull the setpoint back to the box's, at rest, so
+    # the next point that gets through starts from where the arm really is. 0 turns it off.
+    resync_after: float = 0.05
+    resync_deg: float = 0.3
     state_ms: int = 8
     limits: Limits = field(default_factory=Limits)
 
@@ -207,7 +213,8 @@ class Client:
         self.state: StateStream | None = None
         self.target, self.t_target = None, 0.0
         self.fault, self.hard = "", False
-        self.sent = self.skipped = self.overruns = 0
+        self.sent = self.skipped = self.overruns = self.resyncs = 0
+        self._bt, self._bt_t = None, 0.0
         self.lateness: deque[float] = deque(maxlen=100_000)
         self.log: deque[tuple[float, list[float]]] = deque(maxlen=100_000)   # (perf_counter, point)
         self._n = 0
@@ -332,6 +339,18 @@ class Client:
         err = max(abs(a - b) for a, b in zip(self.lim.q, self.state.latest[1]["actual_joint_pos"]))
         return f"tracking error {err:.1f} deg" if err > self.cfg.track_deg else ""
 
+    def _resync(self, now):
+        """Points are being lost: put the setpoint back where the box's target stands."""
+        bt = list(self.state.latest[1]["target_joint_pos"])
+        if bt != self._bt:
+            self._bt, self._bt_t = bt, now
+            return
+        c = self.cfg
+        if now - self._bt_t > c.resync_after and max(abs(a - b) for a, b in zip(self.lim.q, bt)) > c.resync_deg:
+            self.lim.q, self.lim.v = list(bt), [0.0] * 6
+            self.resyncs += 1
+            self._bt_t = now
+
     # ---- the loop that owns time
     def _send(self, q):
         if self.dry:
@@ -387,6 +406,8 @@ class Client:
                     target = self.lim.rest()
                 else:
                     target = self.target
+                if self.state and c.resync_after > 0 and not self.fault:
+                    self._resync(now)
                 if self.state and self.state.latest[1]["motion_queue_len"] > c.queue_max:
                     self.skipped += 1        # setpoint stands still, queue drains
                     continue

@@ -4,7 +4,7 @@
   "robot": "fr3",
   "date": "2026-11-24",
   "title": "How often should the first real policy decide?",
-  "status": "open",
+  "status": "replaced",
   "why": "The network is quick, but camera, ball finding and the arm's delay are not measured. Three beats get the same practice; answers always wait for the beat.",
   "kind": "sim",
   "carries_over": "yes",

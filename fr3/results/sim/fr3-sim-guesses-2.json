@@ -1,0 +1,29 @@
+{
+  "id": "fr3-sim-guesses-2",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "Delay and servo are measured; strength is still a guess",
+  "why": "Delay and servo response now come from the real arm, and the sim replays it within 0.1 deg. Joint strength needs a known weight on the flange (calibration step E).",
+  "status": "open",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Delay and servo",
+      "verdict": "ok",
+      "note": "measured, in the sim"
+    },
+    {
+      "label": "Strength, 110 to 20 N m",
+      "verdict": "ok",
+      "note": "guess, until step E"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/sysid/servo-20261203-224219-fit.json",
+    "out/fr3/sysid/servo-20261203-224219-replay.json"
+  ],
+  "replaces": "fr3-sim-guesses"
+}

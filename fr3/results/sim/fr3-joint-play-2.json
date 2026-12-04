@@ -1,0 +1,29 @@
+{
+  "id": "fr3-joint-play-2",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "Joints repeat within 0.01 deg; hidden gear play still unseen",
+  "why": "After 3 minutes of steps and wiggles every joint came back within 0.01 deg, with no overshoot. The joint sensors may sit on the motor side, so gear play needs the camera.",
+  "status": "open",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Repeatability test",
+      "verdict": "ok",
+      "note": "done: within 0.01 deg"
+    },
+    {
+      "label": "Marker test",
+      "verdict": "ok",
+      "note": "camera checks the tip; still to do"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/sysid/servo-20261203-224219.npz",
+    "out/fr3/comms/probe-late-20261203-230646.npz"
+  ],
+  "replaces": "fr3-joint-play"
+}

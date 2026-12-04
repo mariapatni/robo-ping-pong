@@ -3,8 +3,8 @@
   "area": "sim",
   "robot": "fr3",
   "date": "2026-11-24",
-  "title": "Perfect motors would halve a 20° turn, or better",
-  "status": "current",
+  "title": "Perfect motors would halve a 20\u00b0 turn, or better",
+  "status": "replaced",
   "why": "The gap between perfect and realistic is delay and acceleration. Both are still guesses.",
   "kind": "sim",
   "carries_over": "yes",
@@ -15,17 +15,17 @@
       "note": "0.14 s"
     },
     {
-      "label": "Realistic, 1000 deg/s²",
+      "label": "Realistic, 1000 deg/s\u00b2",
       "verdict": "ok",
       "note": "0.28 s"
     },
     {
-      "label": "Realistic, 360 deg/s²",
+      "label": "Realistic, 360 deg/s\u00b2",
       "verdict": "no",
       "note": "0.45 s"
     }
   ],
-  "picture": "out/fr3/bench/instant/instant.png",
+  "picture": "out/fr3/bench-8ms-2026-11-24/instant/instant.png",
   "evidence": [
     "out/fr3/bench/instant"
   ],

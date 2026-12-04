@@ -22,7 +22,7 @@
   ],
   "picture": null,
   "evidence": [
-    "out/fr3/bench/summary.md",
+    "out/fr3/bench-8ms-2026-11-24/summary.md",
     "fr3/docs/specs.md"
   ],
   "replaces": null

@@ -4,7 +4,7 @@
   "robot": "fr3",
   "date": "2026-11-24",
   "title": "How much delay should we train with?",
-  "status": "open",
+  "status": "replaced",
   "why": "Command delay was what broke SO-101 policies. Sim uses 8 ms; the one real figure is 160 or more. Train on a range until measured.",
   "kind": "guess",
   "carries_over": "yes",

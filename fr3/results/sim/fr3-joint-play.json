@@ -4,7 +4,7 @@
   "robot": "fr3",
   "date": "2026-11-24",
   "title": "How much do the real joints flex, stick or rattle?",
-  "status": "open",
+  "status": "replaced",
   "why": "Sim joints are perfect. The SO-101 had 3 degrees of hidden play. This one should be far better, but we have not looked.",
   "kind": "guess",
   "carries_over": "yes",

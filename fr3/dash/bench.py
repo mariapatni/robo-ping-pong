@@ -77,10 +77,12 @@ def words(name: str, s: dict) -> dict:
     bits = []
     for key, unit, say in (("servo loop", "Hz", "a {} Hz servo"), ("command latency", "ms", "{} ms of delay"), ("peak torque N m", None, "a guessed torque")):
         v = str(a.get(key, ""))
+        if "real" in v:                                    # measured on the arm: not an assumption
+            continue
         m = re.search(rf"([\d.]+) ?{unit}", v) if unit else None
         if m or (v and not unit):
             bits.append(say.format(m.group(1)) if m else say)
-    assumes = "Assumes " + (", ".join(bits[:-1]) + " and " if len(bits) > 1 else "") + bits[-1] + ": none measured yet." if bits else ""
+    assumes = "Assumes " + (", ".join(bits[:-1]) + " and " if len(bits) > 1 else "") + bits[-1] + (": none measured yet." if not any("real" in str(v) for v in a.values()) else ", still unmeasured.") if bits else ""
     if name == "mount":  # this one is about the table, not the motors
         assumes = f"Assumes a table of {GUESSED_TABLE.replace(', ', ' with legs ')} out from the middle, guessed from the photo, and a stiff, level floor."
     details = [t for t in (theirs if theirs != answer else "", _text(s, "caveat")) if t]

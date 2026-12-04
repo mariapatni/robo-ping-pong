@@ -4,7 +4,7 @@
   "robot": "fr3",
   "date": "2026-12-03",
   "title": "Command to arm takes about 80 ms, not 160 to 280",
-  "status": "open",
+  "status": "replaced",
   "why": "Measured on our arm: 78 to 82 ms at the halfway point of a 2 deg step, both transports, default settings. Better than the only figure we had, above the 60 ms target. Sampling is about 10 ms coarse.",
   "kind": "real",
   "carries_over": "yes",

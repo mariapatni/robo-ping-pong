@@ -121,3 +121,7 @@ Our arm: FAIRINO FR3, serial 124024-0012, controller **V3.9.25-QX**, web **v3.9.
 37. **The 360 deg/s² safety setting does not limit streamed moves.** Joint 6 reached about
     1800 deg/s². Our limiter is the only acceleration cap, so set it on purpose.
     *(fr3-speed-settings-real)*
+38. **Our streamer now pulls its setpoint back when points are being lost** (`resync_after`,
+    `resync_deg` in `fr3/comms/client.py`): if the box's own target stands still for 50 ms while
+    ours is 0.3 deg away, the setpoint returns to the box's, at rest. Checked on the fake
+    controller only; not yet on the real arm.

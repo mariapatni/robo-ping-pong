@@ -1,0 +1,34 @@
+{
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "status": "current",
+  "kind": "sim",
+  "carries_over": "yes",
+  "id": "fr3-perfect-motors-2",
+  "title": "Real lag makes a 20\u00b0 turn 3-4 times slower than perfect",
+  "why": "With the measured delay and lag a 20\u00b0 joint move takes 385 ms at 1000 deg/s\u00b2, 531 at 360, against 137 with perfect motors. Moving the paddle 10 cm takes 406 to 573 ms.",
+  "options": [
+    {
+      "label": "Perfect motors",
+      "verdict": "ok",
+      "note": "137 ms, not real"
+    },
+    {
+      "label": "Real lag, 1000 deg/s\u00b2",
+      "verdict": "best",
+      "note": "385 ms"
+    },
+    {
+      "label": "Real lag, 360 deg/s\u00b2",
+      "verdict": "ok",
+      "note": "531 ms"
+    }
+  ],
+  "picture": "out/fr3/bench/instant/instant.png",
+  "evidence": [
+    "out/fr3/bench/instant/summary.json",
+    "out/fr3/bench/summary.md"
+  ],
+  "replaces": "fr3-perfect-motors"
+}
