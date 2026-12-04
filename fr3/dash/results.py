@@ -21,9 +21,9 @@ CARRIES = ("yes", "no", "unknown")
 VERDICTS = ("best", "ok", "no")
 PICTURES = {".png", ".jpg", ".jpeg", ".webp"}
 # Where a picture may come from. Read where it lies: never copied, never linked elsewhere.
-PICTURE_ROOTS = ("out/", "cad/out/", "fr3/docs/photos/", "fr3/results/")
+PICTURE_ROOTS = ("out/", "so101/cad/out/", "fr3/docs/photos/", "fr3/results/")
 ARCHIVE = "http://localhost:8801"  # the old lab dashboard, which serves the originals
-ARCHIVED = ("out/", "cad/out/", "policies/keepup/", "lab/content/")
+ARCHIVED = ("out/", "so101/cad/out/", "so101/policies/keepup/", "so101/lab/content/")
 
 
 def picture_path(entry: dict) -> Path | None:
@@ -70,7 +70,7 @@ def _evidence(ref) -> dict:
             return {"ref": ref, "bench": b}
     path, _, frag = ref.partition("#")
     if path.startswith(ARCHIVED) and not path.startswith("out/fr3/"):
-        if path.startswith("lab/content/"):
+        if path.startswith("so101/lab/content/"):
             tab = "research" if "research" in path else "experiments"
             return {"ref": ref, "label": f"lab {tab}: {frag}" if frag else path, "href": f"{ARCHIVE}/#{tab}"}
         if re.fullmatch(r"[\w./\-]+", path) and re.search(r"\.(png|jpe?g|mp4|txt|json|md)$", path):

@@ -21,7 +21,7 @@
   ],
   "picture": null,
   "evidence": [
-    "lab/content/research.json#control-rate"
+    "so101/lab/content/research.json#control-rate"
   ],
   "replaces": null
 }

@@ -27,9 +27,9 @@
   ],
   "picture": null,
   "evidence": [
-    "policies/keepup/v10/best.json",
-    "policies/keepup/v10/NOTES.md",
-    "lab/content/experiments.json#sim-flaw-ablation"
+    "so101/policies/keepup/v10/best.json",
+    "so101/policies/keepup/v10/NOTES.md",
+    "so101/lab/content/experiments.json#sim-flaw-ablation"
   ],
   "replaces": null
 }

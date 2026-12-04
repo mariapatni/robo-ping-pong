@@ -22,7 +22,7 @@
   ],
   "picture": null,
   "evidence": [
-    "lab/content/experiments.json#string-bounce"
+    "so101/lab/content/experiments.json#string-bounce"
   ],
   "replaces": null
 }

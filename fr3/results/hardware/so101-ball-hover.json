@@ -22,7 +22,7 @@
   ],
   "picture": "out/hw/ball_hover/20261022_114039/05_hover.jpg",
   "evidence": [
-    "lab/content/experiments.json#ball-hover"
+    "so101/lab/content/experiments.json#ball-hover"
   ],
   "replaces": null
 }

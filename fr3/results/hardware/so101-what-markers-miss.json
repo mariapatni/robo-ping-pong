@@ -22,8 +22,8 @@
   ],
   "picture": null,
   "evidence": [
-    "lab/content/research.json#handeye-observability",
-    "hw/handeye.py"
+    "so101/lab/content/research.json#handeye-observability",
+    "so101/hw/handeye.py"
   ],
   "replaces": null
 }

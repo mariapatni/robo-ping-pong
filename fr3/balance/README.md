@@ -10,7 +10,7 @@ than one beat is a missed beat, and three in a row stop the run.
 | `env.py` | the sim task: `World` lists everything that is randomised |
 | `beats.py` | the beat and the timing, used by the dashboard's runner |
 | `ball.py`, `racket.py` | the ball; the racket's numbers, used only if the scene does not have it yet |
-| `publish.py`, `train.py` | the card, then PPO: `scripts/train_fr3_balance.sh 100 200 50` |
+| `publish.py`, `train.py` | the card, then PPO: `fr3/scripts/train_fr3_balance.sh 100 200 50` |
 | `evaluate.py`, `plot.py` | unseen worlds, against a hand-written controller and a level paddle |
 | `timing.py` | how long one answer takes on this computer |
 | `clip.py` | the film on the policy's page |

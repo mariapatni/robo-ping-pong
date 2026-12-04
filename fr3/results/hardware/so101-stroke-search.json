@@ -21,7 +21,7 @@
   ],
   "picture": null,
   "evidence": [
-    "lab/content/experiments.json#stroke-learn"
+    "so101/lab/content/experiments.json#stroke-learn"
   ],
   "replaces": null
 }

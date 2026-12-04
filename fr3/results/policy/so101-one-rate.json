@@ -26,7 +26,7 @@
   ],
   "picture": null,
   "evidence": [
-    "lab/content/research.json#rate-specialist",
+    "so101/lab/content/research.json#rate-specialist",
     "out/keepup_v2.mp4"
   ],
   "replaces": null

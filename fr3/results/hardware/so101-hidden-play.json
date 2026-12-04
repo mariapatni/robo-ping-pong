@@ -22,7 +22,7 @@
   ],
   "picture": "out/hw/stag_cal/20261022_003453/views.jpg",
   "evidence": [
-    "lab/content/research.json#hidden-backlash"
+    "so101/lab/content/research.json#hidden-backlash"
   ],
   "replaces": null
 }

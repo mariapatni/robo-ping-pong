@@ -16,7 +16,7 @@
   ],
   "picture": "out/hw/ball_point/20261018_174228/00_under.jpg",
   "evidence": [
-    "lab/content/experiments.json#hold-the-ball",
+    "so101/lab/content/experiments.json#hold-the-ball",
     "out/hw/session_173528_small.mp4"
   ],
   "replaces": null

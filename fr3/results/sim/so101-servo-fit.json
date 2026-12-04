@@ -22,7 +22,7 @@
   ],
   "picture": null,
   "evidence": [
-    "lab/content/experiments.json#servo-fit"
+    "so101/lab/content/experiments.json#servo-fit"
   ],
   "replaces": null
 }

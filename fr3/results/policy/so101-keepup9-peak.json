@@ -22,8 +22,8 @@
   ],
   "picture": null,
   "evidence": [
-    "lab/content/experiments.json#keepup-v9",
-    "policies/keepup/v9/best.json"
+    "so101/lab/content/experiments.json#keepup-v9",
+    "so101/policies/keepup/v9/best.json"
   ],
   "replaces": null
 }

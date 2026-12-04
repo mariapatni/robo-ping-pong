@@ -27,8 +27,8 @@
   ],
   "picture": null,
   "evidence": [
-    "lab/content/research.json#best-version",
-    "lab/content/experiments.json#keepup-v1-v7",
+    "so101/lab/content/research.json#best-version",
+    "so101/lab/content/experiments.json#keepup-v1-v7",
     "out/eval_versions/v5.txt",
     "out/keepup_v5.mp4"
   ],

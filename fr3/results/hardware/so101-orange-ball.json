@@ -22,8 +22,8 @@
   ],
   "picture": "out/hw/lighting/20261018_164540/sheet.jpg",
   "evidence": [
-    "lab/content/research.json#white-vs-orange",
-    "lab/content/experiments.json#lighting"
+    "so101/lab/content/research.json#white-vs-orange",
+    "so101/lab/content/experiments.json#lighting"
   ],
   "replaces": null
 }

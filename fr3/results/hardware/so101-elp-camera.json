@@ -27,7 +27,7 @@
   ],
   "picture": "out/hw/arm2_bringup_20261112/armtest_sheet.jpg",
   "evidence": [
-    "lab/content/experiments.json#arm2-elp-bringup"
+    "so101/lab/content/experiments.json#arm2-elp-bringup"
   ],
   "replaces": null
 }

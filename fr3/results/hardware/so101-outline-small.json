@@ -21,8 +21,8 @@
   ],
   "picture": null,
   "evidence": [
-    "lab/content/research.json#radius-bias",
-    "hw/hover_touch.py"
+    "so101/lab/content/research.json#radius-bias",
+    "so101/hw/hover_touch.py"
   ],
   "replaces": null
 }

@@ -23,7 +23,7 @@
   "picture": null,
   "evidence": [
     "fr3/sim/floor.py",
-    "tests/test_fr3_sim.py"
+    "fr3/tests/test_fr3_sim.py"
   ],
   "replaces": null
 }

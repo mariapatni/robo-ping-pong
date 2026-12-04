@@ -22,7 +22,7 @@
   ],
   "picture": null,
   "evidence": [
-    "lab/content/research.json#camera-depth-floor"
+    "so101/lab/content/research.json#camera-depth-floor"
   ],
   "replaces": null
 }

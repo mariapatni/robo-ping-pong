@@ -21,7 +21,7 @@
   ],
   "picture": null,
   "evidence": [
-    "lab/content/research.json#mujoco-principal",
+    "so101/lab/content/research.json#mujoco-principal",
     "sim/cameras.py"
   ],
   "replaces": null

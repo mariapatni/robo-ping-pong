@@ -1,6 +1,6 @@
 #!/bin/sh
 # Train the Balance 2 policies (hollow ball, slow arm) one after another, only while the Mac is on the charger.
-cd "$(dirname "$0")/.." || exit 1
+cd "$(dirname "$0")/../.." || exit 1
 mkdir -p out/fr3/balance
 for ms in "$@"; do
   until pmset -g batt | grep -q "AC Power"; do sleep 20; done

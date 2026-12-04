@@ -27,7 +27,7 @@
   ],
   "picture": null,
   "evidence": [
-    "lab/content/experiments.json#sim-flaw-ablation"
+    "so101/lab/content/experiments.json#sim-flaw-ablation"
   ],
   "replaces": null
 }

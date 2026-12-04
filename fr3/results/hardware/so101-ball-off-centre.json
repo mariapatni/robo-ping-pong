@@ -22,8 +22,8 @@
   ],
   "picture": null,
   "evidence": [
-    "lab/content/research.json#sphere-off-axis",
-    "hw/vision.py"
+    "so101/lab/content/research.json#sphere-off-axis",
+    "so101/hw/vision.py"
   ],
   "replaces": null
 }

@@ -22,8 +22,8 @@
   ],
   "picture": null,
   "evidence": [
-    "lab/content/experiments.json#balance1",
-    "policies/keepup/balance3/NOTES.md"
+    "so101/lab/content/experiments.json#balance1",
+    "so101/policies/keepup/balance3/NOTES.md"
   ],
   "replaces": null
 }

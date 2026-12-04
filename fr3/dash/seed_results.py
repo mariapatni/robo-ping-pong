@@ -14,7 +14,7 @@ from . import bench, paths
 from .paths import read_json, write_json
 
 OUT: list[dict] = []
-R, X = "lab/content/research.json#", "lab/content/experiments.json#"
+R, X = "so101/lab/content/research.json#", "so101/lab/content/experiments.json#"
 STAG = "out/hw/stag_cal/20261022_003453/views.jpg"
 
 
@@ -48,26 +48,26 @@ def so101_policy():
     add("policy", "so101-keepup8-dead-end", "so101", "2026-10-22", "More training on the real paddle made version 8 worse",
         "It started from version 5 on the bigger, deader paddle. Its best test was its very first one, so it was stopped.",
         kind="sim", carries="unknown", status="dead-end", options=[o("At the start", "best", "94.7 s of 300"), o("After 16 million steps", "no", "about 55 s")],
-        evidence=[X + "keepup-v8", "policies/keepup/v8/best.json"])
+        evidence=[X + "keepup-v8", "so101/policies/keepup/v8/best.json"])
     add("policy", "so101-keepup9-peak", "so101", "2026-10-22", "Version 9 peaked early, then slowly forgot",
         "A paddle that barely bounces needs a swing. It learned that fast, and kept getting worse after. Keep the best save, not the last.",
         kind="sim", carries="yes", options=[o("At 22 million steps", "best", "172.7 s of 300"), o("At 34 million steps", "no", "111.9 s")],
-        evidence=[X + "keepup-v9", "policies/keepup/v9/best.json"])
+        evidence=[X + "keepup-v9", "so101/policies/keepup/v9/best.json"])
     add("policy", "so101-wild-training", "so101", "2026-10-22", "Training in a world that keeps changing made our best",
         "Motors, delays, paddle and camera change every try, wider than measured. Version 10 is the best in sim; it was not proven on the arm.",
         kind="sim", carries="yes", options=[o("Version 10, everything varied", "best", "206 s of 300"), o("Version 9", "ok", "172.7 s, an easier world"), o("Version 8", "no", "94.7 s")],
-        evidence=["policies/keepup/v10/best.json", "policies/keepup/v10/NOTES.md", X + "sim-flaw-ablation"])
+        evidence=["so101/policies/keepup/v10/best.json", "so101/policies/keepup/v10/NOTES.md", X + "sim-flaw-ablation"])
     add("policy", "so101-balance-reward", "so101", "2026-10-22", "Paying for a ball above the paddle taught hopping",
         "It batted the ball in jerky hops: 1.3 s in sim, 0.3 to 0.5 s on the real arm. Balance 3 pays only while the ball touches.",
         kind="real", carries="yes", status="dead-end", options=[o("Pay while the ball is above", "no", "jerky hops"), o("Pay only while it touches", "best", "balance 3")],
-        evidence=[X + "balance1", "policies/keepup/balance3/NOTES.md"])
+        evidence=[X + "balance1", "so101/policies/keepup/balance3/NOTES.md"])
 
 
 def so101_hardware():
     add("hardware", "so101-bus-250hz", "so101", "2026-11-13", "The motor wire carries 250 targets a second",
         "Measured on arm 2: 249.9 writes a second, none late, with decisions at 50 a second. The old 30 Hz limit was too careful.",
         kind="real", carries="no", options=[o("250 Hz targets, 50 Hz decisions", "best", "0 late"), o("30 Hz", "ok", "slower than needed")],
-        evidence=["docs/handoff-sim2real.md"], replaces="so101-control-30hz")
+        evidence=["so101/docs/handoff-sim2real.md"], replaces="so101-control-30hz")
     add("hardware", "so101-5v-supply", "so101", "2026-10-18", "The weak, jammed arm was just on 5 V",
         "The motors are the 12 V kind. On about 13 V the shoulder lifts at 3 to 13% load.",
         kind="real", carries="no", options=[o("5 V", "no", "could not lift"), o("About 13 V", "best", "3 to 13% load")], evidence=[R + "weak-arm"])
@@ -85,21 +85,21 @@ def so101_hardware():
         picture="out/hw/lighting/20261018_164540/sheet.jpg", evidence=[R + "white-vs-orange", X + "lighting"])
     add("hardware", "so101-ball-off-centre", "so101", "2026-10-19", "Off-centre, a ball looks up to 5% bigger",
         "A ball away from the middle of the picture looks stretched, so it seemed nearer. Using its exact outline fixes it.",
-        kind="sim", carries="yes", options=[o("Simple size rule", "no", "10 to 20 mm off"), o("Exact outline", "best", "about 1 mm")], evidence=[R + "sphere-off-axis", "hw/vision.py"])
+        kind="sim", carries="yes", options=[o("Simple size rule", "no", "10 to 20 mm off"), o("Exact outline", "best", "about 1 mm")], evidence=[R + "sphere-off-axis", "so101/hw/vision.py"])
     add("hardware", "so101-outline-small", "so101", "2026-10-19", "The detector reads the ball a third of a pixel small",
         "Mixed pixels at the edge make it 1% too small: 5 mm of depth at half a metre. A ball resting on the table calibrates it out.",
-        kind="sim", carries="yes", options=[o("Ignore it", "no", "5 mm at half a metre"), o("Calibrate on the table", "best")], evidence=[R + "radius-bias", "hw/hover_touch.py"])
+        kind="sim", carries="yes", options=[o("Ignore it", "no", "5 mm at half a metre"), o("Calibrate on the table", "best")], evidence=[R + "radius-bias", "so101/hw/hover_touch.py"])
     add("hardware", "so101-lens-in-stages", "so101", "2026-10-18", "Fit a complicated lens in stages, never all at once",
         "With 14 free numbers, some stand in for the picture's centre and it drifts. Adding them in stages keeps the centre right.",
         kind="sim", carries="yes", options=[o("All 14 at once", "no", "centre 25 to 74 px off"), o("In stages", "best", "1 to 2 px")],
         picture="out/hw/sim_intrinsics/20261018_193128/views.jpg", evidence=[R + "lens-degeneracy"])
     add("hardware", "so101-what-markers-miss", "so101", "2026-10-19", "Paddle markers miss two arm errors, and neither moves the paddle",
         "A base turn looks like the camera turning, and a twisted paddle looks like a wrist offset. A marker on the base would settle the first.",
-        kind="sim", carries="unknown", options=[o("Paddle markers only", "ok", "two errors stay hidden"), o("Add a marker on the base", "best", "not tried")], evidence=[R + "handeye-observability", "hw/handeye.py"])
+        kind="sim", carries="unknown", options=[o("Paddle markers only", "ok", "two errors stay hidden"), o("Add a marker on the base", "best", "not tried")], evidence=[R + "handeye-observability", "so101/hw/handeye.py"])
     add("hardware", "so101-marker-cleanup", "so101", "2026-10-19", "Printed STag markers need the reference clean-up",
         "Overlapping circles leave slivers. Five clean-up passes remove them. A marker that reads is not always a correct one.",
         kind="real", carries="yes", options=[o("Draw and print", "no", "thin slivers"), o("Five clean-up passes", "best")],
-        picture="cad/out/paddle_tags_faces.png", evidence=[R + "stag-morphology", X + "prints"])
+        picture="so101/cad/out/paddle_tags_faces.png", evidence=[R + "stag-morphology", X + "prints"])
     add("hardware", "so101-colour-step", "so101", "2026-10-19", "Keep a colour step on the bed under half a layer",
         "A deeper step leaves the second colour printing over air. Reasoned from the layer height.",
         kind="guess", carries="yes", options=[o("0.08 mm on the bed face", "best"), o("0.1 mm on faces printed upward", "ok"), o("Deeper than 0.1 mm on the bed", "no", "prints over air")],
@@ -146,7 +146,7 @@ def so101_hardware():
         kind="real", carries="unknown", options=[o("Sideways", "best", "1.5 mm"), o("In depth", "no", "most of the 7.1 mm")], evidence=[X + "arm2-elp-stag-cal"])
     add("hardware", "so101-dead-zone", "so101", "2026-11-13", "Tiny corrections vanish inside the motors",
         "At factory settings no joint finishes a step under about half a degree. The balance policy asks for 0.02 to 0.1 degrees.",
-        kind="real", carries="unknown", options=[o("Steps under 0.5 degrees", "no", "not finished"), o("Model it in the sim", "best", "not done yet")], evidence=["docs/handoff-sim2real.md"])
+        kind="real", carries="unknown", options=[o("Steps under 0.5 degrees", "no", "not finished"), o("Model it in the sim", "best", "not done yet")], evidence=["so101/docs/handoff-sim2real.md"])
 
 
 def so101_sim():
@@ -161,7 +161,7 @@ def so101_sim():
         "Fitted to real taps at 2.8 mm. Position gains did not matter. The shoulder starts 125 to 130 ms late on half its strokes.",
         kind="real", carries="no", options=[o("55 ms delay, 70% torque", "best", "fits to 2.8 mm"), o("Tuning the gains", "no", "changed nothing")], evidence=[X + "servo-fit"])
     add("sim", "so101-tagged-paddle", "so101", "2026-10-19", "The sim camera sees the marker exactly as printed",
-        "The sim draws the print files themselves. Both markers read.", kind="sim", carries="yes", picture="cad/out/paddle_tags_faces.png",
+        "The sim draws the print files themselves. Both markers read.", kind="sim", carries="yes", picture="so101/cad/out/paddle_tags_faces.png",
         options=[o("Draw the print files", "best", "corners within 0.2 px")], evidence=[X + "tagged-paddle-sim"])
     add("sim", "so101-hover-touch", "so101", "2026-10-19", "In sim the paddle touches the ball at 20 of 20 spots",
         "1.6 mm sideways, 0.3 mm in height. It was given the true camera place.", kind="sim", carries="unknown",

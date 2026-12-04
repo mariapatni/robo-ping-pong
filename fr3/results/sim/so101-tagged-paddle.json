@@ -15,9 +15,9 @@
       "note": "corners within 0.2 px"
     }
   ],
-  "picture": "cad/out/paddle_tags_faces.png",
+  "picture": "so101/cad/out/paddle_tags_faces.png",
   "evidence": [
-    "lab/content/experiments.json#tagged-paddle-sim"
+    "so101/lab/content/experiments.json#tagged-paddle-sim"
   ],
   "replaces": null
 }

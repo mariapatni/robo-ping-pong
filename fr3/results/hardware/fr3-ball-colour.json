@@ -27,7 +27,7 @@
   ],
   "picture": null,
   "evidence": [
-    "lab/content/research.json#white-vs-orange"
+    "so101/lab/content/research.json#white-vs-orange"
   ],
   "replaces": null
 }

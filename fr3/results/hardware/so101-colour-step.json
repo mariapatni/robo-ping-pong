@@ -25,7 +25,7 @@
   ],
   "picture": "out/dashboard/prints/paddle_inlay.jpg",
   "evidence": [
-    "lab/content/research.json#bed-relief"
+    "so101/lab/content/research.json#bed-relief"
   ],
   "replaces": null
 }

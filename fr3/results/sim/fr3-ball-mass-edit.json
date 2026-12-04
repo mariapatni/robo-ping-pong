@@ -13,6 +13,6 @@
     {"label": "Edit the body's mass and inertia", "verdict": "no", "note": "also turns weight into gravity"}
   ],
   "picture": null,
-  "evidence": ["fr3/balance/ball.py", "tests/test_fr3_balance.py", "out/fr3/balance/eval-solid-ball.json"],
+  "evidence": ["fr3/balance/ball.py", "fr3/tests/test_fr3_balance.py", "out/fr3/balance/eval-solid-ball.json"],
   "replaces": null
 }

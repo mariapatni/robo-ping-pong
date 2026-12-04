@@ -22,7 +22,7 @@
   ],
   "picture": null,
   "evidence": [
-    "lab/content/research.json#per-bounce-reward",
+    "so101/lab/content/research.json#per-bounce-reward",
     "out/keepup_v1.mp4",
     "out/keepup_v3.mp4"
   ],

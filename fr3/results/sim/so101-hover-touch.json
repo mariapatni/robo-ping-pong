@@ -17,7 +17,7 @@
   ],
   "picture": null,
   "evidence": [
-    "lab/content/experiments.json#hover-touch-sim"
+    "so101/lab/content/experiments.json#hover-touch-sim"
   ],
   "replaces": null
 }

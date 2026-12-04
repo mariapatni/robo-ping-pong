@@ -22,7 +22,7 @@
   ],
   "picture": "out/hw/sim_intrinsics/20261018_193128/views.jpg",
   "evidence": [
-    "lab/content/research.json#lens-degeneracy"
+    "so101/lab/content/research.json#lens-degeneracy"
   ],
   "replaces": null
 }

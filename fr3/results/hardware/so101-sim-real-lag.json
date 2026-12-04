@@ -21,8 +21,8 @@
   ],
   "picture": null,
   "evidence": [
-    "lab/content/research.json#sim-real-lag",
-    "lab/content/experiments.json#mirror",
+    "so101/lab/content/research.json#sim-real-lag",
+    "so101/lab/content/experiments.json#mirror",
     "out/hw/mirror_20261018_145428/mirror.mp4"
   ],
   "replaces": null

@@ -22,8 +22,8 @@
   ],
   "picture": "out/handeye/sim_20261019_104626_seed0/view0.png",
   "evidence": [
-    "lab/content/experiments.json#handeye-sim",
-    "lab/content/experiments.json#stag-real-cal"
+    "so101/lab/content/experiments.json#handeye-sim",
+    "so101/lab/content/experiments.json#stag-real-cal"
   ],
   "replaces": null
 }

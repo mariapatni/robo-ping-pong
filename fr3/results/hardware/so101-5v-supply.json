@@ -22,7 +22,7 @@
   ],
   "picture": null,
   "evidence": [
-    "lab/content/research.json#weak-arm"
+    "so101/lab/content/research.json#weak-arm"
   ],
   "replaces": null
 }

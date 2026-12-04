@@ -128,7 +128,7 @@ own page: it is the evidence under the conclusion it supports.
   "carries_over": "yes | no | unknown",
   "options": [{"label": "150 mm", "verdict": "best | ok | no", "note": "marker 94 mm"}],
   "picture": "out/dashboard/prints/paddle_front.jpg",
-  "evidence": ["lab/content/research.json#..."],
+  "evidence": ["so101/lab/content/research.json#..."],
   "replaces": null
 }
 ```

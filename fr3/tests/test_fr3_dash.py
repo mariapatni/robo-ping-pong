@@ -229,16 +229,16 @@ def test_bench_becomes_evidence(place):
     b = bench.load("goto")
     assert b["figure"] == "/files/bench/goto/goto.png" and b["answer"] == "Their long sentence." and "20 Hz" in b["assumes"]
     assert [x["id"] for x in results.view()["more_evidence"]] == ["goto"]
-    put(place, result(area="sim", evidence=["out/fr3/bench/goto", "lab/content/research.json#x", "hw/vision.py"]))
+    put(place, result(area="sim", evidence=["out/fr3/bench/goto", "so101/lab/content/research.json#x", "so101/hw/vision.py"]))
     v = results.view()
     assert v["more_evidence"] == [] and v["results"][0]["evidence"][0]["bench"]["id"] == "goto"
     assert v["results"][0]["evidence"][1]["href"] == "http://localhost:8801/#research" and "href" not in v["results"][0]["evidence"][2]
 
 
 def test_every_lab_research_entry_was_kept():
-    known = json.loads((paths.ROOT / "lab" / "content" / "research.json").read_text())
+    known = json.loads((paths.ROOT / "so101" / "lab" / "content" / "research.json").read_text())
     cited = {x for e in results.load() for x in e.get("evidence", [])}
-    assert [k["id"] for k in known if f"lab/content/research.json#{k['id']}" not in cited] == []
+    assert [k["id"] for k in known if f"so101/lab/content/research.json#{k['id']}" not in cited] == []
 
 
 def test_the_seed_never_overwrites():

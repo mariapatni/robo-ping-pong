@@ -6,19 +6,19 @@ out/
 # ...except the CAD artefacts, which are deliverables: sim/paddle.py and its
 # tests read cad/out/paddle_props.json, and nobody should need a CAD stack
 # installed to run the simulator or to send the paddle to a printer.
-!cad/out/
+!so101/cad/out/
 !fr3/cad/out/
 MUJOCO_LOG.TXT
 
 # Intermediate training checkpoints; the final policy.zip of a run is small and may be committed.
-policies/**/ckpt/
+so101/policies/**/ckpt/
 
 # Full training stdout; progress.csv carries the curves.
-policies/**/train.log
+so101/policies/**/train.log
 
 # FR3: never on GitHub (see fr3/results/sim/fr3-mesh-licence.json and fr3-setup notes)
 # FAIRINO's arm meshes and CAD have no licence; the photos show a private home.
-cad/fairino_fr3/
+fr3/cad/fairino_fr3/
 fr3/docs/photos/
 fr3/sim/models/meshes/base_link.stl
 fr3/sim/models/meshes/shoulder_link.stl
@@ -29,3 +29,6 @@ fr3/sim/models/meshes/wrist2_link.stl
 fr3/sim/models/meshes/wrist3_link.stl
 # Local app launch settings
 .claude/
+
+# so101/out is a link to the shared top-level out/
+so101/out

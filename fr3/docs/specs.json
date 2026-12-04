@@ -794,7 +794,7 @@
   "step_check": {
    "value": "M6 holes at r=25.000, pin r=25.000, spigot dia 63.00, bore dia 31.50",
    "unit": "mm",
-   "source": "cad/fairino_fr3/official_v6_step",
+   "source": "fr3/cad/fairino_fr3/official_v6_step",
    "confidence": "measured"
   }
  },
@@ -1216,7 +1216,7 @@
   "joint_distance_error": {
    "value": 0.006,
    "unit": "mm max vs DH",
-   "source": "cad/fairino_fr3/README.md",
+   "source": "fr3/cad/fairino_fr3/README.md",
    "confidence": "measured"
   }
  }

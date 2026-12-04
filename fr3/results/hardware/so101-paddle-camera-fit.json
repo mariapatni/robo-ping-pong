@@ -17,7 +17,7 @@
   ],
   "picture": "out/hw/cam_calibration/check.jpg",
   "evidence": [
-    "lab/content/experiments.json#paddle-camera-cal"
+    "so101/lab/content/experiments.json#paddle-camera-cal"
   ],
   "replaces": null
 }
