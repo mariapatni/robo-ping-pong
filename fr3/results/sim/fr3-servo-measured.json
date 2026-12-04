@@ -1,0 +1,35 @@
+{
+  "id": "fr3-servo-measured",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "Every joint: 36 ms delay, then a 47 ms smooth lag",
+  "status": "current",
+  "why": "Steps and wiggles on all six joints of the real arm. Same answer on every joint, no overshoot: a controller filter. This model is 5-25x closer than the sim's 8 ms, 20 Hz guess.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Delay + first-order lag",
+      "verdict": "best",
+      "note": "0.02-0.09 deg error on unseen wiggle"
+    },
+    {
+      "label": "Sim today: 8 ms, 20 Hz",
+      "verdict": "no",
+      "note": "0.43-0.52 deg, far too quick"
+    },
+    {
+      "label": "Second-order loop",
+      "verdict": "ok",
+      "note": "collapses to the same lag"
+    }
+  ],
+  "picture": "out/fr3/sysid/servo.png",
+  "evidence": [
+    "out/fr3/sysid/servo-20261203-224219.npz",
+    "out/fr3/sysid/servo-20261203-224219-fit.json",
+    "fr3/sysid/analyse_servo.py"
+  ],
+  "replaces": null
+}

@@ -94,3 +94,16 @@ Our arm: FAIRINO FR3, serial 124024-0012, controller **V3.9.25-QX**, web **v3.9.
     (for `StartJOG`, max distance = speed % = acceleration % = 4), so any order is safe.
 29. **FAIRINO's fault table is in the manual's appendix**, keyed by main and sub code:
     https://fairino-doc-en.readthedocs.io/3.9.2/CobotsManual/appendix.html
+
+## 2026-12-03 — calibration step C (delay and servo response)
+
+30. **Every joint answers a streamed target the same way: about 36 ms of pure delay, then a
+    smooth first-order lag of about 47 ms**, with no overshoot. That is 80-90 ms to follow, all
+    six joints alike, so it is a filter in the controller, not the motors. Model it as
+    delay + lag, not as a springy 20 Hz loop. *(fr3-servo-measured)*
+31. **The box's own target (`target_joint_pos`) shows a sent point 12-28 ms later**, seen back
+    on the Mac; the joint then trails that target by about 63 ms. *(fr3-servo-measured)*
+32. **The ServoJ timing stamps (`servoj_time`) read 0 on this firmware**, like temperature.
+    The state stream itself is clean at 2 ms (p99 2.7 ms), and its robot clock does count.
+33. **Two degrees at up to 20 deg/s, one joint at a time, is safe at the halfway pose** (elbow
+    -79): all six joints, 3 minutes, no fault, back within 0.01 deg.

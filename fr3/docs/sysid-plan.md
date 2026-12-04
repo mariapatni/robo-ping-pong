@@ -11,7 +11,8 @@ send, what the real arm does: where it ends up, how late, and how hard each join
 | Joint speed | 8 ms | good |
 | "Torque" / "current" / "driver torque" | 8 ms | live, identical, **unknown units** (about -0.2 on joint 2 at full reach, where the sim expects ~38 N m). Needs a per-joint scale |
 | Hand position (the box's own maths) | on request | good |
-| ServoJ timing stamps, robot clock | 8 ms | not read yet |
+| ServoJ timing stamps | 2 ms | read 0 on this firmware |
+| Robot clock (`timestamp_us`) | 2 ms | counts, 2 ms apart |
 | Joint temperature | | reads 0: not available |
 
 There is no force sensor. Everything about mass comes from the "torque" signal, so **its
@@ -71,3 +72,11 @@ the table needs its weights on first.
 
 C first: it is cheap and matters most to policies. Then A and E, then B, then D last, once
 the table weights are on.
+
+## Done so far
+
+- **Step C, 2026-12-03** (real arm, bare flange, halfway pose, all six joints): every joint is
+  a 36 ms pure delay then a 47 ms first-order lag, no overshoot. Error on the held-out wiggle
+  0.02-0.09 deg, against 0.43-0.52 deg for the sim's current 8 ms / 20 Hz guess. Passes both
+  marks. Proposed sim change (not landed): `LATENCY` 0.036, and replace the 20 Hz loop with a
+  47 ms lag on the target. Conclusion `fr3-servo-measured`; script `fr3/sysid/analyse_servo.py`.
