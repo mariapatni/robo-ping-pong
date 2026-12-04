@@ -110,3 +110,14 @@ Our arm: FAIRINO FR3, serial 124024-0012, controller **V3.9.25-QX**, web **v3.9.
 34. **Fit sim parameters by replaying real data through the sim, not by copying a fitted
     model's numbers.** The sim's 8 ms command ramp and 20 Hz loop already lag about 20 ms, so
     the measured 36 ms delay becomes 15.5 ms inside the sim. *(fr3-sim-servo-fitted)*
+
+## 2026-12-03 — probes: late points, speed settings
+
+35. **When streamed points stop coming, the box holds the last one.** The joint coasts to a stop
+    through its lag. No fault for gaps up to 1 s. *(fr3-late-points-real)*
+36. **When points resume after a gap, the arm lunges to catch up**, with no overspeed fault:
+    a 2 deg jump played out at 28 deg/s. So the streamer, not the box, must ease back in after
+    a gap. *(fr3-late-points-real)*
+37. **The 360 deg/s² safety setting does not limit streamed moves.** Joint 6 reached about
+    1800 deg/s². Our limiter is the only acceleration cap, so set it on purpose.
+    *(fr3-speed-settings-real)*

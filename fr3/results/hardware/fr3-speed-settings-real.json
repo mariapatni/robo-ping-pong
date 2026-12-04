@@ -1,0 +1,29 @@
+{
+  "id": "fr3-speed-settings-real",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "The 360 deg/s\u00b2 setting does not cap streamed moves",
+  "why": "A brisk 4 deg step on joint 6 reached about 1800 deg/s\u00b2, five times the setting, and still matched the measured delay-and-lag model within 0.06 deg. The 0.8 m/s hand-speed setting is untested.",
+  "status": "current",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "They do not apply",
+      "verdict": "best",
+      "note": "joint 6, 1800 deg/s\u00b2"
+    },
+    {
+      "label": "They apply",
+      "verdict": "no",
+      "note": "would cap at 360"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/comms/probe-speed-20261203-230708.npz",
+    "fr3/comms/probe.py"
+  ],
+  "replaces": "fr3-speed-settings"
+}

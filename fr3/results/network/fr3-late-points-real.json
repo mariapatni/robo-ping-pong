@@ -1,0 +1,34 @@
+{
+  "id": "fr3-late-points-real",
+  "area": "network",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "Late points: the arm holds, then lunges to catch up",
+  "why": "Points thrown away for 16 ms to 1 s mid-move. The box holds the last point and the joint coasts to a stop. No fault, even after a 2 deg jump. The jump plays out at 28 deg/s, smoothed.",
+  "status": "current",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Holds the last point",
+      "verdict": "best",
+      "note": "seen at every gap"
+    },
+    {
+      "label": "Faults",
+      "verdict": "no",
+      "note": "never, up to 1 s"
+    },
+    {
+      "label": "Lunge after a gap",
+      "verdict": "ok",
+      "note": "our client should ease in"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/comms/probe-late-20261203-230646.npz",
+    "fr3/comms/probe.py"
+  ],
+  "replaces": "fr3-late-points"
+}

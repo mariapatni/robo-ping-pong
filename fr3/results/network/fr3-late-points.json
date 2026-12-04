@@ -4,7 +4,7 @@
   "robot": "fr3",
   "date": "2026-11-24",
   "title": "What does the arm do when a command arrives late?",
-  "status": "open",
+  "status": "replaced",
   "why": "Not documented: it may stutter, hold or fault. A small queue hides it, but every spare point costs 8 ms of delay.",
   "kind": "spec",
   "carries_over": "yes",
