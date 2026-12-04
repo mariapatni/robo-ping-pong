@@ -1,7 +1,9 @@
 """The lab dashboard: everything researched, tried, trained, calibrated and running, on one local page.
 
-    .venv/bin/python -m lab.dashboard            http://localhost:8800
-    .venv/bin/python -m lab.dashboard --port 8801
+    .venv/bin/python -m lab.dashboard            http://localhost:8801
+    .venv/bin/python -m lab.dashboard --port 8802
+
+The FR3 dashboard (fr3.dash) has port 8800.
 
 Pages, all read fresh from disk on every request, so anything a script or a
 session writes shows up on reload:
@@ -428,7 +430,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("--port", type=int, default=8800)
+    p.add_argument("--port", type=int, default=8801)
     a = p.parse_args(argv)
     RUNS.mkdir(parents=True, exist_ok=True)
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)

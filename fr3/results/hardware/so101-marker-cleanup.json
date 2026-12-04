@@ -1,0 +1,28 @@
+{
+  "id": "so101-marker-cleanup",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-10-19",
+  "title": "Printed STag markers need the reference clean-up",
+  "status": "current",
+  "why": "Overlapping circles leave slivers. Five clean-up passes remove them. A marker that reads is not always a correct one.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Draw and print",
+      "verdict": "no",
+      "note": "thin slivers"
+    },
+    {
+      "label": "Five clean-up passes",
+      "verdict": "best"
+    }
+  ],
+  "picture": "cad/out/paddle_tags_faces.png",
+  "evidence": [
+    "lab/content/research.json#stag-morphology",
+    "lab/content/experiments.json#prints"
+  ],
+  "replaces": null
+}

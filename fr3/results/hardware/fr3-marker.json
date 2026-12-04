@@ -1,0 +1,31 @@
+{
+  "id": "fr3-marker",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "Which marker, how big, and where on the arm?",
+  "status": "open",
+  "why": "Every session starts by finding the camera from a marker. It must survive swings and stay visible while the arm moves.",
+  "kind": "guess",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "On the paddle face",
+      "verdict": "ok",
+      "note": "like the SO-101"
+    },
+    {
+      "label": "On the flange",
+      "verdict": "ok",
+      "note": "never hits the ball"
+    },
+    {
+      "label": "On the table too",
+      "verdict": "ok",
+      "note": "spots a moved camera"
+    }
+  ],
+  "picture": null,
+  "evidence": [],
+  "replaces": null
+}

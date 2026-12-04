@@ -1,0 +1,33 @@
+{
+  "id": "so101-elp-camera",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-11-12",
+  "title": "The ELP camera gives about 85 fps, not 200",
+  "status": "current",
+  "why": "Same limit at every picture size, no repeated frames. Open it by name: its number changes.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "82 to 87 fps",
+      "verdict": "best",
+      "note": "the most it delivers"
+    },
+    {
+      "label": "30 or 60 fps",
+      "verdict": "ok",
+      "note": "delivered exactly"
+    },
+    {
+      "label": "200 fps",
+      "verdict": "no",
+      "note": "only advertised"
+    }
+  ],
+  "picture": "out/hw/arm2_bringup_20261112/armtest_sheet.jpg",
+  "evidence": [
+    "lab/content/experiments.json#arm2-elp-bringup"
+  ],
+  "replaces": null
+}

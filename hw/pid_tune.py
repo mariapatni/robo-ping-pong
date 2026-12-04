@@ -44,10 +44,13 @@ PUNCH = (24, 2)
 GAINS = {"P": ft.P_GAIN, "D": ft.D_GAIN, "I": ft.I_GAIN, "punch": PUNCH}
 LIMITS = {"P": (1, 254), "D": (0, 254), "I": (0, 254), "punch": (0, 1000)}
 FACTORY = {"P": 16, "D": 32, "I": 0, "punch": 16}  # arm 2 as it arrived (all five servos)
-COARSE = {"P": [16, 24, 32, 48, 64, 96], "D": [0, 16, 32, 48, 64], "I": [0, 1, 2, 4, 8],
+COARSE = {"P": [16, 24, 32, 48, 64, 80, 96], "D": [0, 16, 32, 48, 64, 80], "I": [0, 1, 2, 4, 8],
           "punch": [16, 32, 64, 100]}
 TICK_DEG = 360.0 / 4096
 AMPS_DEG = (0.25, 0.5, 1.0, 2.0, 5.0)
+# A balancing policy's corrections are under 1 deg a decision: those step sizes count most.
+STEP_WEIGHT = {0.25: 2.0, 0.5: 2.0, 1.0: 1.5, 2.0: 1.0, 5.0: 0.5}
+P_LADDER = [16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 200, 254]
 MAX_TEMP_C = 55
 
 
@@ -115,12 +118,14 @@ def score(rec: Recording, j: int, amps_deg, rest: float, max_overshoot: float) -
     worst = [a for a in per if over[a] > allow[a]]
     if worst:
         fails.append("overshoot " + ", ".join(f"{over[a]:.1f} ticks on {a:g} deg" for a in worst))
-    if hold_std > 1.5 * TICK_DEG or hold_ptp > 4 * TICK_DEG:
+    # Judged on spread, not peak-to-peak: with I on, a joint creeps the last few ticks into place
+    # (a large p-p, a small spread), which is not an oscillation.
+    if hold_std > 1.5 * TICK_DEG:
         fails.append(f"limit cycle at hold (std {hold_std:.3f} deg, p-p {hold_ptp:.3f} deg)")
 
     cost = 0.0
-    for a in amps_deg:  # every step size that doesn't finish costs 1
-        cost += 1.0 - (per[a]["reached"] if a in per else 0.0)
+    for a in amps_deg:  # a step size that doesn't finish costs its weight: the small ones most
+        cost += STEP_WEIGHT.get(a, 1.0) * (1.0 - (per[a]["reached"] if a in per else 0.0))
     settled = [per[a]["settled_abs_deg"] for a in per]
     cost += float(np.mean(settled)) / 0.25 if settled else 4.0  # 0.25 deg of offset costs 1
     t5 = per.get(5.0, {}).get("reach_ms")
@@ -141,9 +146,20 @@ def around(best: int, name: str) -> list[int]:
 
 
 class Tuner:
-    def __init__(self, arm, q0, args, out: Path, live, log):
-        self.arm, self.q0, self.args, self.out, self.live, self.log = arm, q0, args, out, live, log
+    def __init__(self, arm, q0s, args, out: Path, live, log):
+        """q0s: the poses every setting is tested at, hardest first (a setting failing there
+        is not tried at the rest). Its cost is the worst over them."""
+        self.arm, self.q0s, self.args, self.out, self.live, self.log = arm, q0s, args, out, live, log
         self.n = 0
+
+    def probe(self, j: int) -> float:
+        """1.5 s still at the current pose, at the bus's full rate: the worst joint's spread in
+        ticks (a gain gone unstable shows here in a second, before any step test)."""
+        t0, buf = time.perf_counter(), []
+        while time.perf_counter() - t0 < 1.5:
+            buf.append(np.array(bus_retry("probe", self.arm.ticks), float))
+        late = np.array(buf)[len(buf) // 3:]
+        return float(late.std(axis=0).max())
 
     def read_gains(self, sid: int) -> dict:
         return {k: bus_retry("read gain", lambda r=r: self.arm.bus.read(sid, r)) for k, r in GAINS.items()}
@@ -165,16 +181,32 @@ class Tuner:
         a = self.args
         sid = j + 1
         self.write_gains(sid, g)
-        bus_retry("settle", lambda: self.arm.move_to(self.q0, speed=0.3))
-        seg = test_segment(self.q0, j, a.amps_deg, a.repeats, a.hold, a.rest)
-        try:
-            rec = run_segment(self.arm, seg, a.torque_cap, a.min_voltage)
-            res = score(rec, j, a.amps_deg, a.rest, a.max_overshoot)
-            res["volts"] = round(float(rec.volt[:, 1].min()), 2) if len(rec.volt) else None
-        except LowSupply:
-            raise
-        except RuntimeError as e:  # the load watchdog
-            res = {"cost": float("inf"), "fails": [str(e)], "deadband_deg": None}
+        poses = []
+        for i, q0 in enumerate(self.q0s):
+            bus_retry("settle", lambda q0=q0: self.arm.move_to(q0, speed=0.3))
+            spread = self.probe(j)
+            if spread > 1.5:
+                bus_retry("hold", self.arm.hold)
+                self.write_gains(sid, dict(FACTORY))  # off the unstable gain at once
+                poses.append({"cost": float("inf"), "deadband_deg": None,
+                              "fails": [f"pose {i}: oscillating while held ({spread:.1f} ticks spread)"]})
+                break
+            seg = test_segment(q0, j, a.amps_deg, a.repeats, a.hold, a.rest)
+            try:
+                rec = run_segment(self.arm, seg, a.torque_cap, a.min_voltage)
+                r = score(rec, j, a.amps_deg, a.rest, a.max_overshoot)
+                r["volts"] = round(float(rec.volt[:, 1].min()), 2) if len(rec.volt) else None
+            except LowSupply:
+                raise
+            except RuntimeError as e:  # the load watchdog
+                r = {"cost": float("inf"), "fails": [str(e)], "deadband_deg": None}
+            r["fails"] = [f"pose {i}: {f}" for f in r["fails"]]
+            poses.append(r)
+            if r["fails"]:
+                break
+        worst = max(poses, key=lambda r: r["cost"])
+        res = {**worst, "fails": [f for r in poses for f in r["fails"]],
+               "per_pose": [{k: r.get(k) for k in ("cost", "deadband_deg", "hold_std_deg")} for r in poses]}
         temp = bus_retry("temperature", lambda: self.arm.bus.read(sid, ft.TEMPERATURE))
         if temp > MAX_TEMP_C:
             res["cost"], res["fails"] = float("inf"), res.get("fails", []) + [f"{temp} C"]
@@ -191,6 +223,101 @@ class Tuner:
         if res["fails"]:  # never leave a failing gain in place, even for a moment
             bus_retry("hold", self.arm.hold)
         return res
+
+    def kick_probe(self, j: int, q0, kick_deg: float = 1.0) -> float:
+        """Held at q0: a small step out and back on joint j, each held 1 s, then every joint's
+        spread over the last 0.6 s of each hold. A gain past its stability limit rings on
+        after a kick even if it sits still untouched. Worst joint's spread, in ticks."""
+        worst = 0.0
+        base = self.arm.to_ticks(q0)
+        for d in (kick_deg, 0.0):
+            tk = base.copy()
+            tk[j] = base[j] + np.sign(self.arm.sign[j] if hasattr(self.arm, "sign") else 1) * d / TICK_DEG
+            bus_retry("kick", lambda tk=tk: self.arm.write_ticks(np.round(tk).astype(int)), pause=0.0)
+            t0, buf = time.perf_counter(), []
+            while time.perf_counter() - t0 < 1.0:
+                t = time.perf_counter() - t0
+                v = np.array(bus_retry("kick read", self.arm.ticks), float)
+                if t > 0.4:
+                    buf.append(v)
+                if len(buf) > 20 and np.array(buf).std(axis=0).max() > 4:  # ringing hard: stop now
+                    return float(np.array(buf).std(axis=0).max())
+            worst = max(worst, float(np.array(buf).std(axis=0).max()))
+        return worst
+
+    def stability_limit(self, j: int, d: int) -> tuple[int | None, list]:
+        """Raise P (D fixed, I 0) until any pose rings after a kick or won't sit still: the
+        lowest P that does, over every pose. Wrist flex back to factory the moment it rings."""
+        sid = j + 1
+        trail = []
+        for P in P_LADDER:
+            g = {**FACTORY, "P": P, "D": d, "I": 0}
+            self.write_gains(sid, g)
+            for i, q0 in enumerate(self.q0s):
+                bus_retry("move", lambda q0=q0: self.arm.move_to(q0, speed=0.3))
+                still = self.probe(j)
+                kick = self.kick_probe(j, q0) if still <= 1.5 else still
+                trail.append({"P": P, "D": d, "pose": i, "still": round(still, 2), "kick": round(kick, 2)})
+                self.log(f"  limit {JOINTS[j]} P {P} D {d}, pose {i}: spread still {still:.1f}, "
+                         f"after kick {kick:.1f} ticks")
+                with open(self.out / "limit.jsonl", "a") as f:
+                    f.write(json.dumps({**trail[-1], "joint": JOINTS[j]}) + "\n")
+                if still > 1.5 or kick > 1.5:
+                    bus_retry("hold", self.arm.hold)
+                    self.write_gains(sid, dict(FACTORY))
+                    return P, trail
+        self.write_gains(sid, dict(FACTORY))
+        return None, trail
+
+    def averaged(self, j: int, g: dict, k: int) -> dict:
+        """The test `k` times; cost is the mean (inf if any run fails), kept with its spread."""
+        runs = []
+        for _ in range(k):
+            r = self.test(j, g)
+            runs.append(r)
+            if not np.isfinite(r["cost"]):
+                break
+        costs = [r["cost"] for r in runs]
+        best = dict(runs[-1])
+        best["cost"] = float("inf") if not all(np.isfinite(costs)) else round(float(np.mean(costs)), 3)
+        best["cost_spread"] = round(float(np.std(costs)), 3) if all(np.isfinite(costs)) else None
+        self.log(f"  => {JOINTS[j]} {g}: mean cost {best['cost']} (+/- {best['cost_spread']}) over {len(runs)}")
+        return best
+
+    def tune_margin(self, j: int) -> dict:
+        """docs/pid-tuning.md, margin method: find P's stability limit over every pose, run at
+        `margin` of it, then D and I by averaged tests at that P."""
+        a = self.args
+        sid = j + 1
+        self.live.status(phase=f"{JOINTS[j]}: stability limit", joint=JOINTS[j])
+        p_crit, trail = self.stability_limit(j, a.limit_d)
+        top = P_LADDER[-1] if p_crit is None else p_crit
+        P = max(FACTORY["P"], int(round(a.margin * top)))
+        self.log(f"{JOINTS[j]}: rings from P {p_crit} (D {a.limit_d}) at the worst pose -> P {P} "
+                 f"({a.margin:.0%} of it)")
+        best_g = {**FACTORY, "P": P, "D": a.limit_d, "I": 0}
+        best = {"cost": float("inf")}
+        try:
+            best = self.averaged(j, best_g, a.avg)
+            for name, cands in (("D", [16, 32, 48, 64, 80, 96]), ("I", [0, 1, 2, 4, 8])):
+                for v in cands:
+                    if v == best_g[name]:
+                        continue
+                    self.live.status(phase=f"{JOINTS[j]}: {name} = {v} at P {P}", best=str(best_g),
+                                     best_cost=best["cost"])
+                    g = {**best_g, name: v}
+                    r = self.averaged(j, g, a.avg)
+                    # Only a difference larger than the noise counts.
+                    noise = max(best.get("cost_spread") or 0.0, r.get("cost_spread") or 0.0)
+                    if r["cost"] < best["cost"] - noise:
+                        best, best_g = r, g
+        finally:
+            if not np.isfinite(best["cost"]):  # nothing passed: never leave a failing gain on
+                best_g = dict(FACTORY)
+                self.log(f"{JOINTS[j]}: no setting passed at every pose - back to factory")
+            self.write_gains(sid, best_g)
+        return {"gains": best_g, "p_limit": p_crit, "limit_d": a.limit_d,
+                **{k: best.get(k) for k in ("cost", "cost_spread", "deadband_deg", "per_pose", "steps")}}
 
     def tune(self, j: int) -> dict:
         sid = j + 1
@@ -216,12 +343,12 @@ class Tuner:
                         r = self.test(j, g)
                         if r["cost"] < best["cost"]:
                             best, best_g = r, g
-                        elif name == "P" and p == 1 and v > best_g["P"] and not np.isfinite(r["cost"]):
-                            break  # higher P only rings more
                 self.log(f"{JOINTS[j]} pass {p}: best {best_g}, cost {start_cost} -> {best['cost']}")
                 if start_cost - best["cost"] < 0.05 * start_cost:
                     break
         finally:
+            if not np.isfinite(best["cost"]):
+                best_g = dict(FACTORY)
             self.write_gains(sid, best_g)
         return {"gains": best_g, **{k: best.get(k) for k in ("cost", "deadband_deg", "hold_std_deg", "steps")}}
 
@@ -241,6 +368,9 @@ def main(argv=None) -> int:
                                                    "shoulder_pan", "wrist_roll"])
     p.add_argument("--start-from", type=Path, default=None,
                    help="a play_ethan try_NN.npz: tune at the pose the arm held at that try's start")
+    p.add_argument("--pose", type=float, nargs=5, action="append", default=[],
+                   help="another pose to test every setting at, arm angles in rad (repeatable); "
+                        "tested before the start pose, hardest first")
     p.add_argument("--amps-deg", type=float, nargs="*", default=list(AMPS_DEG))
     p.add_argument("--repeats", type=int, default=2)
     p.add_argument("--hold", type=float, default=0.5)
@@ -249,6 +379,12 @@ def main(argv=None) -> int:
     p.add_argument("--torque-cap", type=float, default=0.8)
     p.add_argument("--max-overshoot", type=float, default=10.0, help="percent")
     p.add_argument("--min-voltage", type=float, default=None)
+    p.add_argument("--margin-method", action="store_true",
+                   help="find P's stability limit over every pose, run at --margin of it, then D and I "
+                        "by averaged tests (instead of coordinate descent)")
+    p.add_argument("--margin", type=float, default=0.5, help="fraction of the stability-limit P to run at")
+    p.add_argument("--limit-d", type=int, default=32, help="D held while finding the P limit")
+    p.add_argument("--avg", type=int, default=3, help="repeats averaged per setting (margin method)")
     p.add_argument("--revert", action="store_true", help="every servo back to factory gains, then stop")
     args = p.parse_args(argv)
     args.amps_deg = [float(a) for a in args.amps_deg]
@@ -282,7 +418,7 @@ def main(argv=None) -> int:
         logf.flush()
         live.log(s)
 
-    tuner = Tuner(arm, q0, args, out, live, log)
+    tuner = Tuner(arm, [np.array(q, float) for q in args.pose] + [q0], args, out, live, log)
     before = {JOINTS[i - 1]: tuner.read_gains(i) for i in range(1, 6)}
     (out / "before.json").write_text(json.dumps(before, indent=2))
     log(f"start pose {np.round(np.degrees(q0), 2)} deg; gains before {before}")
@@ -297,7 +433,7 @@ def main(argv=None) -> int:
         for name in args.joints:
             j = JOINTS.index(name)
             log(f"== {name}")
-            results[name] = tuner.tune(j)
+            results[name] = tuner.tune_margin(j) if args.margin_method else tuner.tune(j)
             log(f"== {name} done: {results[name]['gains']}, cost {results[name]['cost']}, "
                 f"deadband {results[name]['deadband_deg']} deg")
             (out / "best.json").write_text(json.dumps(results, indent=2))

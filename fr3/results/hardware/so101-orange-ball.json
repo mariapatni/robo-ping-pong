@@ -1,0 +1,29 @@
+{
+  "id": "so101-orange-ball",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-10-18",
+  "title": "An orange ball survives changing light; a white one does not",
+  "status": "current",
+  "why": "Real clips, re-lit by computer ten ways. Vividness after white balance finds orange every time and ignores the wooden table.",
+  "kind": "sim",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Orange ball",
+      "verdict": "best",
+      "note": "found in all 10 lights"
+    },
+    {
+      "label": "White ball",
+      "verdict": "no",
+      "note": "15 to 57% of frames"
+    }
+  ],
+  "picture": "out/hw/lighting/20261018_164540/sheet.jpg",
+  "evidence": [
+    "lab/content/research.json#white-vs-orange",
+    "lab/content/experiments.json#lighting"
+  ],
+  "replaces": null
+}

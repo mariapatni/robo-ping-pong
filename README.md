@@ -125,7 +125,8 @@ hw/ball_point.py    hold the ball up, the arm puts the paddle under it; correcti
 hw/sim_intrinsics.py  prove the lens calibration in sim: ChArUco views, known 14-term lens, error vs truth
 hw/hover_touch.py   hold the ball still; the paddle comes up flat and touches its bottom (--sim: vs truth)
 hw/handeye.py       camera pose + joint offsets + paddle mount from the paddle STags (--sim: proof vs truth)
-lab/dashboard.py    the lab dashboard (localhost:8800): research, experiments, policies, training, calibration, live sim
+fr3/dash/           the FR3 dashboard (localhost:8800), python -m fr3.dash; rules in fr3/RULES.md
+lab/dashboard.py    the SO-101 lab dashboard (localhost:8801): research, experiments, policies, training, calibration, live sim
 lab/live.py         report a running job (status, frames, curves) to the dashboard
 cad/charuco.py      the 248 x 128 mm ChArUco board for lens calibration, as a two-colour print
 cad/paddle_tags.py  the 150 mm paddle with STag HD21 id 0 / id 1 inlaid in its faces (two-colour print)

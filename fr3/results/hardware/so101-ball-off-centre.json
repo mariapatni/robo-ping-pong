@@ -1,0 +1,29 @@
+{
+  "id": "so101-ball-off-centre",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-10-19",
+  "title": "Off-centre, a ball looks up to 5% bigger",
+  "status": "current",
+  "why": "A ball away from the middle of the picture looks stretched, so it seemed nearer. Using its exact outline fixes it.",
+  "kind": "sim",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Simple size rule",
+      "verdict": "no",
+      "note": "10 to 20 mm off"
+    },
+    {
+      "label": "Exact outline",
+      "verdict": "best",
+      "note": "about 1 mm"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "lab/content/research.json#sphere-off-axis",
+    "hw/vision.py"
+  ],
+  "replaces": null
+}

@@ -1,0 +1,33 @@
+{
+  "id": "fr3-send-8ms",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "A target every 8 ms is plenty, in sim",
+  "status": "current",
+  "why": "The shape of the motion barely changes with a slower rate. What grows is how far behind the arm trails.",
+  "kind": "sim",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Every 8 ms",
+      "verdict": "best",
+      "note": "trails 30 ms"
+    },
+    {
+      "label": "Every 1 ms",
+      "verdict": "ok",
+      "note": "trails 23 ms, harder to keep up"
+    },
+    {
+      "label": "Every 33 ms",
+      "verdict": "no",
+      "note": "trails 55 ms"
+    }
+  ],
+  "picture": "out/fr3/bench/rate/rate.png",
+  "evidence": [
+    "out/fr3/bench/rate"
+  ],
+  "replaces": null
+}

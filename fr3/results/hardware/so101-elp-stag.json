@@ -1,0 +1,28 @@
+{
+  "id": "so101-elp-stag",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-11-12",
+  "title": "ELP camera calibrated to 1.8 px, but not yet trusted",
+  "status": "current",
+  "why": "67 views, 7.1 mm in the room, almost all along the line of sight. Elbow offset and elbow play trade off against each other.",
+  "kind": "real",
+  "carries_over": "unknown",
+  "options": [
+    {
+      "label": "Sideways",
+      "verdict": "best",
+      "note": "1.5 mm"
+    },
+    {
+      "label": "In depth",
+      "verdict": "no",
+      "note": "most of the 7.1 mm"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "lab/content/experiments.json#arm2-elp-stag-cal"
+  ],
+  "replaces": null
+}

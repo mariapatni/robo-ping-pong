@@ -1,0 +1,23 @@
+{
+  "id": "so101-hover-touch",
+  "area": "sim",
+  "robot": "so101",
+  "date": "2026-10-19",
+  "title": "In sim the paddle touches the ball at 20 of 20 spots",
+  "status": "current",
+  "why": "1.6 mm sideways, 0.3 mm in height. It was given the true camera place.",
+  "kind": "sim",
+  "carries_over": "unknown",
+  "options": [
+    {
+      "label": "With the true camera place",
+      "verdict": "best",
+      "note": "1.6 mm sideways"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "lab/content/experiments.json#hover-touch-sim"
+  ],
+  "replaces": null
+}

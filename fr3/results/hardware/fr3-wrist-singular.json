@@ -1,0 +1,34 @@
+{
+  "id": "fr3-wrist-singular",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "Joint 5 through 0 deg trips fault 10, singular pose, mid-stream",
+  "status": "current",
+  "why": "A +-15 deg wrist wave crossed joint 5 = 0 twice; on the second pass the box raised 10-0 and stopped. It cleared itself. Keep joint 5 at least 10 deg from 0 when streaming.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Wave through 0",
+      "verdict": "no",
+      "note": "fault 10 at 4.8 s"
+    },
+    {
+      "label": "Wave between -10 and -40",
+      "verdict": "best",
+      "note": "sim: clear, hand rises"
+    },
+    {
+      "label": "Positive joint 5 past +25",
+      "verdict": "no",
+      "note": "sim: hand hits upper arm at +30"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/comms/wave-20261203-205107.json",
+    "fr3/comms/wave.py"
+  ],
+  "replaces": null
+}

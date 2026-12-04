@@ -1,0 +1,28 @@
+{
+  "id": "fr3-box-voltage",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "Is our control box the 120 V kind?",
+  "status": "replaced",
+  "why": "The two versions look identical. One takes 100 to 240 V, the other only 176 to 264. Read the label before plugging in.",
+  "kind": "spec",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "100 to 240 V",
+      "verdict": "ok",
+      "note": "fine here"
+    },
+    {
+      "label": "176 to 264 V",
+      "verdict": "no",
+      "note": "not on 120 V"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/docs/specs.md"
+  ],
+  "replaces": null
+}

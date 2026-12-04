@@ -1,0 +1,764 @@
+{
+ "what": "Mac software ceiling on loopback, not the robot",
+ "note": "Both runs shared the Mac with other heavy jobs; neither is an idle ceiling.",
+ "date": "2026-11-24",
+ "runs": [
+  {
+   "what": "Mac software ceiling on loopback, not the robot",
+   "machine": "arm64 macOS-15.6-arm64-arm-64bit python 3.12.8",
+   "load_average": [
+    16.31,
+    46.58,
+    66.25
+   ],
+   "round_trip": {
+    "udp": {
+     "n": 5000,
+     "achieved_hz": 3831,
+     "p50_ms": 0.1078,
+     "p99_ms": 2.7765,
+     "p999_ms": 9.8725,
+     "max_ms": 18.4815
+    },
+    "tcp_8080": {
+     "n": 5000,
+     "achieved_hz": 5184,
+     "p50_ms": 0.0959,
+     "p99_ms": 2.0455,
+     "p999_ms": 9.7419,
+     "max_ms": 19.5999
+    },
+    "xmlrpc_keepalive": {
+     "n": 5000,
+     "achieved_hz": 1134,
+     "p50_ms": 0.5633,
+     "p99_ms": 5.9519,
+     "p999_ms": 12.3779,
+     "max_ms": 15.7738
+    },
+    "xmlrpc_new_connection": {
+     "n": 2000,
+     "achieved_hz": 489,
+     "p50_ms": 1.5054,
+     "p99_ms": 9.6927,
+     "p999_ms": 21.6446,
+     "max_ms": 22.1614
+    }
+   },
+   "paced_udp": [
+    {
+     "asked_hz": 125,
+     "sent": 1233,
+     "received": 1233,
+     "lost": 0,
+     "missed_ticks": 17,
+     "wake_late": {
+      "p50_ms": 0.9777,
+      "p99_ms": 8.1927,
+      "p999_ms": 11.2047,
+      "max_ms": 11.7561
+     },
+     "send_call": {
+      "p50_ms": 0.1842,
+      "p99_ms": 1.0478,
+      "p999_ms": 6.9179,
+      "max_ms": 7.071
+     },
+     "gap_at_receiver": {
+      "p50_ms": 7.9832,
+      "p99_ms": 15.9432,
+      "p999_ms": 19.2229,
+      "max_ms": 19.7529
+     }
+    },
+    {
+     "asked_hz": 250,
+     "sent": 2433,
+     "received": 2433,
+     "lost": 0,
+     "missed_ticks": 67,
+     "wake_late": {
+      "p50_ms": 0.3955,
+      "p99_ms": 5.1182,
+      "p999_ms": 12.4131,
+      "max_ms": 15.1587
+     },
+     "send_call": {
+      "p50_ms": 0.1551,
+      "p99_ms": 1.1333,
+      "p999_ms": 8.0585,
+      "max_ms": 11.0598
+     },
+     "gap_at_receiver": {
+      "p50_ms": 4.0125,
+      "p99_ms": 10.7766,
+      "p999_ms": 16.5783,
+      "max_ms": 18.3004
+     }
+    },
+    {
+     "asked_hz": 500,
+     "sent": 4693,
+     "received": 4693,
+     "lost": 0,
+     "missed_ticks": 307,
+     "wake_late": {
+      "p50_ms": 0.0003,
+      "p99_ms": 3.8652,
+      "p999_ms": 11.9561,
+      "max_ms": 15.6705
+     },
+     "send_call": {
+      "p50_ms": 0.13,
+      "p99_ms": 1.6036,
+      "p999_ms": 5.6981,
+      "max_ms": 8.4352
+     },
+     "gap_at_receiver": {
+      "p50_ms": 2.0094,
+      "p99_ms": 6.7486,
+      "p999_ms": 14.7728,
+      "max_ms": 23.2766
+     }
+    },
+    {
+     "asked_hz": 1000,
+     "sent": 9103,
+     "received": 9103,
+     "lost": 0,
+     "missed_ticks": 897,
+     "wake_late": {
+      "p50_ms": 0.0002,
+      "p99_ms": 2.1407,
+      "p999_ms": 7.9994,
+      "max_ms": 10.33
+     },
+     "send_call": {
+      "p50_ms": 0.1034,
+      "p99_ms": 1.1113,
+      "p999_ms": 3.6145,
+      "max_ms": 12.3184
+     },
+     "gap_at_receiver": {
+      "p50_ms": 1.0027,
+      "p99_ms": 3.8717,
+      "p999_ms": 11.8321,
+      "max_ms": 15.4907
+     }
+    }
+   ],
+   "paced_xmlrpc": [
+    {
+     "asked_hz": 125,
+     "sent": 1242,
+     "received": 1242,
+     "lost": 0,
+     "missed_ticks": 8,
+     "wake_late": {
+      "p50_ms": 0.8192,
+      "p99_ms": 2.8091,
+      "p999_ms": 6.8433,
+      "max_ms": 7.2694
+     },
+     "send_call": {
+      "p50_ms": 1.4752,
+      "p99_ms": 4.7561,
+      "p999_ms": 11.5279,
+      "max_ms": 13.633
+     },
+     "gap_at_receiver": {
+      "p50_ms": 8.0234,
+      "p99_ms": 12.0441,
+      "p999_ms": 18.1479,
+      "max_ms": 19.4358
+     }
+    },
+    {
+     "asked_hz": 250,
+     "sent": 2301,
+     "received": 2301,
+     "lost": 0,
+     "missed_ticks": 199,
+     "wake_late": {
+      "p50_ms": 0.1347,
+      "p99_ms": 3.4896,
+      "p999_ms": 11.392,
+      "max_ms": 20.8234
+     },
+     "send_call": {
+      "p50_ms": 1.4347,
+      "p99_ms": 7.5759,
+      "p999_ms": 25.4548,
+      "max_ms": 35.5498
+     },
+     "gap_at_receiver": {
+      "p50_ms": 4.0589,
+      "p99_ms": 11.1871,
+      "p999_ms": 32.6318,
+      "max_ms": 45.9424
+     }
+    },
+    {
+     "asked_hz": 500,
+     "sent": 4220,
+     "received": 4220,
+     "lost": 0,
+     "missed_ticks": 780,
+     "wake_late": {
+      "p50_ms": 0.0002,
+      "p99_ms": 1.4431,
+      "p999_ms": 6.864,
+      "max_ms": 12.8356
+     },
+     "send_call": {
+      "p50_ms": 1.0717,
+      "p99_ms": 4.3493,
+      "p999_ms": 10.9931,
+      "max_ms": 15.3057
+     },
+     "gap_at_receiver": {
+      "p50_ms": 2.083,
+      "p99_ms": 6.2258,
+      "p999_ms": 16.0362,
+      "max_ms": 20.2914
+     }
+    }
+   ],
+   "udp_flat_out": {
+    "n": 25000,
+    "send_hz": 22511,
+    "send_errors": 0,
+    "received": 16875
+   },
+   "cnde_feedback": [
+    {
+     "asked_ms": 8,
+     "frames": 1250,
+     "lost": 0,
+     "p50_ms": 7.9628,
+     "p99_ms": 11.6688,
+     "p999_ms": 16.0076,
+     "max_ms": 16.0418
+    },
+    {
+     "asked_ms": 4,
+     "frames": 2499,
+     "lost": 0,
+     "p50_ms": 3.9853,
+     "p99_ms": 7.3254,
+     "p999_ms": 14.1911,
+     "max_ms": 35.3949
+    },
+    {
+     "asked_ms": 1,
+     "frames": 9997,
+     "lost": 0,
+     "p50_ms": 0.9793,
+     "p99_ms": 4.058,
+     "p999_ms": 11.281,
+     "max_ms": 22.3704
+    }
+   ],
+   "client_stream": [
+    {
+     "transport": "udp",
+     "flat": false,
+     "fault_while_running": "",
+     "sent": 1247,
+     "skipped": 12,
+     "overruns": 19,
+     "state_frames_lost": 0,
+     "queue_len_max": 5,
+     "max_speed_sent_deg_s": 20.0,
+     "wake_late": {
+      "p50_ms": 1.1299,
+      "p99_ms": 7.7157,
+      "p999_ms": 16.9948,
+      "max_ms": 70.2716
+     }
+    },
+    {
+     "transport": "udp",
+     "flat": true,
+     "fault_while_running": "",
+     "sent": 1260,
+     "skipped": 10,
+     "overruns": 8,
+     "state_frames_lost": 0,
+     "queue_len_max": 5,
+     "max_speed_sent_deg_s": 20.0,
+     "wake_late": {
+      "p50_ms": 1.0425,
+      "p99_ms": 7.1983,
+      "p999_ms": 11.6918,
+      "max_ms": 15.4898
+     }
+    },
+    {
+     "transport": "tcp",
+     "flat": false,
+     "fault_while_running": "",
+     "sent": 1259,
+     "skipped": 6,
+     "overruns": 13,
+     "state_frames_lost": 0,
+     "queue_len_max": 5,
+     "max_speed_sent_deg_s": 20.0,
+     "wake_late": {
+      "p50_ms": 0.8508,
+      "p99_ms": 7.3834,
+      "p999_ms": 11.4699,
+      "max_ms": 17.7807
+     }
+    },
+    {
+     "transport": "xmlrpc",
+     "flat": false,
+     "fault_while_running": "",
+     "sent": 1263,
+     "skipped": 11,
+     "overruns": 4,
+     "state_frames_lost": 0,
+     "queue_len_max": 5,
+     "max_speed_sent_deg_s": 20.0,
+     "wake_late": {
+      "p50_ms": 0.7168,
+      "p99_ms": 5.8064,
+      "p999_ms": 10.4461,
+      "max_ms": 12.8266
+     }
+    }
+   ],
+   "watchdogs": {
+    "policy goes silent": {
+     "fault": "no target for 0.51 s",
+     "seconds_to_react": 0.505,
+     "ended": true
+    },
+    "controller fault (overspeed point)": {
+     "fault": "controller fault 1-23",
+     "seconds_to_react": 0.019,
+     "ended": true
+    },
+    "switched to manual": {
+     "fault": "not in automatic mode",
+     "seconds_to_react": 0.01,
+     "ended": true
+    },
+    "arm disabled": {
+     "fault": "not enabled",
+     "seconds_to_react": 0.01,
+     "ended": true
+    },
+    "feedback link dies": {
+     "fault": "feedback is stale",
+     "seconds_to_react": 0.098,
+     "ended": true
+    },
+    "arm does not follow": {
+     "fault": "tracking error 0.0 deg",
+     "seconds_to_react": 0.02,
+     "ended": true
+    }
+   },
+   "official_python_sdk": {
+    "connected": true,
+    "ServoMoveStart": 0,
+    "state_ok": true,
+    "ServoJ xmlrpc": {
+     "rc_last": 204,
+     "calls_per_s": 767,
+     "p50_ms": 0.9888,
+     "p99_ms": 4.4649,
+     "p999_ms": 7.5251,
+     "max_ms": 11.3682
+    },
+    "ServoJ udp": {
+     "rc_last": 0,
+     "calls_per_s": 10080,
+     "p50_ms": 0.0398,
+     "p99_ms": 1.3658,
+     "p999_ms": 2.8818,
+     "max_ms": 4.1403
+    },
+    "stdout_bytes_per_udp_call": 135
+   }
+  },
+  {
+   "what": "Mac software ceiling on loopback, not the robot",
+   "machine": "arm64 macOS-15.6-arm64-arm-64bit python 3.12.8",
+   "load_average": [
+    100.35,
+    39.13,
+    21.8
+   ],
+   "round_trip": {
+    "udp": {
+     "n": 5000,
+     "achieved_hz": 4048,
+     "p50_ms": 0.1061,
+     "p99_ms": 2.3456,
+     "p999_ms": 15.6658,
+     "max_ms": 30.4221
+    },
+    "tcp_8080": {
+     "n": 5000,
+     "achieved_hz": 7909,
+     "p50_ms": 0.0757,
+     "p99_ms": 0.4858,
+     "p999_ms": 3.8095,
+     "max_ms": 63.6738
+    },
+    "xmlrpc_keepalive": {
+     "n": 5000,
+     "achieved_hz": 2130,
+     "p50_ms": 0.2685,
+     "p99_ms": 4.5058,
+     "p999_ms": 16.7023,
+     "max_ms": 33.5037
+    },
+    "xmlrpc_new_connection": {
+     "n": 2000,
+     "achieved_hz": 662,
+     "p50_ms": 1.2835,
+     "p99_ms": 4.3672,
+     "p999_ms": 83.0854,
+     "max_ms": 125.8688
+    }
+   },
+   "paced_udp": [
+    {
+     "asked_hz": 125,
+     "sent": 1235,
+     "received": 1235,
+     "lost": 0,
+     "missed_ticks": 15,
+     "wake_late": {
+      "p50_ms": 0.9471,
+      "p99_ms": 7.8446,
+      "p999_ms": 14.9904,
+      "max_ms": 24.8227
+     },
+     "send_call": {
+      "p50_ms": 0.1523,
+      "p99_ms": 1.486,
+      "p999_ms": 7.2107,
+      "max_ms": 8.6352
+     },
+     "gap_at_receiver": {
+      "p50_ms": 8.0093,
+      "p99_ms": 15.779,
+      "p999_ms": 25.5325,
+      "max_ms": 43.7056
+     }
+    },
+    {
+     "asked_hz": 250,
+     "sent": 2292,
+     "received": 2292,
+     "lost": 0,
+     "missed_ticks": 208,
+     "wake_late": {
+      "p50_ms": 0.4959,
+      "p99_ms": 8.1495,
+      "p999_ms": 12.3223,
+      "max_ms": 14.3153
+     },
+     "send_call": {
+      "p50_ms": 0.1356,
+      "p99_ms": 2.822,
+      "p999_ms": 8.6112,
+      "max_ms": 14.1802
+     },
+     "gap_at_receiver": {
+      "p50_ms": 4.0235,
+      "p99_ms": 13.7371,
+      "p999_ms": 20.3688,
+      "max_ms": 27.7843
+     }
+    },
+    {
+     "asked_hz": 500,
+     "sent": 4114,
+     "received": 4114,
+     "lost": 0,
+     "missed_ticks": 886,
+     "wake_late": {
+      "p50_ms": 0.0359,
+      "p99_ms": 7.2636,
+      "p999_ms": 14.9005,
+      "max_ms": 45.8634
+     },
+     "send_call": {
+      "p50_ms": 0.1151,
+      "p99_ms": 2.1532,
+      "p999_ms": 9.506,
+      "max_ms": 14.4083
+     },
+     "gap_at_receiver": {
+      "p50_ms": 2.0155,
+      "p99_ms": 11.6676,
+      "p999_ms": 19.065,
+      "max_ms": 60.1677
+     }
+    },
+    {
+     "asked_hz": 1000,
+     "sent": 7819,
+     "received": 7819,
+     "lost": 0,
+     "missed_ticks": 2181,
+     "wake_late": {
+      "p50_ms": 0.0002,
+      "p99_ms": 4.284,
+      "p999_ms": 13.9037,
+      "max_ms": 70.4614
+     },
+     "send_call": {
+      "p50_ms": 0.0934,
+      "p99_ms": 1.9677,
+      "p999_ms": 7.6885,
+      "max_ms": 17.7681
+     },
+     "gap_at_receiver": {
+      "p50_ms": 1.0034,
+      "p99_ms": 6.4272,
+      "p999_ms": 22.4635,
+      "max_ms": 73.8942
+     }
+    }
+   ],
+   "paced_xmlrpc": [
+    {
+     "asked_hz": 125,
+     "sent": 1117,
+     "received": 1117,
+     "lost": 0,
+     "missed_ticks": 133,
+     "wake_late": {
+      "p50_ms": 1.0194,
+      "p99_ms": 10.3902,
+      "p999_ms": 15.2411,
+      "max_ms": 31.1619
+     },
+     "send_call": {
+      "p50_ms": 1.6055,
+      "p99_ms": 15.0147,
+      "p999_ms": 22.6229,
+      "max_ms": 24.6115
+     },
+     "gap_at_receiver": {
+      "p50_ms": 8.2077,
+      "p99_ms": 23.4484,
+      "p999_ms": 37.9258,
+      "max_ms": 39.208
+     }
+    },
+    {
+     "asked_hz": 250,
+     "sent": 1767,
+     "received": 1767,
+     "lost": 0,
+     "missed_ticks": 733,
+     "wake_late": {
+      "p50_ms": 0.2299,
+      "p99_ms": 8.0215,
+      "p999_ms": 33.5945,
+      "max_ms": 43.2586
+     },
+     "send_call": {
+      "p50_ms": 1.398,
+      "p99_ms": 14.7045,
+      "p999_ms": 77.4925,
+      "max_ms": 122.3651
+     },
+     "gap_at_receiver": {
+      "p50_ms": 4.2983,
+      "p99_ms": 22.5536,
+      "p999_ms": 83.2869,
+      "max_ms": 167.5964
+     }
+    },
+    {
+     "asked_hz": 500,
+     "sent": 2827,
+     "received": 2827,
+     "lost": 0,
+     "missed_ticks": 2191,
+     "wake_late": {
+      "p50_ms": 0.0002,
+      "p99_ms": 6.6191,
+      "p999_ms": 25.1945,
+      "max_ms": 124.6201
+     },
+     "send_call": {
+      "p50_ms": 1.1039,
+      "p99_ms": 15.7647,
+      "p999_ms": 64.2055,
+      "max_ms": 126.1592
+     },
+     "gap_at_receiver": {
+      "p50_ms": 2.1505,
+      "p99_ms": 20.9781,
+      "p999_ms": 126.9652,
+      "max_ms": 143.9465
+     }
+    }
+   ],
+   "udp_flat_out": {
+    "n": 25000,
+    "send_hz": 14534,
+    "send_errors": 0,
+    "received": 18060
+   },
+   "cnde_feedback": [
+    {
+     "asked_ms": 8,
+     "frames": 1250,
+     "lost": 0,
+     "p50_ms": 7.8605,
+     "p99_ms": 22.4072,
+     "p999_ms": 31.1894,
+     "max_ms": 37.473
+    },
+    {
+     "asked_ms": 4,
+     "frames": 2499,
+     "lost": 0,
+     "p50_ms": 3.9105,
+     "p99_ms": 17.2545,
+     "p999_ms": 49.8346,
+     "max_ms": 117.5893
+    },
+    {
+     "asked_ms": 1,
+     "frames": 10003,
+     "lost": 0,
+     "p50_ms": 0.8221,
+     "p99_ms": 7.878,
+     "p999_ms": 17.9771,
+     "max_ms": 39.8742
+    }
+   ],
+   "client_stream": [
+    {
+     "transport": "udp",
+     "flat": false,
+     "fault_while_running": "",
+     "sent": 1217,
+     "skipped": 31,
+     "overruns": 44,
+     "state_frames_lost": 0,
+     "queue_len_max": 5,
+     "max_speed_sent_deg_s": 20.0,
+     "wake_late": {
+      "p50_ms": 1.2107,
+      "p99_ms": 12.1383,
+      "p999_ms": 35.2997,
+      "max_ms": 44.1068
+     }
+    },
+    {
+     "transport": "udp",
+     "flat": true,
+     "fault_while_running": "feedback is stale",
+     "sent": 1110,
+     "skipped": 39,
+     "overruns": 80,
+     "state_frames_lost": 0,
+     "queue_len_max": 5,
+     "max_speed_sent_deg_s": 20.0,
+     "wake_late": {
+      "p50_ms": 1.3543,
+      "p99_ms": 15.714,
+      "p999_ms": 47.9109,
+      "max_ms": 122.8777
+     }
+    },
+    {
+     "transport": "tcp",
+     "flat": false,
+     "fault_while_running": "",
+     "sent": 1187,
+     "skipped": 16,
+     "overruns": 87,
+     "state_frames_lost": 0,
+     "queue_len_max": 5,
+     "max_speed_sent_deg_s": 20.0,
+     "wake_late": {
+      "p50_ms": 1.1372,
+      "p99_ms": 18.9895,
+      "p999_ms": 32.4843,
+      "max_ms": 36.2353
+     }
+    },
+    {
+     "transport": "xmlrpc",
+     "flat": false,
+     "fault_while_running": "",
+     "sent": 1243,
+     "skipped": 11,
+     "overruns": 35,
+     "state_frames_lost": 0,
+     "queue_len_max": 5,
+     "max_speed_sent_deg_s": 20.0,
+     "wake_late": {
+      "p50_ms": 0.9407,
+      "p99_ms": 9.8657,
+      "p999_ms": 17.2154,
+      "max_ms": 111.9303
+     }
+    }
+   ],
+   "watchdogs": {
+    "policy goes silent": {
+     "fault": "no target for 0.50 s",
+     "seconds_to_react": 0.504,
+     "ended": true
+    },
+    "controller fault": {
+     "fault": "not in automatic mode",
+     "seconds_to_react": 0.01,
+     "ended": true
+    },
+    "arm disabled": {
+     "fault": "not enabled",
+     "seconds_to_react": 0.005,
+     "ended": true
+    },
+    "feedback link dies": {
+     "fault": "feedback is stale",
+     "seconds_to_react": 0.104,
+     "ended": true
+    },
+    "arm does not follow": {
+     "fault": "tracking error 0.0 deg",
+     "seconds_to_react": 0.02,
+     "ended": true
+    }
+   },
+   "official_python_sdk": {
+    "connected": true,
+    "ServoMoveStart": 0,
+    "state_ok": true,
+    "ServoJ xmlrpc": {
+     "rc_last": 204,
+     "calls_per_s": 584,
+     "p50_ms": 0.8961,
+     "p99_ms": 14.4194,
+     "p999_ms": 121.7767,
+     "max_ms": 141.1195
+    },
+    "ServoJ udp": {
+     "rc_last": 0,
+     "calls_per_s": 9978,
+     "p50_ms": 0.0419,
+     "p99_ms": 1.0129,
+     "p999_ms": 5.8607,
+     "max_ms": 8.2565
+    },
+    "stdout_bytes_per_udp_call": 135
+   }
+  }
+ ]
+}

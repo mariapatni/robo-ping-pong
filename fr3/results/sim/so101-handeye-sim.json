@@ -1,0 +1,29 @@
+{
+  "id": "so101-handeye-sim",
+  "area": "sim",
+  "robot": "so101",
+  "date": "2026-10-19",
+  "title": "In sim the camera is found within 0.75 mm, every time",
+  "status": "current",
+  "why": "With a 17-degree elbow error, a crooked paddle and a slightly wrong lens. On the real arm it was 8 mm: the sim had no play.",
+  "kind": "sim",
+  "carries_over": "unknown",
+  "options": [
+    {
+      "label": "Sim, 8 random set-ups",
+      "verdict": "best",
+      "note": "0.75 mm"
+    },
+    {
+      "label": "Same method on the real arm",
+      "verdict": "no",
+      "note": "8.4 mm"
+    }
+  ],
+  "picture": "out/handeye/sim_20261019_104626_seed0/view0.png",
+  "evidence": [
+    "lab/content/experiments.json#handeye-sim",
+    "lab/content/experiments.json#stag-real-cal"
+  ],
+  "replaces": null
+}

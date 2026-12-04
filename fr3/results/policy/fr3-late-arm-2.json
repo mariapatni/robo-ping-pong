@@ -1,0 +1,45 @@
+{
+  "id": "fr3-late-arm-2",
+  "area": "policy",
+  "robot": "fr3",
+  "date": "2026-11-28",
+  "title": "With a 280 ms arm, a hand-written predictor beats the network",
+  "status": "current",
+  "why": "Balance 2 trained for a slow arm and beat Balance 1, but a predictor told the delay matched or beat it at every beat. Most drops came from the ball rolling at the start.",
+  "kind": "sim",
+  "carries_over": "unknown",
+  "options": [
+    {
+      "label": "Balance 2, every 50 ms",
+      "verdict": "ok",
+      "note": "82% gentle, 94% still start"
+    },
+    {
+      "label": "Predictor, every 50 ms",
+      "verdict": "best",
+      "note": "82% gentle, 99% still start"
+    },
+    {
+      "label": "Predictor, every 100 ms",
+      "verdict": "ok",
+      "note": "68% gentle, 93% still start"
+    },
+    {
+      "label": "Balance 2, every 100 ms",
+      "verdict": "ok",
+      "note": "58% gentle, 72% still start"
+    },
+    {
+      "label": "Balance 1, every 50 ms",
+      "verdict": "no",
+      "note": "67% gentle, 89% still start"
+    }
+  ],
+  "picture": "out/fr3/balance/late-predictor.png",
+  "evidence": [
+    "out/fr3/balance/eval-late.json",
+    "out/fr3/balance/eval-start.json",
+    "fr3/balance/NEXT.md"
+  ],
+  "replaces": "fr3-late-arm"
+}

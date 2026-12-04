@@ -1,0 +1,68 @@
+{
+  "session": "20261124-124523",
+  "made": "2026-11-24 12:46:33",
+  "target": "sim",
+  "kind": "sim",
+  "how": "Corners projected through the MuJoCo camera with 0.35 px noise; no pictures were read.",
+  "settings": {
+    "family": "STag",
+    "id": 1,
+    "size_mm": 80.0,
+    "mount": "paddle-back",
+    "camera": "front"
+  },
+  "lens": {
+    "width": 1280,
+    "height": 960,
+    "f_px": 1434.5687821165889,
+    "cx": 640.0,
+    "cy": 480.0,
+    "distortion": "none",
+    "from": "the sim, exactly"
+  },
+  "limits": {
+    "px": 2.0,
+    "mm": 5.0
+  },
+  "result": {
+    "pass": true,
+    "px": 0.4253559103804249,
+    "mm": 0.32879962776456073,
+    "mm_worst": 0.5129546905327789,
+    "fit_px": 0.47132858909177566,
+    "views_fit": 13,
+    "views_held_out": 5,
+    "camera_mm": 0.559195223889105,
+    "camera_deg": 0.021046014066937714,
+    "marker_mm": 0.052432601060487666,
+    "marker_deg": 0.029136074845636524,
+    "camera_in_base": {
+      "position_m": [
+        1.0138296936678561,
+        -0.9969288488925229,
+        0.6298414021195906
+      ],
+      "quat_xyzw": [
+        0.7832838305891484,
+        0.2740691309963259,
+        -0.2088563929480215,
+        -0.517427830037437
+      ]
+    },
+    "marker_on_flange": {
+      "position_m": [
+        -0.0001606013396465077,
+        0.010949985296330983,
+        0.134047378852063
+      ],
+      "quat_xyzw": [
+        0.7225651825062682,
+        -0.01749978297560524,
+        0.0015560538020557544,
+        -0.6910795130244096
+      ]
+    }
+  },
+  "void": "The camera moved (61 mm, 6.3°)",
+  "voided": "2026-11-24 12:46:52"
+}

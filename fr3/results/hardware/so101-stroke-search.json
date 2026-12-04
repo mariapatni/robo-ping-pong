@@ -1,0 +1,27 @@
+{
+  "id": "so101-stroke-search",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-10-22",
+  "title": "A stroke search was fooled by its own bounce counter",
+  "status": "dead-end",
+  "why": "It counted any 2 cm rise, even a shove. Real find: a long follow-through does launch the ball.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Count any 2 cm rise",
+      "verdict": "no",
+      "note": "shoves counted"
+    },
+    {
+      "label": "15 mm above the paddle's highest point",
+      "verdict": "best"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "lab/content/experiments.json#stroke-learn"
+  ],
+  "replaces": null
+}

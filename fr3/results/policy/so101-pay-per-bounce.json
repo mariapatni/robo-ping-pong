@@ -1,0 +1,30 @@
+{
+  "id": "so101-pay-per-bounce",
+  "area": "policy",
+  "robot": "so101",
+  "date": "2026-10-12",
+  "title": "Paying per bounce teaches a tiny dribble",
+  "status": "current",
+  "why": "Points per bounce are won by many tiny fast bounces, 8 cm high. From version 3 on it is paid for seconds of good flight.",
+  "kind": "sim",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Pay per bounce",
+      "verdict": "no",
+      "note": "an 8 cm dribble"
+    },
+    {
+      "label": "Pay per second of good flight",
+      "verdict": "best",
+      "note": "bounces 20 to 35 cm high"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "lab/content/research.json#per-bounce-reward",
+    "out/keepup_v1.mp4",
+    "out/keepup_v3.mp4"
+  ],
+  "replaces": null
+}

@@ -1,0 +1,34 @@
+{
+  "id": "fr3-first-move",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "First move: FAIRINO's jog brought joint 3 inside, fault cleared",
+  "status": "current",
+  "why": "Our stream was refused while out of range, but the built-in jog was not. Two 4 deg taps at 4 % speed took joint 3 from -155.7 to -148.0; 3/3 cleared itself; no other joint moved.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Stream from our code",
+      "verdict": "no",
+      "note": "refused out of range"
+    },
+    {
+      "label": "StartJOG, joint 3, 4 deg taps",
+      "verdict": "best",
+      "note": "peak 2.6 deg/s"
+    },
+    {
+      "label": "Hand-guiding",
+      "verdict": "ok",
+      "note": "accepted with the fault on; not needed"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/comms/jogtap-j3-20261203-204513.json",
+    "fr3/comms/jog_tap.py"
+  ],
+  "replaces": "fr3-joint3-jog-refused"
+}

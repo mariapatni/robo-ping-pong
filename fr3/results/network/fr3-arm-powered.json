@@ -1,0 +1,28 @@
+{
+  "id": "fr3-arm-powered",
+  "area": "network",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "Reseating every plug cleared fault 5/1: the arm reports real angles",
+  "status": "current",
+  "why": "After unplugging and replugging all cables the box sees the joints, the motors are enabled and the end of the arm lights green. Which plug was loose is unknown.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Restart only",
+      "verdict": "no",
+      "note": "5/1 stayed"
+    },
+    {
+      "label": "Replug every cable",
+      "verdict": "best",
+      "note": "joints read, end light green"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/comms/test0-20261203-203129.json"
+  ],
+  "replaces": "fr3-fault-5-1"
+}

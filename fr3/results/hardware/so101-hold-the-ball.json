@@ -1,0 +1,23 @@
+{
+  "id": "so101-hold-the-ball",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-10-18",
+  "title": "Correcting the camera by holding a ball failed",
+  "status": "dead-end",
+  "why": "A person held the ball and corrected the arm. Too few and too shaky corrections to pin the lens.",
+  "kind": "real",
+  "carries_over": "no",
+  "options": [
+    {
+      "label": "Hold the ball and correct",
+      "verdict": "no"
+    }
+  ],
+  "picture": "out/hw/ball_point/20261018_174228/00_under.jpg",
+  "evidence": [
+    "lab/content/experiments.json#hold-the-ball",
+    "out/hw/session_173528_small.mp4"
+  ],
+  "replaces": null
+}

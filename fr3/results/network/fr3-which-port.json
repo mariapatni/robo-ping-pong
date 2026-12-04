@@ -1,0 +1,33 @@
+{
+  "id": "fr3-which-port",
+  "area": "network",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "Does the manual allow a PC on the controller?",
+  "status": "replaced",
+  "why": "It contradicts itself. The cybersecurity part forbids a personal computer or switch; installation tells you to plug one in.",
+  "kind": "spec",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Button-box port, 192.168.58.2",
+      "verdict": "ok",
+      "note": "installation 3.5.3, PC at 58.10"
+    },
+    {
+      "label": "A personal computer or switch",
+      "verdict": "no",
+      "note": "cybersecurity 7.4.2.1.1"
+    },
+    {
+      "label": "The robot's own port",
+      "verdict": "no",
+      "note": "never"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/docs/compute.md"
+  ],
+  "replaces": null
+}

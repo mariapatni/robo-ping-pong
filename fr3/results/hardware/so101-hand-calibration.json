@@ -1,0 +1,27 @@
+{
+  "id": "so101-hand-calibration",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-10-18",
+  "title": "Sweeping each joint by hand calibrates the arm",
+  "status": "current",
+  "why": "Automatic homing failed: the old calibration was about 1 rad off at the shoulder. By hand, the rest pose matches the sim.",
+  "kind": "real",
+  "carries_over": "no",
+  "options": [
+    {
+      "label": "By hand, end to end",
+      "verdict": "best"
+    },
+    {
+      "label": "Automatic homing",
+      "verdict": "no",
+      "note": "1 rad off"
+    }
+  ],
+  "picture": "out/hw/unfolded.jpg",
+  "evidence": [
+    "lab/content/experiments.json#hand-calibration"
+  ],
+  "replaces": null
+}

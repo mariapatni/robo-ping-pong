@@ -1,0 +1,28 @@
+{
+  "id": "fr3-wiggles",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "A 5° wiggle works only to 2 to 3 times a second",
+  "status": "current",
+  "why": "Bigger wiggles ask for more acceleration and fade sooner. Plan for small, early corrections.",
+  "kind": "sim",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "1° wiggle",
+      "verdict": "best",
+      "note": "4 to 6 a second"
+    },
+    {
+      "label": "5° wiggle",
+      "verdict": "no",
+      "note": "2 to 3 a second"
+    }
+  ],
+  "picture": "out/fr3/bench/bandwidth/bandwidth.png",
+  "evidence": [
+    "out/fr3/bench/bandwidth"
+  ],
+  "replaces": null
+}

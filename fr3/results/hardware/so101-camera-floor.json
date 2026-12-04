@@ -1,0 +1,28 @@
+{
+  "id": "so101-camera-floor",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-10-22",
+  "title": "The camera alone is good to about 2 mm",
+  "status": "current",
+  "why": "Back to one pose seven times: 0.8 mm sideways, 1.7 mm in depth. The other 8 mm is the arm's hidden play.",
+  "kind": "real",
+  "carries_over": "unknown",
+  "options": [
+    {
+      "label": "Camera alone",
+      "verdict": "best",
+      "note": "0.8 mm sideways, 1.7 mm deep"
+    },
+    {
+      "label": "Camera and arm",
+      "verdict": "no",
+      "note": "8 to 9 mm"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "lab/content/research.json#camera-depth-floor"
+  ],
+  "replaces": null
+}

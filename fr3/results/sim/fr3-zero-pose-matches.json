@@ -1,0 +1,29 @@
+{
+  "id": "fr3-zero-pose-matches",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "Real joint zeros and directions match the sim, within 0.4 mm",
+  "status": "current",
+  "why": "At the shipped pose the box reported its hand at 172.5, -113.4, 223.9 mm; the sim at the same six angles says 172.1, -113.5, 223.8. One pose, all six joints bent.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Box's own hand position",
+      "verdict": "best",
+      "note": "172.5, -113.4, 223.9 mm"
+    },
+    {
+      "label": "Sim at the same angles",
+      "verdict": "ok",
+      "note": "172.1, -113.5, 223.8 mm"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/comms/",
+    "fr3/sim/check.py"
+  ],
+  "replaces": "fr3-zero-pose"
+}

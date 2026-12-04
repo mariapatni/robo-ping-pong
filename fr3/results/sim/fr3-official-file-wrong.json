@@ -1,0 +1,27 @@
+{
+  "id": "fr3-official-file-wrong",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "The official model file puts the weight in wrong places",
+  "status": "current",
+  "why": "The upper arm's centre lands 139 mm behind the shoulder. Our build converts them first.",
+  "kind": "spec",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Use the file as it is",
+      "verdict": "no",
+      "note": "139 mm off"
+    },
+    {
+      "label": "Convert the centres",
+      "verdict": "best"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/docs/specs.md"
+  ],
+  "replaces": null
+}

@@ -1,0 +1,23 @@
+{
+  "id": "so101-paddle-camera-fit",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-10-18",
+  "title": "Calibrating the camera from the blue paddle failed",
+  "status": "dead-end",
+  "why": "It did find a real 17-degree elbow error, but left the ball 3 to 36 cm off. Markers replaced it.",
+  "kind": "real",
+  "carries_over": "no",
+  "options": [
+    {
+      "label": "Blue paddle sightings",
+      "verdict": "no",
+      "note": "3 to 36 cm"
+    }
+  ],
+  "picture": "out/hw/cam_calibration/check.jpg",
+  "evidence": [
+    "lab/content/experiments.json#paddle-camera-cal"
+  ],
+  "replaces": null
+}

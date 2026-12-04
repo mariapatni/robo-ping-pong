@@ -1,0 +1,28 @@
+{
+  "id": "so101-stag-real",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-10-22",
+  "title": "STag on the real arm: 1.8 px, short of our goal",
+  "status": "current",
+  "why": "72 views. 8.4 mm between camera and arm, goal 3 to 5. Both are held back by the arm's play, not by the camera.",
+  "kind": "real",
+  "carries_over": "unknown",
+  "options": [
+    {
+      "label": "In the picture",
+      "verdict": "best",
+      "note": "1.8 px, goal under 1"
+    },
+    {
+      "label": "In the room",
+      "verdict": "no",
+      "note": "8.4 mm, goal 3 to 5"
+    }
+  ],
+  "picture": "out/hw/stag_cal/20261022_003453/views.jpg",
+  "evidence": [
+    "lab/content/experiments.json#stag-real-cal"
+  ],
+  "replaces": null
+}

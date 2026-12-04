@@ -1,0 +1,28 @@
+{
+  "id": "so101-hidden-play",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-10-22",
+  "title": "The arm has 3 degrees of play its sensors cannot see",
+  "status": "current",
+  "why": "It repeats a pose well, but joints settle to one side depending on gravity. Adding play and sag to the model explains most of it.",
+  "kind": "real",
+  "carries_over": "unknown",
+  "options": [
+    {
+      "label": "Ignore the play",
+      "verdict": "no",
+      "note": "9.3 px error"
+    },
+    {
+      "label": "Model play and sag",
+      "verdict": "best",
+      "note": "1.8 px"
+    }
+  ],
+  "picture": "out/hw/stag_cal/20261022_003453/views.jpg",
+  "evidence": [
+    "lab/content/research.json#hidden-backlash"
+  ],
+  "replaces": null
+}

@@ -1,0 +1,28 @@
+{
+  "id": "so101-servo-fit",
+  "area": "sim",
+  "robot": "so101",
+  "date": "2026-10-22",
+  "title": "Real motors start 55 ms late and run out of strength",
+  "status": "current",
+  "why": "Fitted to real taps at 2.8 mm. Position gains did not matter. The shoulder starts 125 to 130 ms late on half its strokes.",
+  "kind": "real",
+  "carries_over": "no",
+  "options": [
+    {
+      "label": "55 ms delay, 70% torque",
+      "verdict": "best",
+      "note": "fits to 2.8 mm"
+    },
+    {
+      "label": "Tuning the gains",
+      "verdict": "no",
+      "note": "changed nothing"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "lab/content/experiments.json#servo-fit"
+  ],
+  "replaces": null
+}

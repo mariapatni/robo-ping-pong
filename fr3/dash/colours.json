@@ -1,0 +1,13 @@
+{
+  "so101-balance-1": 0,
+  "so101-balance-3": 1,
+  "so101-keepup-8": 2,
+  "so101-keepup-9": 3,
+  "so101-keepup-10": 4,
+  "fr3-balance-100ms": 5,
+  "fr3-balance-50ms": 6,
+  "fr3-balance-200ms": 7,
+  "fr3-balance2-100ms": 8,
+  "fr3-balance2-50ms": 9,
+  "fr3-balance2-200ms": 10
+}

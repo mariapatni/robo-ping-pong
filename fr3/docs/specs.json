@@ -1,0 +1,1223 @@
+{
+ "_about": "FAIRINO FR3 (FAIR Innovation / Fairino (Suzhou) Robot Technology). NOT the Franka FR3. Values are SI in 'value'/'unit'; 'original' keeps the source units. Arrays are j1..j6.",
+ "_status": "complete, 2026-11-24",
+ "joints": {
+  "soft_limit": {
+   "lower": {
+    "value": [
+     -3.054326,
+     -4.625123,
+     -2.617994,
+     -4.625123,
+     -3.054326,
+     -3.054326
+    ],
+    "unit": "rad",
+    "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1)",
+    "confidence": "official manual",
+    "original": {
+     "value": [
+      -175,
+      -265,
+      -150,
+      -265,
+      -175,
+      -175
+     ],
+     "unit": "deg"
+    }
+   },
+   "upper": {
+    "value": [
+     3.054326,
+     1.48353,
+     2.617994,
+     1.48353,
+     3.054326,
+     3.054326
+    ],
+    "unit": "rad",
+    "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1)",
+    "confidence": "official manual",
+    "original": {
+     "value": [
+      175,
+      85,
+      150,
+      85,
+      175,
+      175
+     ],
+     "unit": "deg"
+    }
+   }
+  },
+  "hard_limit": {
+   "lower": {
+    "value": [
+     -3.124139,
+     -4.694936,
+     -2.6529,
+     -4.694936,
+     -3.124139,
+     -3.124139
+    ],
+    "unit": "rad",
+    "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1)",
+    "confidence": "official manual",
+    "original": {
+     "value": [
+      -179,
+      -269,
+      -152,
+      -269,
+      -179,
+      -179
+     ],
+     "unit": "deg"
+    }
+   },
+   "upper": {
+    "value": [
+     3.124139,
+     1.553343,
+     2.6529,
+     1.553343,
+     3.124139,
+     3.124139
+    ],
+    "unit": "rad",
+    "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1)",
+    "confidence": "official manual",
+    "original": {
+     "value": [
+      179,
+      89,
+      152,
+      89,
+      179,
+      179
+     ],
+     "unit": "deg"
+    }
+   }
+  },
+  "max_speed": {
+   "value": [
+    3.141593,
+    3.141593,
+    3.141593,
+    3.141593,
+    3.141593,
+    3.141593
+   ],
+   "unit": "rad/s",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1)",
+   "confidence": "official manual",
+   "original": {
+    "value": [
+     180,
+     180,
+     180,
+     180,
+     180,
+     180
+    ],
+    "unit": "deg/s"
+   },
+   "note": "FR3 standard only. FR3-WMS/WML/C: axes 1-3 are 150 deg/s."
+  },
+  "urdf_limit": {
+   "lower": {
+    "value": [
+     -3.0543,
+     -4.6251,
+     -2.8274,
+     -4.6251,
+     -3.0543,
+     -3.0543
+    ],
+    "unit": "rad",
+    "source": "https://github.com/FAIR-INNOVATION/frcobot_ros2/blob/eea6fb85abd4f3d6beb5913eaab37bf2161a220b/fairino_description/urdf/fairino3_v6.urdf",
+    "confidence": "official URDF"
+   },
+   "upper": {
+    "value": [
+     3.0543,
+     1.4835,
+     2.8274,
+     1.4835,
+     3.0543,
+     3.0543
+    ],
+    "unit": "rad",
+    "source": "https://github.com/FAIR-INNOVATION/frcobot_ros2/blob/eea6fb85abd4f3d6beb5913eaab37bf2161a220b/fairino_description/urdf/fairino3_v6.urdf",
+    "confidence": "official URDF"
+   },
+   "conflict": "j3: URDF +-2.8274 rad (162 deg, the FR16+ hard limit) vs manual soft +-150 deg / hard +-152 deg. Use the manual."
+  },
+  "urdf_velocity": {
+   "value": [
+    3.15,
+    3.15,
+    3.15,
+    3.2,
+    3.2,
+    3.2
+   ],
+   "unit": "rad/s",
+   "source": "https://github.com/FAIR-INNOVATION/frcobot_ros2/blob/eea6fb85abd4f3d6beb5913eaab37bf2161a220b/fairino_description/urdf/fairino3_v6.urdf",
+   "confidence": "official URDF",
+   "note": "slightly above 180 deg/s = 3.1416; use 3.1416"
+  },
+  "max_torque": {
+   "value": [
+    150,
+    150,
+    150,
+    28,
+    28,
+    28
+   ],
+   "unit": "N m",
+   "source": "https://github.com/FAIR-INNOVATION/frcobot_ros2/blob/eea6fb85abd4f3d6beb5913eaab37bf2161a220b/fairino_description/urdf/fairino3_v6.urdf",
+   "confidence": "official URDF, but a template value: do not trust",
+   "note": "150/150/150/28/28/28 is byte-identical in the FR3, FR5 and FR10 URDFs (checked), so it is not FR3 data. fr3c.urdf says 110/110/110/63/63/63. The manual publishes no joint torque."
+  },
+  "acceleration": {
+   "value": [
+    6.283185,
+    6.283185,
+    6.283185,
+    6.283185,
+    6.283185,
+    6.283185
+   ],
+   "unit": "rad/s^2",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/installation.html (FAIRINO Collaborative Robot User Manual 4.0.1) sec 3.4.5.1",
+   "confidence": "inferred",
+   "original": {
+    "value": [
+     360,
+     360,
+     360,
+     360,
+     360,
+     360
+    ],
+    "unit": "deg/s^2"
+   },
+   "note": "NOT a published maximum. It is the acceleration used for the 'full performance' (rated 3 kg) load curve: 100% speed, 360 deg/s2, collision level 10. MoveIt config has has_acceleration_limits: false."
+  },
+  "max_speed_variants": {
+   "FR3-WMS": {
+    "value": [
+     2.617994,
+     2.617994,
+     2.617994,
+     3.141593,
+     3.141593,
+     3.141593
+    ],
+    "unit": "rad/s",
+    "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1); https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04)",
+    "confidence": "official manual",
+    "original": {
+     "value": [
+      150,
+      150,
+      150,
+      180,
+      180,
+      180
+     ],
+     "unit": "deg/s"
+    }
+   },
+   "FR3-WML": {
+    "value": [
+     2.617994,
+     2.617994,
+     2.617994,
+     3.141593,
+     3.141593,
+     3.141593
+    ],
+    "unit": "rad/s",
+    "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1); https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04)",
+    "confidence": "official manual",
+    "original": {
+     "value": [
+      150,
+      150,
+      150,
+      180,
+      180,
+      180
+     ],
+     "unit": "deg/s"
+    }
+   },
+   "FR3-C": {
+    "value": [
+     2.617994,
+     2.617994,
+     2.617994,
+     3.141593,
+     3.141593,
+     3.141593
+    ],
+    "unit": "rad/s",
+    "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1); https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04)",
+    "confidence": "official manual",
+    "original": {
+     "value": [
+      150,
+      150,
+      150,
+      180,
+      180,
+      180
+     ],
+     "unit": "deg/s"
+    }
+   }
+  },
+  "j6_option": {
+   "value": "+-360 deg optional on FR3",
+   "unit": "",
+   "source": "https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04)",
+   "confidence": "official datasheet"
+  },
+  "mirror_version": {
+   "value": "dual-arm mirror FR3: J2 and J4 ranges become -85/+265 deg",
+   "unit": "",
+   "source": "https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04)",
+   "confidence": "official datasheet"
+  }
+ },
+ "dh": {
+  "convention": {
+   "value": "standard (distal) DH: T_i = Rz(theta) Tz(d) Tx(a) Rx(alpha)",
+   "unit": "",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1) fig 2.4-1",
+   "confidence": "inferred",
+   "note": "figure places frame i at the END of link i and a/alpha are on the same row as d, which is standard DH (same form as UR). Verified numerically against the URDF chain, see dh.check"
+  },
+  "theta_offset": {
+   "value": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "unit": "rad",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1)",
+   "confidence": "official manual"
+  },
+  "a": {
+   "value": [
+    0,
+    -0.28,
+    -0.24,
+    0,
+    0,
+    0
+   ],
+   "unit": "m",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1)",
+   "confidence": "official manual"
+  },
+  "d": {
+   "value": [
+    0.14,
+    0,
+    0,
+    0.102,
+    0.102,
+    0.1
+   ],
+   "unit": "m",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1)",
+   "confidence": "official manual"
+  },
+  "alpha": {
+   "value": [
+    1.570796,
+    0,
+    0,
+    1.570796,
+    -1.570796,
+    0
+   ],
+   "unit": "rad",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1)",
+   "confidence": "official manual"
+  },
+  "check": {
+   "value": 0.011,
+   "unit": "mm max error, 2000 random poses, DH vs URDF FK (caused by URDF a3 = 240.01)",
+   "source": "computed here",
+   "confidence": "measured"
+  },
+  "check_sim": {
+   "value": 0.0,
+   "unit": "mm, DH vs fr3/sim/models/fr3.xml tool0",
+   "source": "computed here (4e-13)",
+   "confidence": "measured"
+  }
+ },
+ "links": {
+  "mass": {
+   "value": [
+    2.24,
+    4.94,
+    2.29,
+    1.56,
+    1.56,
+    0.36
+   ],
+   "unit": "kg",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1) table 2.4-1; same in URDF",
+   "confidence": "official manual"
+  },
+  "com_dh_frame": {
+   "value": [
+    [
+     -5e-05,
+     -0.01592,
+     0.00226
+    ],
+    [
+     0.13949,
+     0,
+     0.09954
+    ],
+    [
+     0.05899,
+     8e-05,
+     0.01299
+    ],
+    [
+     5e-05,
+     -0.00233,
+     0.01467
+    ],
+    [
+     -5e-05,
+     0.00233,
+     0.01467
+    ],
+    [
+     -0.00055,
+     -0.00111,
+     -0.02005
+    ]
+   ],
+   "unit": "m",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1) table 2.4-1",
+   "confidence": "official manual",
+   "note": "In the FAR-end DH frame of each link. URDF pastes the same digits into NEAR-end joint frames: wrong. See conflicts."
+  },
+  "inertia_ixx_iyy_izz_ixy_ixz_iyz": {
+   "value": [
+    [
+     0.00303904,
+     0.00223536,
+     0.00296223,
+     -3.46e-06,
+     -1.029e-05,
+     8.62e-05
+    ],
+    [
+     0.0068126,
+     0.09321437,
+     0.09150689,
+     6.06e-06,
+     -3.661e-05,
+     2.4e-07
+    ],
+    [
+     0.00263873,
+     0.02074603,
+     0.02039086,
+     2.077e-05,
+     -0.00014132,
+     -1.86e-06
+    ],
+    [
+     0.00162646,
+     0.00158068,
+     0.00125531,
+     -2.85e-06,
+     -3.48e-06,
+     6.122e-05
+    ],
+    [
+     0.00162646,
+     0.00158068,
+     0.00125531,
+     -2.85e-06,
+     3.48e-06,
+     -6.122e-05
+    ],
+    [
+     0.00023024,
+     0.00023033,
+     0.0003593,
+     2.3e-07,
+     -5.8e-07,
+     -1.16e-06
+    ]
+   ],
+   "unit": "kg m^2",
+   "source": "https://github.com/FAIR-INNOVATION/frcobot_ros2/blob/eea6fb85abd4f3d6beb5913eaab37bf2161a220b/fairino_description/urdf/fairino3_v6.urdf",
+   "confidence": "official URDF",
+   "note": "digits from URDF; axes taken to be DH axes (inferred, same pasting issue as the CoM)"
+  },
+  "base_mass": {
+   "value": 0.78393,
+   "unit": "kg",
+   "source": "https://github.com/FAIR-INNOVATION/frcobot_ros2/blob/eea6fb85abd4f3d6beb5913eaab37bf2161a220b/fairino_description/urdf/fairino3_v6.urdf",
+   "confidence": "official URDF"
+  }
+ },
+ "_model_assumed": "FR3 standard, hardware V6. Confirm on the nameplate: see variants.",
+ "arm": {
+  "payload_rated": {
+   "value": 3,
+   "unit": "kg",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1); https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04)",
+   "confidence": "official manual"
+  },
+  "payload_max": {
+   "value": 5,
+   "unit": "kg",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/installation.html (FAIRINO Collaborative Robot User Manual 4.0.1) fig 3.4-15; https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04)",
+   "confidence": "official manual",
+   "note": "only within 60 mm CoG offset, needs time-optimal mode and/or reduced range/speed"
+  },
+  "payload_curve_rated": {
+   "value": [
+    [
+     0,
+     3
+    ],
+    [
+     0.35,
+     3
+    ],
+    [
+     0.64,
+     2.0
+    ]
+   ],
+   "unit": "[CoG offset m, kg]",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/installation.html (FAIRINO Collaborative Robot User Manual 4.0.1) fig 3.4-15 (read off plot)",
+   "confidence": "official manual"
+  },
+  "reach": {
+   "value": 0.622,
+   "unit": "m",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1); https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04)",
+   "confidence": "official manual",
+   "original": {
+    "value": 622,
+    "unit": "mm"
+   },
+   "note": "280+240+102 = 622, i.e. to the J5/J6 wrist point, not to the flange face"
+  },
+  "repeatability": {
+   "value": 2e-05,
+   "unit": "m",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1); https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04)",
+   "confidence": "official manual",
+   "original": {
+    "value": 0.02,
+    "unit": "mm"
+   },
+   "note": "+-; ISO 9283 per catalogue"
+  },
+  "weight": {
+   "value": 15,
+   "unit": "kg",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1) table 2.1-1; https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04)",
+   "confidence": "official manual",
+   "conflict": "sample nameplate fig 3.1-1 says 14 kg; link masses sum to 12.95 kg + URDF base 0.78 = 13.73 kg"
+  },
+  "tcp_speed_typical": {
+   "value": 1.0,
+   "unit": "m/s",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1); https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04)",
+   "confidence": "official manual",
+   "note": "called 'typical', not 'maximum'. Kinematic ceiling at 180 deg/s is far higher, see ping_pong"
+  },
+  "ip": {
+   "value": "IP54 (IP65 optional)",
+   "unit": "",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1); https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04)",
+   "confidence": "official manual",
+   "conflict": "sample FR3 nameplate shows IP65"
+  },
+  "noise": {
+   "value": 65,
+   "unit": "dB (less than)",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1)",
+   "confidence": "official manual"
+  },
+  "mounting": {
+   "value": "any orientation",
+   "unit": "",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1)",
+   "confidence": "official manual",
+   "note": "manual 3.4.3 asks you to contact them before hanging it"
+  },
+  "operating_temperature": {
+   "value": [
+    273.15,
+    318.15
+   ],
+   "unit": "K",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1)",
+   "confidence": "official manual",
+   "original": {
+    "value": [
+     0,
+     45
+    ],
+    "unit": "degC"
+   }
+  },
+  "input_voltage": {
+   "value": 48,
+   "unit": "V DC",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/installation.html (FAIRINO Collaborative Robot User Manual 4.0.1) nameplate fig 3.1-1",
+   "confidence": "official manual"
+  },
+  "power_typical_average": {
+   "value": 220,
+   "unit": "W",
+   "source": "https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04) p5",
+   "confidence": "official datasheet"
+  },
+  "power_typical_peak": {
+   "value": 280,
+   "unit": "W",
+   "source": "https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04) p5",
+   "confidence": "official datasheet",
+   "note": "3 kg load, ageing program, speed 100"
+  }
+ },
+ "stopping": {
+  "category0": {
+   "distance": {
+    "value": [
+     0.47,
+     0.6,
+     0.56,
+     0.29,
+     0.1,
+     0.06
+    ],
+    "unit": "rad",
+    "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/installation.html (FAIRINO Collaborative Robot User Manual 4.0.1)",
+    "confidence": "official manual"
+   },
+   "time": {
+    "value": [
+     0.4,
+     0.47,
+     0.45,
+     0.28,
+     0.12,
+     0.09
+    ],
+    "unit": "s",
+    "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/installation.html (FAIRINO Collaborative Robot User Manual 4.0.1)",
+    "confidence": "official manual",
+    "original": {
+     "value": [
+      400,
+      470,
+      450,
+      280,
+      120,
+      90
+     ],
+     "unit": "ms"
+    }
+   },
+   "condition": "full stretch, 180 deg/s, max payload"
+  },
+  "safety_stop": {
+   "distance": {
+    "value": [
+     0.49,
+     0.63,
+     0.58,
+     0.32,
+     0.12,
+     0.09
+    ],
+    "unit": "rad",
+    "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/installation.html (FAIRINO Collaborative Robot User Manual 4.0.1)",
+    "confidence": "official manual"
+   },
+   "time": {
+    "value": [
+     0.41,
+     0.49,
+     0.41,
+     0.3,
+     0.13,
+     0.11
+    ],
+    "unit": "s",
+    "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/installation.html (FAIRINO Collaborative Robot User Manual 4.0.1)",
+    "confidence": "official manual",
+    "original": {
+     "value": [
+      410,
+      490,
+      410,
+      300,
+      130,
+      110
+     ],
+     "unit": "ms"
+    }
+   },
+   "condition": "full stretch, 180 deg/s, max payload"
+  },
+  "soft_limit": {
+   "distance": {
+    "value": [
+     0.52,
+     0.65,
+     0.61,
+     0.34,
+     0.15,
+     0.11
+    ],
+    "unit": "rad",
+    "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/installation.html (FAIRINO Collaborative Robot User Manual 4.0.1)",
+    "confidence": "official manual"
+   },
+   "time": {
+    "value": [
+     0.43,
+     0.5,
+     0.43,
+     0.31,
+     0.15,
+     0.12
+    ],
+    "unit": "s",
+    "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/installation.html (FAIRINO Collaborative Robot User Manual 4.0.1)",
+    "confidence": "official manual",
+    "original": {
+     "value": [
+      430,
+      500,
+      430,
+      310,
+      150,
+      120
+     ],
+     "unit": "ms"
+    }
+   },
+   "condition": "full stretch, 180 deg/s, max payload"
+  }
+ },
+ "flange": {
+  "standard": {
+   "value": "ISO 9409-1-50-4-M6",
+   "unit": "",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/_downloads/676bc180d9c94bdd97a18355a4b83ee8/FR3%20Drawings.zip (files dated 2023-06)",
+   "confidence": "inferred",
+   "note": "the drawing never names ISO 9409; every dimension matches it"
+  },
+  "bolt_circle": {
+   "value": 0.05,
+   "unit": "m",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/_downloads/676bc180d9c94bdd97a18355a4b83ee8/FR3%20Drawings.zip (files dated 2023-06); https://fairino-doc-en.readthedocs.io/latest/CobotsManual/installation.html (FAIRINO Collaborative Robot User Manual 4.0.1) fig 3.4-13",
+   "confidence": "official manual",
+   "original": {
+    "value": 50,
+    "unit": "mm"
+   }
+  },
+  "bolts": {
+   "value": "4 x M6-6H at 45/135/225/315 deg from the pin",
+   "unit": "",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/_downloads/676bc180d9c94bdd97a18355a4b83ee8/FR3%20Drawings.zip (files dated 2023-06)",
+   "confidence": "official manual"
+  },
+  "thread_depth": {
+   "value": 0.0125,
+   "unit": "m",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/_downloads/676bc180d9c94bdd97a18355a4b83ee8/FR3%20Drawings.zip (files dated 2023-06)",
+   "confidence": "official manual",
+   "original": {
+    "value": 12.5,
+    "unit": "mm"
+   },
+   "conflict": "manual 3.4.2 warns that M6 bolts longer than 8 mm may damage the flange. Treat 8 mm as max engagement."
+  },
+  "bolt_torque": {
+   "value": 8,
+   "unit": "N m",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/installation.html (FAIRINO Collaborative Robot User Manual 4.0.1)",
+   "confidence": "official manual"
+  },
+  "pilot_bore": {
+   "value": "31.5 H7 x 6.2 deep",
+   "unit": "mm",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/_downloads/676bc180d9c94bdd97a18355a4b83ee8/FR3%20Drawings.zip (files dated 2023-06)",
+   "confidence": "official manual"
+  },
+  "outer_diameter": {
+   "value": "63 h7",
+   "unit": "mm",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/_downloads/676bc180d9c94bdd97a18355a4b83ee8/FR3%20Drawings.zip (files dated 2023-06)",
+   "confidence": "official manual"
+  },
+  "pin": {
+   "value": "1 x 6H7 x 6 deep on the 50 mm circle",
+   "unit": "mm",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/_downloads/676bc180d9c94bdd97a18355a4b83ee8/FR3%20Drawings.zip (files dated 2023-06)",
+   "confidence": "official manual"
+  },
+  "step_check": {
+   "value": "M6 holes at r=25.000, pin r=25.000, spigot dia 63.00, bore dia 31.50",
+   "unit": "mm",
+   "source": "cad/fairino_fr3/official_v6_step",
+   "confidence": "measured"
+  }
+ },
+ "base_mount": {
+  "outer_diameter": {
+   "value": 0.128,
+   "unit": "m",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/_downloads/676bc180d9c94bdd97a18355a4b83ee8/FR3%20Drawings.zip (files dated 2023-06)",
+   "confidence": "official manual",
+   "original": {
+    "value": 128,
+    "unit": "mm"
+   }
+  },
+  "bolt_circle": {
+   "value": 0.11,
+   "unit": "m",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/_downloads/676bc180d9c94bdd97a18355a4b83ee8/FR3%20Drawings.zip (files dated 2023-06)",
+   "confidence": "official manual",
+   "original": {
+    "value": 110,
+    "unit": "mm"
+   }
+  },
+  "holes": {
+   "value": "4 x 6.7 mm through, at 0/90/180/270 deg, M6 8.8",
+   "unit": "",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/_downloads/676bc180d9c94bdd97a18355a4b83ee8/FR3%20Drawings.zip (files dated 2023-06)",
+   "confidence": "official manual"
+  },
+  "bolt_torque": {
+   "value": 10,
+   "unit": "N m (at least)",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/installation.html (FAIRINO Collaborative Robot User Manual 4.0.1)",
+   "confidence": "official manual"
+  },
+  "pins": {
+   "value": "5H7 x 10 hole plus 5 x 8 mm slot, each 55 mm from centre along one diameter, that diameter offset 10 mm",
+   "unit": "mm",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/_downloads/676bc180d9c94bdd97a18355a4b83ee8/FR3%20Drawings.zip (files dated 2023-06)",
+   "confidence": "official manual"
+  },
+  "stiffness": {
+   "value": "carry 5x robot weight and 10x axis-1 torque",
+   "unit": "",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/installation.html (FAIRINO Collaborative Robot User Manual 4.0.1)",
+   "confidence": "official manual"
+  }
+ },
+ "tool_io": {
+  "supply_voltage": {
+   "value": 24,
+   "unit": "V DC",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1); https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04)",
+   "confidence": "official manual"
+  },
+  "supply_current": {
+   "value": 1.5,
+   "unit": "A",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1); https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04)",
+   "confidence": "official manual"
+  },
+  "connectors": {
+   "value": "M12 8-pin: 1 AI0, 2 AO0, 3 DI0, 4 DI1, 5 24V, 6 DO0, 7 DO1, 8 GND. M12 5-pin: 1 485-A, 2 485-B, 3 24V, 4 nc, 5 GND",
+   "unit": "",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/installation.html (FAIRINO Collaborative Robot User Manual 4.0.1) fig 3.5-5",
+   "confidence": "official manual",
+   "note": "do not hot plug"
+  },
+  "io": {
+   "value": "2 DI, 2 DO, 1 AI, 1 AO, RS485",
+   "unit": "",
+   "source": "https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04)",
+   "confidence": "official datasheet"
+  }
+ },
+ "controller": {
+  "for_fr3": {
+   "value": "2 kW MINI controller, AC or DC",
+   "unit": "",
+   "source": "https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04) p6",
+   "confidence": "official datasheet",
+   "note": "5 kW boxes are for FR20/FR30"
+  },
+  "ac_mini": {
+   "value": "100-240 V AC, 10 A, 50-60 Hz; 48 V / 42 A out; 245x180x44.5 mm; 2.5 kg; certificate model FRC100-AC-2000-A (wide voltage)",
+   "unit": "",
+   "source": "https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04) p6; https://fairino-doc-en.readthedocs.io/latest/download.html",
+   "confidence": "official datasheet",
+   "conflict": "a narrow-voltage 2 kW box also exists (176-264 V). The two look identical: read the box label before plugging into 120 V."
+  },
+  "dc_mini": {
+   "value": "30-60 V DC, 30 A; 48 V / 42 A out; 245x180x44.5 mm; 2.1 kg",
+   "unit": "",
+   "source": "https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04) p6; https://fairino-doc-en.readthedocs.io/latest/CobotsManual/installation.html (FAIRINO Collaborative Robot User Manual 4.0.1)",
+   "confidence": "official datasheet"
+  },
+  "io": {
+   "value": "16 DI, 16 DO, 2 AI, 2 AO, 2 high-speed pulse in, 24 V / 1.5 A",
+   "unit": "",
+   "source": "https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04)",
+   "confidence": "official datasheet",
+   "conflict": "manual table 2.5-1: internal 24 V 1.5 A, external supply 2 A"
+  },
+  "ethernet": {
+   "value": "3 RJ45: EtherCAT robot port (do not use), teach/button-box 192.168.58.2, user 192.168.57.2",
+   "unit": "",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/installation.html (FAIRINO Collaborative Robot User Manual 4.0.1) fig 3.5-4",
+   "confidence": "official manual"
+  },
+  "fieldbus": {
+   "value": "standard: I/O, TCP/IP, Modbus TCP/RTU. Optional card: CC-Link IE Field Basic, Profinet, EtherNet/IP, EtherCAT",
+   "unit": "",
+   "source": "https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04)",
+   "confidence": "official datasheet",
+   "conflict": "manual table 2.1-1 lists all of them without saying 'optional card'"
+  },
+  "software_lines": {
+   "value": "QX and LA builds, V4.0.1 dated 2026-10-27",
+   "unit": "",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/download.html",
+   "confidence": "official manual",
+   "note": "momentum/power limits and tool orientation limit exist only on LA; ServoJT power detection only on QX"
+  },
+  "servo_cycle": {
+   "value": [
+    0.001,
+    0.016
+   ],
+   "unit": "s",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/SDKManual/PythonRobotMovement.html (manual 4.0.1)",
+   "confidence": "inferred",
+   "note": "ServoJ cmdT default 0.008 s; doc prints 'recommended [0.001~0.0016]', almost surely a typo for 0.016"
+  },
+  "servoj_default_period": {
+   "value": 0.008,
+   "unit": "s",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/SDKManual/PythonRobotMovement.html (manual 4.0.1)",
+   "confidence": "official manual"
+  },
+  "servojt_interval": {
+   "value": [
+    0.001,
+    0.008
+   ],
+   "unit": "s",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/SDKManual/PythonRobotMovement.html (manual 4.0.1)",
+   "confidence": "official manual",
+   "note": "joint torque; ServoMIT has the same range"
+  },
+  "state_stream_period": {
+   "value": [
+    0.001,
+    0.2
+   ],
+   "unit": "s",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/RobotCommunication/cnde_introduction.html (manual 4.0.1)",
+   "confidence": "official manual",
+   "note": "CNDE over UDP, 1 to 200 ms"
+  },
+  "base_cable_length": {
+   "value": null,
+   "unit": "m",
+   "source": "not published in the manual, catalogue or download page",
+   "confidence": "not found"
+  }
+ },
+ "safety": {
+  "ui_robot_speed_example": {
+   "max_tcp_speed": {
+    "value": 0.8,
+    "unit": "m/s",
+    "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/safety.html (User Manual 4.0.1) fig 7.4-1",
+    "confidence": "inferred",
+    "note": "screenshot only, not stated to be the FR3 default"
+   },
+   "max_tcp_accel": {
+    "value": 2.0,
+    "unit": "m/s^2",
+    "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/safety.html (User Manual 4.0.1) fig 7.4-1",
+    "confidence": "inferred"
+   },
+   "joint_accel": {
+    "value": 6.283185,
+    "unit": "rad/s^2",
+    "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/safety.html (User Manual 4.0.1) fig 7.4-1",
+    "confidence": "inferred",
+    "original": {
+     "value": 360,
+     "unit": "deg/s^2"
+    },
+    "note": "UI label says 'joint angular velocity percentage (deg/s2)', text says joint angular acceleration"
+   }
+  },
+  "safety_speed_range": {
+   "value": [
+    0.001,
+    1.5
+   ],
+   "unit": "m/s",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/safety.html (User Manual 4.0.1) 7.5.1.4",
+   "confidence": "official manual",
+   "note": "TCP manual speed 1-1500 mm/s; over-speed action is stop+alarm, auto limit (manual mode only) or disable. Whether it applies to ServoJ is not stated."
+  },
+  "reduced_mode_example": {
+   "value": [
+    36,
+    18
+   ],
+   "unit": "deg/s (level 1, level 2); TCP 0.2 m/s at level 1",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/safety.html (User Manual 4.0.1) fig 7.4-15",
+   "confidence": "inferred"
+  },
+  "collision_levels": {
+   "value": "10 levels; higher = less sensitive. Level 1/2/3 recommended speed 10/20/30 %.",
+   "unit": "",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/base.html (User Manual 4.0.1) 6.4.2",
+   "confidence": "official manual"
+  },
+  "collision_torque_level10_example": {
+   "value": [
+    38.4,
+    58.9,
+    51.2,
+    56,
+    56,
+    56
+   ],
+   "unit": "N m",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/base.html (User Manual 4.0.1) fig 6.4-11",
+   "confidence": "inferred",
+   "note": "screenshot, model unknown; only 38.4 for axis 1 is repeated in the text"
+  },
+  "certified_functions": {
+   "value": "PL d functions per EN ISO 13849-1; e-stop Cat 0/1a/1b/2, protective stop 0/1/2",
+   "unit": "",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/safety.html (User Manual 4.0.1) 7.5, 7.6",
+   "confidence": "official manual"
+  },
+  "ports_note": {
+   "value": "in 'functional safety' mode unencrypted SDK ports are off by default and must be enabled under Safety > Network security",
+   "unit": "",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/safety.html (User Manual 4.0.1) 7.4.2.5",
+   "confidence": "official manual"
+  }
+ },
+ "motors": {
+  "motor_models_certified": {
+   "value": [
+    "FR60-100",
+    "FR60-200",
+    "FR80-470",
+    "FR130-960",
+    "FR130-1500"
+   ],
+   "unit": "",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/download.html; SGS SHES2311022418MDA01 (2026-06-23), 48 V DC",
+   "confidence": "official manual",
+   "note": "which joint uses which motor is not published"
+  },
+  "joint_module": {
+   "value": "harmonic gearbox, servo motor, encoder, brake, all in-house",
+   "unit": "",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/_downloads/7bdeac75d098fc7fefaa6f9f8b3cea2e/FAIRINO%20Company%20Profile.pdf p12 (company-wide list, not FR3-specific)",
+   "confidence": "inferred",
+   "note": "gear ratio not published"
+  }
+ },
+ "singularities": {
+  "shoulder": {
+   "value": "J5/J6 wrist point on the J1 axis cylinder; SDK default guard 100 mm",
+   "unit": "",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/SDKManual/PythonRobotMovement.html (manual 4.0.1) SingularAvoidStart",
+   "confidence": "official manual"
+  },
+  "elbow": {
+   "value": "j3 = 0 (arm straight), guard 50 mm",
+   "unit": "",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/SDKManual/PythonRobotMovement.html (manual 4.0.1)",
+   "confidence": "official manual",
+   "note": "geometry inferred"
+  },
+  "wrist": {
+   "value": "j5 = 0 (or +-180, outside range): J4 parallel J6, guard 10 deg",
+   "unit": "",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/SDKManual/PythonRobotMovement.html (manual 4.0.1)",
+   "confidence": "official manual",
+   "note": "geometry inferred. Keep j5 near +-90."
+  }
+ },
+ "ping_pong": {
+  "_assume": "point 150 mm past the flange, all joints at 180 deg/s, kinematics only; zone = 0.3-0.65 m radius, 0.05-0.6 m height",
+  "speed_ceiling_anywhere": {
+   "value": 5.7,
+   "unit": "m/s",
+   "source": "computed",
+   "confidence": "computed"
+  },
+  "speed_vertical_median_p10": {
+   "value": [
+    2.36,
+    1.43
+   ],
+   "unit": "m/s",
+   "source": "computed",
+   "confidence": "computed"
+  },
+  "speed_tangential_median_p10": {
+   "value": [
+    2.57,
+    1.93
+   ],
+   "unit": "m/s",
+   "source": "computed",
+   "confidence": "computed"
+  },
+  "speed_radial_median_p10": {
+   "value": [
+    1.31,
+    0.66
+   ],
+   "unit": "m/s",
+   "source": "computed",
+   "confidence": "computed"
+  },
+  "max_paddle_radius": {
+   "value": 0.8,
+   "unit": "m",
+   "source": "computed",
+   "confidence": "computed"
+  },
+  "swing_to_full_speed_at_360deg_s2": {
+   "value": {
+    "angle_rad": 0.7854,
+    "time_s": 0.5
+   },
+   "unit": "",
+   "source": "computed",
+   "confidence": "computed"
+  },
+  "torque_needed_0p25kg_paddle": {
+   "value": [
+    45.5,
+    68.2,
+    29.9,
+    6.8,
+    3.6,
+    0.1
+   ],
+   "unit": "N m",
+   "source": "worst of 20000 random poses at 180 deg/s and 360 deg/s2, sim inertias, no friction/rotor",
+   "confidence": "computed"
+  },
+  "speed_needed": {
+   "value": {
+    "keep_up_0.3m": 0.3,
+    "block_rally": 0.5,
+    "drive": 2.0
+   },
+   "unit": "m/s",
+   "source": "v=(v_out-e*v_in)/(1+e), e=0.8",
+   "confidence": "computed"
+  }
+ },
+ "variants": {
+  "FR3": {
+   "value": "label Model FR3, no Disposition line; reach 622; 14 kg label / 15 kg catalogue; all axes 180 deg/s",
+   "unit": "",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1); https://fairino-doc-en.readthedocs.io/latest/CobotsManual/installation.html (FAIRINO Collaborative Robot User Manual 4.0.1) nameplates fig 3.1-1..4; https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04)",
+   "confidence": "official manual"
+  },
+  "FR3-WMS": {
+   "value": "Disposition WMS-AL; 622 mm; 10.5 kg; J1-3 150 deg/s; J6 +-360; +-0.02 mm",
+   "unit": "",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1); https://fairino-doc-en.readthedocs.io/latest/CobotsManual/installation.html (FAIRINO Collaborative Robot User Manual 4.0.1) nameplates fig 3.1-1..4; https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04)",
+   "confidence": "official manual"
+  },
+  "FR3-WML": {
+   "value": "Disposition WML-AL; 922 mm; 11.25 kg; J1-3 150; J6 +-360; +-0.05 mm; max payload 4 kg",
+   "unit": "",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1); https://fairino-doc-en.readthedocs.io/latest/CobotsManual/installation.html (FAIRINO Collaborative Robot User Manual 4.0.1) nameplates fig 3.1-1..4; https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04)",
+   "confidence": "official manual"
+  },
+  "FR3-C": {
+   "value": "Disposition C; 622 mm; 10 kg; IP54; 22 A; J5 0..+355; J1-3 150; +-0.05 mm; connectors on the base",
+   "unit": "",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/CobotsManual/robot_brief_introduction.html (FAIRINO Collaborative Robot User Manual 4.0.1); https://fairino-doc-en.readthedocs.io/latest/CobotsManual/installation.html (FAIRINO Collaborative Robot User Manual 4.0.1) nameplates fig 3.1-1..4; https://fairino-doc-de.readthedocs.io/3.9.3/_downloads/bd8a0e09a044448752c2d1bc3273832e/FAIRINO%20Product%20Catalogue.pdf (catalogue, PDF created 2025-12-04)",
+   "confidence": "official manual"
+  },
+  "FR3MT": {
+   "value": "in STEP zip and URDF (J5 0..350 deg, J1-3 150 deg/s); no row in the manual's spec table",
+   "unit": "",
+   "source": "https://github.com/FAIR-INNOVATION/frcobot_ros2/blob/eea6fb85abd4f3d6beb5913eaab37bf2161a220b/fairino_description/urdf/fairino3_mt_v6.urdf",
+   "confidence": "official URDF"
+  }
+ },
+ "conflicts": [
+  "j3 limit: manual +-150 soft/152 hard; URDF +-162",
+  "URDF CoM/inertia frames wrong for links 1-6 (DH digits pasted in joint frames)",
+  "weight 15 kg (manual, catalogue) vs 14 kg (label) vs 13.7 kg (sum of masses)",
+  "link 2 CoM x: 139.49 mm manual, 139.39 URDF",
+  "URDF torques are a template shared with FR5/FR10",
+  "URDF velocity 3.15/3.2 rad/s vs 3.1416; FR3-C/WML/WMS URDFs give 3.15 for J1-3 vs manual 2.618",
+  "FR3-WMS/WML/C DH tables in manual have a and d columns swapped (URDF and STEP confirm the FR3 layout)",
+  "FR3-WML URDF j1 origin offset (-1.05 mm y) and tool -0.38 mm look like export noise",
+  "FR3 repeatability 0.02 everywhere; FR3-C and WML 0.05",
+  "M6 thread 12.5 mm deep vs do not exceed 8 mm",
+  "ServoJ cmdT 'recommended 0.001-0.0016' contradicts default 0.008",
+  "fieldbus: built in (manual) vs option card (catalogue)",
+  "IP54 standard vs IP65 on sample FR3 label"
+ ],
+ "cad": {
+  "step": {
+   "value": "official, direct download, no login",
+   "unit": "",
+   "source": "https://fairino-doc-en.readthedocs.io/latest/_downloads/49cdf31534d0899683fd176e86a223d1/FRCobots-V6.0%20STEP%20Models.zip",
+   "confidence": "official manual"
+  },
+  "joint_distance_error": {
+   "value": 0.006,
+   "unit": "mm max vs DH",
+   "source": "cad/fairino_fr3/README.md",
+   "confidence": "measured"
+  }
+ }
+}

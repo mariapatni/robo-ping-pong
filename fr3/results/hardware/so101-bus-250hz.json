@@ -1,0 +1,28 @@
+{
+  "id": "so101-bus-250hz",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-11-13",
+  "title": "The motor wire carries 250 targets a second",
+  "status": "current",
+  "why": "Measured on arm 2: 249.9 writes a second, none late, with decisions at 50 a second. The old 30 Hz limit was too careful.",
+  "kind": "real",
+  "carries_over": "no",
+  "options": [
+    {
+      "label": "250 Hz targets, 50 Hz decisions",
+      "verdict": "best",
+      "note": "0 late"
+    },
+    {
+      "label": "30 Hz",
+      "verdict": "ok",
+      "note": "slower than needed"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "docs/handoff-sim2real.md"
+  ],
+  "replaces": "so101-control-30hz"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "so101-outline-small",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-10-19",
+  "title": "The detector reads the ball a third of a pixel small",
+  "status": "current",
+  "why": "Mixed pixels at the edge make it 1% too small: 5 mm of depth at half a metre. A ball resting on the table calibrates it out.",
+  "kind": "sim",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Ignore it",
+      "verdict": "no",
+      "note": "5 mm at half a metre"
+    },
+    {
+      "label": "Calibrate on the table",
+      "verdict": "best"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "lab/content/research.json#radius-bias",
+    "hw/hover_touch.py"
+  ],
+  "replaces": null
+}

@@ -1,0 +1,35 @@
+{
+  "id": "so101-wild-training",
+  "area": "policy",
+  "robot": "so101",
+  "date": "2026-10-22",
+  "title": "Training in a world that keeps changing made our best",
+  "status": "current",
+  "why": "Motors, delays, paddle and camera change every try, wider than measured. Version 10 is the best in sim; it was not proven on the arm.",
+  "kind": "sim",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Version 10, everything varied",
+      "verdict": "best",
+      "note": "206 s of 300"
+    },
+    {
+      "label": "Version 9",
+      "verdict": "ok",
+      "note": "172.7 s, an easier world"
+    },
+    {
+      "label": "Version 8",
+      "verdict": "no",
+      "note": "94.7 s"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "policies/keepup/v10/best.json",
+    "policies/keepup/v10/NOTES.md",
+    "lab/content/experiments.json#sim-flaw-ablation"
+  ],
+  "replaces": null
+}

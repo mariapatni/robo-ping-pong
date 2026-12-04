@@ -1,0 +1,40 @@
+/* Every colour on the dashboard, once. Use the variables; do not add colours.
+   Page, ink, muted, rule, strong, chip and hover are mariapatni.github.io's own. */
+:root {
+  --paper: #f6f2e9;      /* the page */
+  --panel: #fbf9f4;      /* cards and charts: the page, a step lighter */
+  --raised: #fffefb;     /* inputs, boxes on cards */
+  --chip: #e8e2d6;       /* chips, quiet buttons, soft bands */
+  --ink: #1b4332;        /* text, outlines */
+  --ink-2: #406a5b;      /* muted text */
+  --ink-3: #5f7a6c;      /* small print, axes */
+  --rule: #e6e0d4;       /* hairlines inside cards */
+  --rule-2: #d6d0c4;     /* rules, edges, unknown */
+  --accent: #0f5132;     /* the next thing to press, links */
+  --on-accent: #f6f2e9;  /* text on it */
+  --accent-soft: #e2e9dd;
+  --hover: rgba(12, 41, 30, .1);
+  --shade: rgba(12, 41, 30, .1);
+
+  /* State, always with a word or a mark beside it */
+  --good: #0f5132;
+  --good-soft: #dfe8db;
+  --warn: #86611a;
+  --warn-soft: #efe6cf;
+  --bad: #973f2d;
+  --bad-soft: #f0dfd6;
+
+  /* Diagram boxes: sense (sage), think (sand), act (green), guard (clay) */
+  --sense: #e1e8d9;  --sense-line: #809a76;
+  --think: #eee5cc;  --think-line: #b29a5c;
+  --act: #c5dccc;    --act-line: #2f7353;
+  --guard: #efdccf;  --guard-line: #b3775c;
+
+  /* Policies. Validated against --panel (dataviz validate_palette.js): all eight pass
+     side by side, the first five also pass in every pairing. Fixed order, never cycled. */
+  --s1: #006e4e;  --s2: #9f923a;  --s3: #5891cb;  --s4: #77357f;
+  --s5: #af311d;  --s6: #9356c5;  --s7: #428c14;  --s8: #4067a5;
+
+  --serif: "Iowan Old Style", "Palatino Nova", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: "Avenir Next", Seravek, "Segoe UI", system-ui, sans-serif;
+}

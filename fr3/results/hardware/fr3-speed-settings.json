@@ -1,0 +1,26 @@
+{
+  "id": "fr3-speed-settings",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "Do the safety speed settings slow streamed moves?",
+  "status": "open",
+  "why": "The manual's screenshots show 0.8 m/s and 360 deg/s². It does not say whether they apply to streamed targets.",
+  "kind": "spec",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "They apply",
+      "verdict": "ok"
+    },
+    {
+      "label": "They do not",
+      "verdict": "ok"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/docs/specs.md"
+  ],
+  "replaces": null
+}

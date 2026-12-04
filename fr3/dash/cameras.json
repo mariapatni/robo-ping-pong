@@ -1,0 +1,8 @@
+[
+  {"id": "front", "name": "Front", "kind": "sim", "camera": "front", "calibrate": true, "pos": [1.0, -1.0, 0.66], "look_at": [0.1, 0.0, 0.13], "fovy": 37},
+  {"id": "side", "name": "Side", "kind": "sim", "camera": "side"},
+  {"id": "top", "name": "Top", "kind": "sim", "camera": "top"},
+  {"id": "wrist", "name": "Wrist", "kind": "sim", "camera": "wrist"},
+  {"id": "fr3-camera", "name": "FR3 camera", "kind": "real", "note": "Not connected yet"},
+  {"id": "elp", "name": "ELP camera", "kind": "file", "path": "out/hw/cam/frame.jpg", "note": "Currently on the old SO‑101 setup", "stale_s": 10}
+]

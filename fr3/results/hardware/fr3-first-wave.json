@@ -1,0 +1,29 @@
+{
+  "id": "fr3-first-wave",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "The arm waved: joint 5 from -10 to -40 deg, no fault",
+  "status": "current",
+  "why": "Streamed by UDP at 15 deg/s, three waves, joint 5 kept 10 deg clear of its singular point. No fault, other joints still. It now rests at joint 5 = -25.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Wave through 0",
+      "verdict": "no",
+      "note": "fault 10"
+    },
+    {
+      "label": "Wave -10 to -40",
+      "verdict": "best",
+      "note": "-39.9 to 1.2 measured"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/comms/wave-20261203-205332.json",
+    "fr3/comms/wave.py"
+  ],
+  "replaces": null
+}

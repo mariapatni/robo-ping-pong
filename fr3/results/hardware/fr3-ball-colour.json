@@ -1,0 +1,33 @@
+{
+  "id": "fr3-ball-colour",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "Which ball colour can the camera tell from the arm?",
+  "status": "replaced",
+  "why": "The arm has orange-red rings, so orange clashes. White gets lost in window light, which bit us on the SO-101.",
+  "kind": "guess",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Orange",
+      "verdict": "ok",
+      "note": "clashes with the rings"
+    },
+    {
+      "label": "White",
+      "verdict": "ok",
+      "note": "lost in bright light"
+    },
+    {
+      "label": "Green or blue",
+      "verdict": "ok",
+      "note": "untested"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "lab/content/research.json#white-vs-orange"
+  ],
+  "replaces": null
+}

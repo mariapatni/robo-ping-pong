@@ -1,0 +1,19 @@
+{
+  "id": "fr3-balance-hand",
+  "area": "policy",
+  "robot": "fr3",
+  "date": "2026-11-25",
+  "title": "Training helps balance most when the beat is slow",
+  "status": "current",
+  "why": "Same 192 sim worlds each. At 50 ms a hand-written rule keeps 95% and training 98%, too close to call. At 200 ms it is 32% against 66%.",
+  "kind": "sim",
+  "carries_over": "unknown",
+  "options": [
+    {"label": "Trained", "verdict": "best", "note": "98, 94, 66%"},
+    {"label": "Hand-written, gains searched", "verdict": "ok", "note": "95, 85, 32%"},
+    {"label": "Paddle held level", "verdict": "no", "note": "1% or less"}
+  ],
+  "picture": "out/fr3/balance/baselines.png",
+  "evidence": ["out/fr3/balance/eval.json"],
+  "replaces": null
+}

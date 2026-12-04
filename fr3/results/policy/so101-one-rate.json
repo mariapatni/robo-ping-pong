@@ -1,0 +1,33 @@
+{
+  "id": "so101-one-rate",
+  "area": "policy",
+  "robot": "so101",
+  "date": "2026-10-13",
+  "title": "A policy trained at one rate fails at another",
+  "status": "current",
+  "why": "Version 2 only knew 60 decisions a second. Now the time between decisions is an input and changes during training.",
+  "kind": "sim",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Trained at one rate, run at 60 Hz",
+      "verdict": "ok",
+      "note": "58.6 bounces"
+    },
+    {
+      "label": "Same policy at 30 Hz",
+      "verdict": "no",
+      "note": "5.6 bounces"
+    },
+    {
+      "label": "Vary the rate in training",
+      "verdict": "best"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "lab/content/research.json#rate-specialist",
+    "out/keepup_v2.mp4"
+  ],
+  "replaces": null
+}

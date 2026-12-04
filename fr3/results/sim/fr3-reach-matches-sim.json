@@ -1,0 +1,28 @@
+{
+  "id": "fr3-reach-matches-sim",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "Full reach: real hand within 0.6 mm of the sim",
+  "status": "current",
+  "why": "Second pose checked, 650 mm out: box says -304.6, -577.4, 169.3 mm; sim says -305, -577, 169. Joint torque reads 0 on this firmware, so it cannot be compared.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Hand position",
+      "verdict": "best",
+      "note": "within 0.6 mm"
+    },
+    {
+      "label": "Joint torque",
+      "verdict": "no",
+      "note": "reads 0.0 on V3.9.25"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/comms/extend-full-20261203-205834.json"
+  ],
+  "replaces": null
+}

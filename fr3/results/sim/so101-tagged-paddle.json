@@ -1,0 +1,23 @@
+{
+  "id": "so101-tagged-paddle",
+  "area": "sim",
+  "robot": "so101",
+  "date": "2026-10-19",
+  "title": "The sim camera sees the marker exactly as printed",
+  "status": "current",
+  "why": "The sim draws the print files themselves. Both markers read.",
+  "kind": "sim",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Draw the print files",
+      "verdict": "best",
+      "note": "corners within 0.2 px"
+    }
+  ],
+  "picture": "cad/out/paddle_tags_faces.png",
+  "evidence": [
+    "lab/content/experiments.json#tagged-paddle-sim"
+  ],
+  "replaces": null
+}

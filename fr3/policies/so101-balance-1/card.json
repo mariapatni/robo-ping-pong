@@ -1,0 +1,193 @@
+{
+  "id": "so101-balance-1",
+  "name": "Balance 1",
+  "task": "balance",
+  "robot": "so101",
+  "date": "2026-10-22",
+  "status": "retired",
+  "parent": null,
+  "sample": false,
+  "one_line": "Was meant to hold a ball still. It learned to hop it instead.",
+  "eli5": "We gave points whenever the ball was above the paddle, even in the air. So it learned to bat the ball up and down. That was our mistake, not a trick worth keeping.",
+  "different": [
+    "A new task: hold the ball still, no bouncing",
+    "Learned from scratch"
+  ],
+  "glossary": {
+    "sim": "a physics simulation, not the real arm",
+    "PPO": "a way of learning by trying, scoring and adjusting"
+  },
+  "inputs": [
+    {
+      "name": "Joint angles",
+      "size": 5,
+      "unit": "rad",
+      "from": "encoders"
+    },
+    {
+      "name": "Joint targets",
+      "size": 5,
+      "unit": "rad",
+      "from": "last command"
+    },
+    {
+      "name": "Joint speeds",
+      "size": 5,
+      "unit": "rad/s",
+      "from": "encoders"
+    },
+    {
+      "name": "Ball position, from the paddle",
+      "size": 3,
+      "unit": "m",
+      "from": "camera"
+    },
+    {
+      "name": "Ball velocity",
+      "size": 3,
+      "unit": "m/s",
+      "from": "camera"
+    },
+    {
+      "name": "Paddle tilt",
+      "size": 3,
+      "unit": "direction",
+      "from": "encoders"
+    },
+    {
+      "name": "Paddle, from home",
+      "size": 3,
+      "unit": "m",
+      "from": "encoders"
+    },
+    {
+      "name": "Last action",
+      "size": 5,
+      "unit": "fraction of top speed",
+      "from": "policy"
+    },
+    {
+      "name": "Time step",
+      "size": 1,
+      "unit": "1/30 s",
+      "from": "clock"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "Joint target speeds",
+      "size": 5,
+      "unit": "fraction of top speed",
+      "to": "arm"
+    }
+  ],
+  "flow": {
+    "nodes": [
+      {
+        "id": "cam",
+        "label": "Camera",
+        "sub": "30 fps, in sim",
+        "kind": "sense"
+      },
+      {
+        "id": "enc",
+        "label": "Encoders",
+        "sub": "5 joints",
+        "kind": "sense"
+      },
+      {
+        "id": "net",
+        "label": "Policy",
+        "sub": "30 times a second",
+        "kind": "think"
+      },
+      {
+        "id": "guard",
+        "label": "Table guard",
+        "sub": "keeps off the table",
+        "kind": "guard"
+      },
+      {
+        "id": "arm",
+        "label": "SO-101 arm",
+        "sub": "5 joints",
+        "kind": "act"
+      }
+    ],
+    "edges": [
+      {
+        "from": "cam",
+        "to": "net",
+        "label": "ball"
+      },
+      {
+        "from": "enc",
+        "to": "net",
+        "label": "angles"
+      },
+      {
+        "from": "net",
+        "to": "guard",
+        "label": "speeds"
+      },
+      {
+        "from": "guard",
+        "to": "arm",
+        "label": "safe targets"
+      },
+      {
+        "from": "arm",
+        "to": "enc",
+        "label": "moves"
+      }
+    ]
+  },
+  "network": [
+    {
+      "label": "Input",
+      "size": 33
+    },
+    {
+      "label": "Hidden",
+      "size": 64,
+      "act": "tanh"
+    },
+    {
+      "label": "Hidden",
+      "size": 64,
+      "act": "tanh"
+    },
+    {
+      "label": "Output",
+      "size": 5
+    }
+  ],
+  "training": {
+    "algo": "PPO",
+    "steps": 3997696,
+    "loss_label": "Training loss (each point averages 3 updates)",
+    "score_label": "Mean seconds over 48 tries in sim, stopped at 300",
+    "score_note": "this score could not be repeated, run again it lasted 1.3 s"
+  },
+  "results": [
+    {
+      "label": "What its own test said (could not be repeated)",
+      "value": 231.5,
+      "unit": "s",
+      "kind": "sim"
+    },
+    {
+      "label": "Run again in sim",
+      "value": 1.3,
+      "unit": "s",
+      "kind": "sim"
+    },
+    {
+      "label": "On the real arm, at best",
+      "value": 0.5,
+      "unit": "s",
+      "kind": "real"
+    }
+  ],
+  "deploy": null
+}

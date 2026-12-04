@@ -1,0 +1,34 @@
+{
+  "id": "fr3-transport-speed",
+  "area": "network",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "The messages are fast enough; the Mac's scheduling is not",
+  "status": "current",
+  "why": "Measured against a pretend controller on this busy Mac, no robot. UDP is far above the 125 a second we need.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "UDP",
+      "verdict": "best",
+      "note": "3831 a second"
+    },
+    {
+      "label": "XML-RPC, kept open",
+      "verdict": "ok",
+      "note": "1134 a second"
+    },
+    {
+      "label": "XML-RPC, new each time",
+      "verdict": "no",
+      "note": "489 a second"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/docs/comms.md",
+    "fr3/comms/loopback_results.json"
+  ],
+  "replaces": null
+}

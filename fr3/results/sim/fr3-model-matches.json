@@ -1,0 +1,29 @@
+{
+  "id": "fr3-model-matches",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "The sim arm matches the published one, minus 1.3 kg",
+  "status": "current",
+  "why": "Hand position agrees on 2000 poses. It weighs 13.73 kg; the manual says about 15.",
+  "kind": "sim",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Size and reach",
+      "verdict": "best",
+      "note": "622 mm, exact"
+    },
+    {
+      "label": "Weight",
+      "verdict": "no",
+      "note": "1.27 kg unexplained"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/bench/summary.md",
+    "fr3/docs/specs.md"
+  ],
+  "replaces": null
+}

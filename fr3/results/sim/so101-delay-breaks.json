@@ -1,0 +1,43 @@
+{
+  "id": "so101-delay-breaks",
+  "area": "sim",
+  "robot": "so101",
+  "date": "2026-10-22",
+  "title": "The command delay is what breaks a sim policy",
+  "status": "current",
+  "why": "One real flaw at a time, 60 s tries. Policies trained without delay react to where the ball is, not where it will be.",
+  "kind": "sim",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Dead paddle",
+      "verdict": "best",
+      "note": "38 to 45 s, hurts least"
+    },
+    {
+      "label": "Weaker motors",
+      "verdict": "ok",
+      "note": "28 to 29 s"
+    },
+    {
+      "label": "Hesitating shoulder",
+      "verdict": "ok",
+      "note": "26 to 29 s"
+    },
+    {
+      "label": "30 fps camera",
+      "verdict": "ok",
+      "note": "27 to 28 s"
+    },
+    {
+      "label": "55 ms delay",
+      "verdict": "no",
+      "note": "2.7 to 2.9 s"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "lab/content/experiments.json#sim-flaw-ablation"
+  ],
+  "replaces": null
+}

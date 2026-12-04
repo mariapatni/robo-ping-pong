@@ -1,0 +1,23 @@
+{
+  "id": "so101-string-bounce",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-10-22",
+  "title": "Tapping a hanging ball only shoved it",
+  "status": "dead-end",
+  "why": "It rose 15 to 37 mm: pushed up the string, not bounced. The 2,134 bounces it counted were wrong.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Aim 12 mm past rest",
+      "verdict": "no",
+      "note": "rose 15 to 37 mm"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "lab/content/experiments.json#string-bounce"
+  ],
+  "replaces": null
+}

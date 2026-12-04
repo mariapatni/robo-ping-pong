@@ -1,0 +1,64 @@
+{
+  "updated": "2026-11-28",
+  "note": "Gathered from fr3/docs/compute.md, the racket holder parts list (fr3/cad/design_page.py) and the results log. Prices are rough: 'quoted' has a source and date, 'guess' does not. Nothing here has been bought by Claude.",
+  "stages": [
+    {
+      "id": "safety",
+      "title": "Before the arm moves",
+      "why": "The table is under 10 lb. Without weight it can tip with the arm held out still.",
+      "items": [
+        {"name": "Dive weights, about 80 lb in all", "qty": "80 lb", "for": "Keeps the table from tipping. 120 to 150 lb for fast play.", "price": null, "price_kind": "not priced", "result": "fr3-table-ballast", "must": true},
+        {"name": "Straps or a shelf to fix the weights", "qty": "1 set", "for": "Weights must not slide or fall when the arm swings.", "price": null, "price_kind": "not priced", "result": "fr3-table-ballast", "must": true},
+        {"name": "M6 bolts through the tabletop, grade 8.8", "qty": "4", "for": "The manual's base bolts. Length = tabletop + plate + nut: measure the top first.", "price": null, "price_kind": "not priced", "result": "fr3-screws-in-wood", "must": true},
+        {"name": "Backing plate under the top, with large washers and lock nuts", "qty": "1", "for": "Spreads the pull so screws cannot tear out of a light top.", "price": null, "price_kind": "not priced", "result": "fr3-screws-in-wood", "must": true}
+      ]
+    },
+    {
+      "id": "connect",
+      "title": "To plug the arm into the Mac",
+      "why": "The MacBook has two USB-C ports and no Ethernet.",
+      "items": [
+        {"name": "USB-C hub with Ethernet and 100 W charging (e.g. Anker 555)", "qty": "1", "for": "Ethernet to the arm and charging from one port.", "price": 50, "price_kind": "quoted", "source": "fr3/docs/compute.md", "result": "fr3-which-computer", "must": true, "or": "A plain USB-C Ethernet adapter, about $23 to 26, if no cameras go on the Mac."},
+        {"name": "Cat6 cable, shielded, 3 m, latching", "qty": "1", "for": "Mac to the button-box port, 192.168.58.2.", "price": 8, "price_kind": "guess", "result": "fr3-which-port", "must": true}
+      ]
+    },
+    {
+      "id": "racket",
+      "title": "For the racket holder",
+      "why": "Version 5: two prints, six bolts, one hex key. Not printed yet.",
+      "items": [
+        {"name": "M6 x 12 socket screw with 11 mm washer", "qty": "4", "for": "Holder to the flange. Not longer: the manual allows 8 mm of thread.", "price": null, "price_kind": "not priced", "result": "fr3-racket-holder", "must": true},
+        {"name": "M6 x 35 socket screw, 12 mm washer and nut", "qty": "2", "for": "The lid that clamps the handle.", "price": null, "price_kind": "not priced", "result": "fr3-racket-holder", "must": true},
+        {"name": "Rubber sheet, 2 mm", "qty": "24 x 64 mm or more", "for": "Grip under the handle.", "price": null, "price_kind": "not priced", "result": "fr3-racket-holder", "must": true},
+        {"name": "Long-arm 5 mm hex key, 100 mm or longer", "qty": "1", "for": "Reaches every bolt past the handle.", "price": null, "price_kind": "not priced", "result": "fr3-racket-holder", "must": true},
+        {"name": "Wood screw, 4 x 30 mm, pan head", "qty": "2", "for": "Only if the racket slips.", "price": null, "price_kind": "not priced", "result": "fr3-racket-holder", "must": false},
+        {"name": "Black and white filament, PLA or PETG", "qty": "about 1 spool each", "for": "Body and lid with the markers printed in. PETG if the arm sits in the sun.", "price": null, "price_kind": "not priced", "result": "fr3-racket-holder", "must": false, "check": "You may have these already."},
+        {"name": "A table tennis racket", "qty": "1", "for": "Measure the handle's butt width and thickness before printing.", "price": null, "price_kind": "not priced", "result": "fr3-racket-holder", "must": true, "check": "You may have one already."}
+      ]
+    },
+    {
+      "id": "ball",
+      "title": "For balancing",
+      "why": "The first policy balances an orange ping pong ball.",
+      "items": [
+        {"name": "Orange ping pong balls, 40 mm", "qty": "a pack", "for": "The ball we chose. The tracker is being trained on orange.", "price": null, "price_kind": "not priced", "result": "fr3-ball-orange", "must": true, "check": "You may have these already."}
+      ]
+    },
+    {
+      "id": "later",
+      "title": "Later: before the arm runs without you nearby",
+      "why": "Not needed for first tests. Buy when you won't be beside the arm, or add a second camera.",
+      "items": [
+        {"name": "Refurbished Dell OptiPlex 7080 Micro, 16 GB, 256 GB", "qty": "1", "for": "Runs the arm, cameras and dashboard by the robot. Check it has an i5-10500T or better.", "price": 296, "price_kind": "quoted", "source": "fr3/docs/compute.md, 20 Oct 2026", "result": "fr3-which-computer", "must": false},
+        {"name": "USB 3 Ethernet adapter (TP-Link UE306)", "qty": "1", "for": "The computer's home-network side. Its built-in port goes to the robot.", "price": 20, "price_kind": "quoted", "source": "fr3/docs/compute.md, range $15 to 25", "result": "fr3-which-computer", "must": false},
+        {"name": "Second Cat6 cable, 3 m", "qty": "1", "for": "Computer to the router.", "price": 8, "price_kind": "guess", "result": "fr3-which-computer", "must": false},
+        {"name": "Small UPS", "qty": "1", "for": "The computer only, so a power blip does not drop the arm mid-move.", "price": 70, "price_kind": "guess", "result": "fr3-which-computer", "must": false},
+        {"name": "5-port switch (TP-Link TL-SG105)", "qty": "1", "for": "Home-network side only. Never between the computer and the robot.", "price": 20, "price_kind": "quoted", "source": "fr3/docs/compute.md", "result": "fr3-which-computer", "must": false}
+      ]
+    }
+  ],
+  "not_yet": [
+    {"name": "Cameras and stands", "why": "Still open: how many and where. The bay window behind the arm means glare.", "result": "fr3-cameras"},
+    {"name": "Markers for the table", "why": "Still open: which marker, how big, where.", "result": "fr3-marker"}
+  ]
+}

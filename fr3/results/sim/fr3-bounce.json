@@ -1,0 +1,28 @@
+{
+  "id": "fr3-bounce",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "How bouncy is our paddle and ball?",
+  "status": "open",
+  "why": "A bare printed paddle barely bounced on the SO-101, and it broke those policies. Drop a ball, film it, put the number in sim.",
+  "kind": "guess",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Rubber paddle",
+      "verdict": "ok",
+      "note": "bouncy, needs a mount"
+    },
+    {
+      "label": "Printed paddle",
+      "verdict": "ok",
+      "note": "barely bounced before"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "lab/content/experiments.json#string-bounce"
+  ],
+  "replaces": null
+}

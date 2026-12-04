@@ -1,0 +1,35 @@
+{
+  "id": "fr3-latency-real",
+  "area": "network",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "Command to arm takes about 80 ms, not 160 to 280",
+  "status": "open",
+  "why": "Measured on our arm: 78 to 82 ms at the halfway point of a 2 deg step, both transports, default settings. Better than the only figure we had, above the 60 ms target. Sampling is about 10 ms coarse.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Under 60 ms",
+      "verdict": "no",
+      "note": "target, not met yet"
+    },
+    {
+      "label": "60 to 100 ms",
+      "verdict": "ok",
+      "note": "ours: tune filter, queue, 4 ms"
+    },
+    {
+      "label": "Over 100 ms",
+      "verdict": "no",
+      "note": "would mean ServoMIT"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/comms/small-j6-xmlrpc-20261203-204812.json",
+    "out/fr3/comms/small-j6-udp-20261203-204826.json",
+    "fr3/docs/comms.md"
+  ],
+  "replaces": "fr3-latency"
+}

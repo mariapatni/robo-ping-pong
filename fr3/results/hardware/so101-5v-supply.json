@@ -1,0 +1,28 @@
+{
+  "id": "so101-5v-supply",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-10-18",
+  "title": "The weak, jammed arm was just on 5 V",
+  "status": "current",
+  "why": "The motors are the 12 V kind. On about 13 V the shoulder lifts at 3 to 13% load.",
+  "kind": "real",
+  "carries_over": "no",
+  "options": [
+    {
+      "label": "5 V",
+      "verdict": "no",
+      "note": "could not lift"
+    },
+    {
+      "label": "About 13 V",
+      "verdict": "best",
+      "note": "3 to 13% load"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "lab/content/research.json#weak-arm"
+  ],
+  "replaces": null
+}

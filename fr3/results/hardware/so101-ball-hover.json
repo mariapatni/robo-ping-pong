@@ -1,0 +1,28 @@
+{
+  "id": "so101-ball-hover",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-10-22",
+  "title": "Hovering under a ball: one clean reading, 6.6 mm off",
+  "status": "current",
+  "why": "The level face came under the ball all 16 times. Only one round measured the truth properly; the rest read too early.",
+  "kind": "real",
+  "carries_over": "unknown",
+  "options": [
+    {
+      "label": "The one ball that rested",
+      "verdict": "best",
+      "note": "6.6 mm"
+    },
+    {
+      "label": "The other 15 rounds",
+      "verdict": "no",
+      "note": "read while still held"
+    }
+  ],
+  "picture": "out/hw/ball_hover/20261022_114039/05_hover.jpg",
+  "evidence": [
+    "lab/content/experiments.json#ball-hover"
+  ],
+  "replaces": null
+}

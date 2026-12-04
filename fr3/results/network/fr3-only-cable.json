@@ -1,0 +1,32 @@
+{
+  "id": "fr3-only-cable",
+  "area": "network",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "Anything that moves the arm goes by cable",
+  "status": "current",
+  "why": "From afar you may watch, copy and train. The arm moves only with a person in the room at the e-stop.",
+  "kind": "guess",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Direct cable",
+      "verdict": "best"
+    },
+    {
+      "label": "Wi-Fi",
+      "verdict": "no",
+      "note": "one lost packet is a missed target"
+    },
+    {
+      "label": "Tailscale or internet",
+      "verdict": "no",
+      "note": "watching only"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/docs/compute.md"
+  ],
+  "replaces": null
+}

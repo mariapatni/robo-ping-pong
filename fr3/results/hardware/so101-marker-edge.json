@@ -1,0 +1,28 @@
+{
+  "id": "so101-marker-edge",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-10-19",
+  "title": "Throw away views where the marker's edge is doubtful",
+  "status": "current",
+  "why": "About 1 in 30 views reads a corner wrong: black on black, or cut by the picture's edge. Both kinds are rejected before refitting.",
+  "kind": "sim",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Keep every view",
+      "verdict": "no",
+      "note": "1 in 30 is wrong"
+    },
+    {
+      "label": "Reject edges and outliers",
+      "verdict": "best",
+      "note": "12 px margin, 3x the median"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "lab/content/research.json#back-marker-edge"
+  ],
+  "replaces": null
+}

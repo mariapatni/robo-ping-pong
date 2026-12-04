@@ -1,0 +1,28 @@
+{
+  "id": "fr3-robot-address",
+  "area": "network",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "Our cable reaches the arm at 192.168.57.2, not 58.2",
+  "status": "current",
+  "why": "Nothing answered at 58.2. With the Mac at 192.168.57.10 the arm pings in under 1 ms and ports 20003, 20004, 20005 and 8080 are open.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "192.168.58.2",
+      "verdict": "no",
+      "note": "silent on this cable"
+    },
+    {
+      "label": "192.168.57.2",
+      "verdict": "best",
+      "note": "Mac 192.168.57.10, USB adapter AX88179A"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/comms/test0-20261203-2004.json"
+  ],
+  "replaces": "fr3-which-port"
+}

@@ -1,0 +1,31 @@
+{
+  "id": "so101-colour-step",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-10-19",
+  "title": "Keep a colour step on the bed under half a layer",
+  "status": "current",
+  "why": "A deeper step leaves the second colour printing over air. Reasoned from the layer height.",
+  "kind": "guess",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "0.08 mm on the bed face",
+      "verdict": "best"
+    },
+    {
+      "label": "0.1 mm on faces printed upward",
+      "verdict": "ok"
+    },
+    {
+      "label": "Deeper than 0.1 mm on the bed",
+      "verdict": "no",
+      "note": "prints over air"
+    }
+  ],
+  "picture": "out/dashboard/prints/paddle_inlay.jpg",
+  "evidence": [
+    "lab/content/research.json#bed-relief"
+  ],
+  "replaces": null
+}

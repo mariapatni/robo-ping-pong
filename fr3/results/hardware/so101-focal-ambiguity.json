@@ -1,0 +1,27 @@
+{
+  "id": "so101-focal-ambiguity",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-10-18",
+  "title": "Paddle sightings cannot fix both lens and camera place",
+  "status": "current",
+  "why": "Fitting both from the same sightings swung between 53 and 104 degrees of view. Measure the lens on its own, then the place.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Lens and place together",
+      "verdict": "no",
+      "note": "3 to 36 cm errors"
+    },
+    {
+      "label": "Lens first, on a board",
+      "verdict": "best"
+    }
+  ],
+  "picture": "out/hw/cam_calibration/check.jpg",
+  "evidence": [
+    "lab/content/research.json#focal-ambiguity"
+  ],
+  "replaces": null
+}

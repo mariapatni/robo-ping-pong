@@ -1,0 +1,39 @@
+{
+  "id": "fr3-late-arm",
+  "area": "policy",
+  "robot": "fr3",
+  "date": "2026-11-25",
+  "title": "Can a policy hold the ball with a 280 ms arm delay?",
+  "status": "replaced",
+  "why": "The only real figure is 160 to 280 ms, from another arm. A rough model says yes with gentle pushes, not with hard ones. Next: train for 60 to 300 ms.",
+  "kind": "sim",
+  "carries_over": "unknown",
+  "options": [
+    {
+      "label": "Every 50 ms",
+      "verdict": "ok",
+      "note": "96% gentle, 64% hard pushes"
+    },
+    {
+      "label": "Every 100 ms",
+      "verdict": "ok",
+      "note": "91% gentle, 44% hard"
+    },
+    {
+      "label": "Every 200 ms",
+      "verdict": "ok",
+      "note": "59% gentle, 18% hard"
+    },
+    {
+      "label": "Plans of several tilts per beat",
+      "verdict": "ok",
+      "note": "0 to 3 points gained"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/balance/NEXT.md",
+    "fr3/balance/delay_model.py"
+  ],
+  "replaces": null
+}

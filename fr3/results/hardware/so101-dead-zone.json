@@ -1,0 +1,28 @@
+{
+  "id": "so101-dead-zone",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-11-13",
+  "title": "Tiny corrections vanish inside the motors",
+  "status": "current",
+  "why": "At factory settings no joint finishes a step under about half a degree. The balance policy asks for 0.02 to 0.1 degrees.",
+  "kind": "real",
+  "carries_over": "unknown",
+  "options": [
+    {
+      "label": "Steps under 0.5 degrees",
+      "verdict": "no",
+      "note": "not finished"
+    },
+    {
+      "label": "Model it in the sim",
+      "verdict": "best",
+      "note": "not done yet"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "docs/handoff-sim2real.md"
+  ],
+  "replaces": null
+}

@@ -1,0 +1,36 @@
+{
+  "id": "so101-best-early-version",
+  "area": "policy",
+  "robot": "so101",
+  "date": "2026-10-18",
+  "title": "Versions 3 to 6 are about equal; version 5 leads",
+  "status": "current",
+  "why": "30 random drops each, 60 s limit. Where the ball is dropped matters most: near the centre about 60% last, far out none do.",
+  "kind": "sim",
+  "carries_over": "no",
+  "options": [
+    {
+      "label": "Version 5",
+      "verdict": "best",
+      "note": "70% kept up a full minute"
+    },
+    {
+      "label": "Versions 3, 4, 6",
+      "verdict": "ok",
+      "note": "57%"
+    },
+    {
+      "label": "Version 7",
+      "verdict": "no",
+      "note": "43%, its last save was a dip"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "lab/content/research.json#best-version",
+    "lab/content/experiments.json#keepup-v1-v7",
+    "out/eval_versions/v5.txt",
+    "out/keepup_v5.mp4"
+  ],
+  "replaces": null
+}

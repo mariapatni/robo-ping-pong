@@ -1,0 +1,28 @@
+{
+  "id": "so101-lens-proof",
+  "area": "sim",
+  "robot": "so101",
+  "date": "2026-10-18",
+  "title": "Lens calibration works in sim, not yet under a millimetre",
+  "status": "current",
+  "why": "The fit is 0.06 to 0.08 px. A plain lens gives 0.8 mm; a strongly bent one 1.4 to 2.3 mm.",
+  "kind": "sim",
+  "carries_over": "unknown",
+  "options": [
+    {
+      "label": "Plain lens",
+      "verdict": "best",
+      "note": "0.75 to 0.86 mm"
+    },
+    {
+      "label": "Strongly bent lens",
+      "verdict": "no",
+      "note": "1.4 to 2.3 mm"
+    }
+  ],
+  "picture": "out/hw/sim_intrinsics/20261018_193128/views.jpg",
+  "evidence": [
+    "lab/content/experiments.json#lens-proof"
+  ],
+  "replaces": null
+}

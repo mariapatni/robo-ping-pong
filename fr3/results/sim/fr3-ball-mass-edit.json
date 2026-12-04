@@ -1,0 +1,18 @@
+{
+  "id": "fr3-ball-mass-edit",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-11-25",
+  "title": "Editing a loaded ball's mass leaves it rolling like before",
+  "status": "current",
+  "why": "MuJoCo moves a lone ball with a mass it worked out at load. Our hollow ball rolled like a solid one, 19% too quick, in the first three policies.",
+  "kind": "sim",
+  "carries_over": "yes",
+  "options": [
+    {"label": "Hollow in the scene file, dof_M0 set with the mass", "verdict": "best", "note": "rolls at 3/5 of the slope"},
+    {"label": "Edit the body's mass and inertia", "verdict": "no", "note": "also turns weight into gravity"}
+  ],
+  "picture": null,
+  "evidence": ["fr3/balance/ball.py", "tests/test_fr3_balance.py", "out/fr3/balance/eval-solid-ball.json"],
+  "replaces": null
+}

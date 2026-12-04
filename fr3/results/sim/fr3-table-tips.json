@@ -1,0 +1,37 @@
+{
+  "id": "fr3-table-tips",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "A light coffee table tips if the arm moves fast",
+  "status": "current",
+  "why": "Clamp or weigh it down. Table weight and legs are guesses. Checked by hand: about 40 N m on the base at rest, 84 when one joint moves fast.",
+  "kind": "sim",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Clamp or weigh it down",
+      "verdict": "best"
+    },
+    {
+      "label": "One joint from rest",
+      "verdict": "ok",
+      "note": "tips at 1293 deg/s²"
+    },
+    {
+      "label": "All six from rest",
+      "verdict": "no",
+      "note": "tips at 743 deg/s²"
+    },
+    {
+      "label": "All six at full speed",
+      "verdict": "no",
+      "note": "tips every table tried"
+    }
+  ],
+  "picture": "out/fr3/bench/mount/mount.png",
+  "evidence": [
+    "out/fr3/bench/mount"
+  ],
+  "replaces": null
+}

@@ -1,0 +1,28 @@
+{
+  "id": "so101-mujoco-centre",
+  "area": "sim",
+  "robot": "so101",
+  "date": "2026-10-18",
+  "title": "MuJoCo's picture centre has the opposite sign to OpenCV's",
+  "status": "current",
+  "why": "And its pixels are counted from their middles. With both right, a rendered picture matches the maths.",
+  "kind": "sim",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Same sign as OpenCV",
+      "verdict": "no"
+    },
+    {
+      "label": "Opposite sign, half a pixel",
+      "verdict": "best",
+      "note": "0.04 px"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "lab/content/research.json#mujoco-principal",
+    "sim/cameras.py"
+  ],
+  "replaces": null
+}

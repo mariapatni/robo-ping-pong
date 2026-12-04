@@ -89,5 +89,5 @@ holds indefinitely.
 - The user handles the arm during tests: say before any motion.
 - Torque cap 0.8 while playing. The arm folds on stop.
 - One process on the servo bus at a time. Check `tmux ls` (session `so101`) first.
-- The lab dashboard is at localhost:8800. Report long jobs through `lab.live.Live`.
+- The lab dashboard is at localhost:8801. Report long jobs through `lab.live.Live`.
 - Nothing from today is committed: offer to commit.

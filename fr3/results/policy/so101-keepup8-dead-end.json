@@ -1,0 +1,29 @@
+{
+  "id": "so101-keepup8-dead-end",
+  "area": "policy",
+  "robot": "so101",
+  "date": "2026-10-22",
+  "title": "More training on the real paddle made version 8 worse",
+  "status": "dead-end",
+  "why": "It started from version 5 on the bigger, deader paddle. Its best test was its very first one, so it was stopped.",
+  "kind": "sim",
+  "carries_over": "unknown",
+  "options": [
+    {
+      "label": "At the start",
+      "verdict": "best",
+      "note": "94.7 s of 300"
+    },
+    {
+      "label": "After 16 million steps",
+      "verdict": "no",
+      "note": "about 55 s"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "lab/content/experiments.json#keepup-v8",
+    "policies/keepup/v8/best.json"
+  ],
+  "replaces": null
+}

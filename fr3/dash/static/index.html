@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FR3 lab notebook</title>
+<link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="#live" aria-label="FR3 lab notebook">
+    <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><path d="M9 34V24l9-11 9 5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="31.5" cy="20" r="5.2" class="mark-paddle"/><circle cx="32" cy="8" r="2.6" class="mark-ball"/><path d="M4 35h11" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>
+    <span>FR3 lab notebook</span>
+  </a>
+  <nav id="tabs" aria-label="Pages">
+    <a href="#live" data-tab="live">Live</a>
+    <a href="#policies" data-tab="policies">Policies</a>
+    <a href="#results" data-tab="results">Results</a>
+    <a href="#rules" data-tab="rules">Rules</a>
+    <a class="archive" href="http://localhost:8801" target="_blank" rel="noreferrer" title="The old dashboard: everything from the first arm">SO-101 archive ↗</a>
+  </nav>
+</header>
+<main id="page"></main>
+<div id="drawer-root"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="tip" class="tip" hidden></div>
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>

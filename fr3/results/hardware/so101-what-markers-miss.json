@@ -1,0 +1,29 @@
+{
+  "id": "so101-what-markers-miss",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-10-19",
+  "title": "Paddle markers miss two arm errors, and neither moves the paddle",
+  "status": "current",
+  "why": "A base turn looks like the camera turning, and a twisted paddle looks like a wrist offset. A marker on the base would settle the first.",
+  "kind": "sim",
+  "carries_over": "unknown",
+  "options": [
+    {
+      "label": "Paddle markers only",
+      "verdict": "ok",
+      "note": "two errors stay hidden"
+    },
+    {
+      "label": "Add a marker on the base",
+      "verdict": "best",
+      "note": "not tried"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "lab/content/research.json#handeye-observability",
+    "hw/handeye.py"
+  ],
+  "replaces": null
+}

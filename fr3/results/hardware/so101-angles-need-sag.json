@@ -1,0 +1,27 @@
+{
+  "id": "so101-angles-need-sag",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-10-22",
+  "title": "Turning sim angles into real ones needs the sag too",
+  "status": "current",
+  "why": "With offsets alone, the sim's start pose left the real paddle low and tilted. Add gravity sag and hidden play.",
+  "kind": "real",
+  "carries_over": "unknown",
+  "options": [
+    {
+      "label": "Offsets only",
+      "verdict": "no",
+      "note": "3 cm low, 7.5 degrees tilted"
+    },
+    {
+      "label": "Add sag and play",
+      "verdict": "best"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "lab/content/experiments.json#play-policy"
+  ],
+  "replaces": null
+}

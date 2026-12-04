@@ -1,0 +1,34 @@
+{
+  "id": "fr3-firmware-3-9",
+  "area": "network",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "Controller runs 3.9 (V3.9.25-QX): UDP streaming yes, tuning no",
+  "status": "current",
+  "why": "Read from the arm. 3.9 is past 3.9.4, so UDP ServoJ should work; per-joint gains need 4.0.1, so ServoMoveStart takes no gains here.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Older than 3.9.4",
+      "verdict": "no",
+      "note": "not ours"
+    },
+    {
+      "label": "3.9.4 to 4.0",
+      "verdict": "best",
+      "note": "ours: web v3.9.5, controller V3.9.25-QX"
+    },
+    {
+      "label": "4.0.1 or newer",
+      "verdict": "no",
+      "note": "would need an update"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/comms/test0-20261203-2004.json",
+    "fr3/comms/read_state.py"
+  ],
+  "replaces": "fr3-firmware"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "so101-keepup9-peak",
+  "area": "policy",
+  "robot": "so101",
+  "date": "2026-10-22",
+  "title": "Version 9 peaked early, then slowly forgot",
+  "status": "current",
+  "why": "A paddle that barely bounces needs a swing. It learned that fast, and kept getting worse after. Keep the best save, not the last.",
+  "kind": "sim",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "At 22 million steps",
+      "verdict": "best",
+      "note": "172.7 s of 300"
+    },
+    {
+      "label": "At 34 million steps",
+      "verdict": "no",
+      "note": "111.9 s"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "lab/content/experiments.json#keepup-v9",
+    "policies/keepup/v9/best.json"
+  ],
+  "replaces": null
+}

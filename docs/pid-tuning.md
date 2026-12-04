@@ -95,3 +95,27 @@ Pass: every joint deadband <= 0.25-0.5 deg at all three poses, overshoot
 |---|---|---|---|---|---|
 | elbow | P16 D32 I0 (factory) | > 1 deg (fails 2 deg half the time) | 136 ms | 249 ms | ~1.2 deg |
 | elbow | P32 D32 I0 | ~1 deg (45%) | 24 ms | 79 ms | ~0.55 deg |
+
+First full run, 2026-11-13 (`out/hw/pid_tune_20261113_204703/`), now written to arm 2's servos.
+"Landed" = the share of steps that ended within 1 encoder tick of the target, for steps of
+0.25 / 0.5 / 1 / 2 / 5 deg:
+
+| Joint | Tuned gains | Landed (factory) | Landed (tuned) | Worst steady offset |
+|---|---|---|---|---|
+| wrist flex | P120 D53 I8 | 0 / 12 / 25 / 12 / 25% | **100% at every size** | 0.07 deg (was 0.57) |
+| wrist roll | P24 D48 I0 | 14 / 0 / 0 / 0 / 0% | 71 / 88 / 100 / 100 / 88% | 0.14 deg (was 0.28) |
+| pan | P16 D32 I0 (factory kept) | 57 / 62 / 100 / 100 / 100% | same | 0.18 deg |
+| elbow | P32 D48 I4 | - | 57 / 38 / 0 / 38 / 100% | 0.34 deg |
+| lift | P16 D0 I2 | 0 / 38 / 25 / 88 / 100% | 57 / 50 / 25 / 0 / 100% | 0.36 deg |
+
+**These gains are NOT safe: reverted to factory on 2026-11-13.** Wrist flex P120 D53 I8 goes
+unstable away from the tuning pose. During a camera calibration it shook at 12 Hz, 36 ticks
+(3.2 deg) peak-to-peak, at pose [-1.057, -0.616, 0.671, 1.347, 0.805] (wrist flex bent to 77 deg).
+The elbow (8 ticks), wrist roll (9) and lift (6) shook at the same 12 Hz, but only because wrist
+flex shook them. Logged by `hw.stag_calibrate --gains` in `out/hw/stag_cal/<run>/joints.npz`.
+Any gains must pass the step test at several poses (calibration poses included) before use.
+
+Caveat: the hold check (fail past 4 ticks peak-to-peak) rejected 20 settings on elbow and lift,
+and lift's factory gains with them (0.79 deg p-p but only 0.08 deg std: a late jump, not an
+oscillation). It is probably too strict, and it stopped the P sweep early on pan, lift and elbow.
+Re-tune those three with the hold judged on spread (std), not peak-to-peak.

@@ -1,0 +1,27 @@
+{
+  "id": "so101-control-30hz",
+  "area": "policy",
+  "robot": "so101",
+  "date": "2026-10-12",
+  "title": "Control the arm at 30 Hz, not 50",
+  "status": "replaced",
+  "why": "One serial wire is shared by five motors. At 1.8 m/s the ball moves 60 mm between decisions, so training varied the rate.",
+  "kind": "guess",
+  "carries_over": "no",
+  "options": [
+    {
+      "label": "30 Hz",
+      "verdict": "best",
+      "note": "what we thought the wire could carry"
+    },
+    {
+      "label": "50 Hz",
+      "verdict": "no"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "lab/content/research.json#control-rate"
+  ],
+  "replaces": null
+}

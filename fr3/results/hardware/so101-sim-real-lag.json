@@ -1,0 +1,29 @@
+{
+  "id": "so101-sim-real-lag",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-10-18",
+  "title": "Real motors lag the sim by 0.1 to 0.27 s",
+  "status": "current",
+  "why": "Typical errors are 1 to 11 degrees, worst at the elbow and base. Load stays near 25%, so it is slow response, not weakness.",
+  "kind": "real",
+  "carries_over": "unknown",
+  "options": [
+    {
+      "label": "Trust the sim's fast motors",
+      "verdict": "no",
+      "note": "0.1 to 0.27 s too quick"
+    },
+    {
+      "label": "Use the measured response",
+      "verdict": "best"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "lab/content/research.json#sim-real-lag",
+    "lab/content/experiments.json#mirror",
+    "out/hw/mirror_20261018_145428/mirror.mp4"
+  ],
+  "replaces": null
+}

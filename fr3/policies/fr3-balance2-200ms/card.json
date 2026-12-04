@@ -1,0 +1,199 @@
+{
+  "id": "fr3-balance2-200ms",
+  "name": "Balance 2, every 200 ms",
+  "task": "balance",
+  "robot": "fr3",
+  "date": "2026-11-28",
+  "status": "deployable",
+  "parent": "fr3-balance-200ms",
+  "sample": false,
+  "one_line": "Keeps a ball on the paddle even if the arm is slow, deciding five times a second.",
+  "eli5": "Imagine keeping a marble on a plate, but you may only look and tilt five times a second. Your arm is slow to start, so you act on where the marble will be. Someone tells you how slow.",
+  "different": [
+    "Practised with a hollow ball, arm 60 to 300 ms late",
+    "Is told the arm's delay, as one extra input",
+    "Remembers 12 looks, not 8"
+  ],
+  "glossary": {
+    "beat": "one look and one answer, every 200 ms",
+    "inference": "the network working out its answer"
+  },
+  "inputs": [
+    {
+      "name": "Ball on the paddle, last 12 looks",
+      "size": 24,
+      "unit": "fraction of 8 cm",
+      "from": "camera"
+    },
+    {
+      "name": "Its own last 12 answers",
+      "size": 24,
+      "unit": "fraction of 6°",
+      "from": "policy"
+    },
+    {
+      "name": "Paddle tilt now",
+      "size": 2,
+      "unit": "fraction of 6°",
+      "from": "encoders"
+    },
+    {
+      "name": "Ball place, slow average",
+      "size": 2,
+      "unit": "fraction of 8 cm",
+      "from": "camera"
+    },
+    {
+      "name": "Arm's delay, as measured",
+      "size": 1,
+      "unit": "fraction of 300 ms",
+      "from": "a test"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "Paddle tilt, sideways and forwards",
+      "size": 2,
+      "unit": "fraction of 6°",
+      "to": "joints 6 and 4"
+    }
+  ],
+  "flow": {
+    "nodes": [
+      {
+        "id": "cam",
+        "label": "Camera",
+        "sub": "orange ball",
+        "kind": "sense"
+      },
+      {
+        "id": "enc",
+        "label": "Encoders",
+        "sub": "6 joints",
+        "kind": "sense"
+      },
+      {
+        "id": "net",
+        "label": "Policy",
+        "sub": "asked every 200 ms",
+        "kind": "think"
+      },
+      {
+        "id": "gate",
+        "label": "Beat gate",
+        "sub": "waits for the beat",
+        "kind": "guard"
+      },
+      {
+        "id": "lim",
+        "label": "Limiter",
+        "sub": "40°/s at most",
+        "kind": "guard"
+      },
+      {
+        "id": "arm",
+        "label": "FR3 wrist",
+        "sub": "joints 4 and 6",
+        "kind": "act"
+      }
+    ],
+    "edges": [
+      {
+        "from": "cam",
+        "to": "net",
+        "label": "ball place"
+      },
+      {
+        "from": "enc",
+        "to": "net",
+        "label": "tilt"
+      },
+      {
+        "from": "net",
+        "to": "gate",
+        "label": "tilt wanted"
+      },
+      {
+        "from": "gate",
+        "to": "lim",
+        "label": "one per 200 ms"
+      },
+      {
+        "from": "lim",
+        "to": "arm",
+        "label": "safe targets"
+      },
+      {
+        "from": "arm",
+        "to": "enc",
+        "label": "moves"
+      }
+    ]
+  },
+  "network": [
+    {
+      "label": "Input",
+      "size": 53
+    },
+    {
+      "label": "Hidden",
+      "size": 64,
+      "act": "tanh"
+    },
+    {
+      "label": "Hidden",
+      "size": 64,
+      "act": "tanh"
+    },
+    {
+      "label": "Output",
+      "size": 2
+    }
+  ],
+  "training": {
+    "algo": "PPO",
+    "steps": 1081344,
+    "loss_label": "Training loss",
+    "score_label": "Mean seconds over 96 tries in sim, stopped at 20"
+  },
+  "results": [
+    {
+      "label": "Kept 20 s, arm 280 ms late, gentle pushes",
+      "value": 35,
+      "unit": "% of 192 tries",
+      "kind": "sim"
+    },
+    {
+      "label": "Same, arm 100 ms late",
+      "value": 66,
+      "unit": "% of 192 tries",
+      "kind": "sim"
+    },
+    {
+      "label": "One answer every",
+      "value": 200,
+      "unit": "ms",
+      "kind": "spec"
+    },
+    {
+      "label": "Slowest of 300 answers, this Mac",
+      "value": 1.4,
+      "unit": "ms",
+      "kind": "real"
+    }
+  ],
+  "deploy": {
+    "entry": "deploy:make",
+    "weights": "weights.npz",
+    "rate_hz": 5.0,
+    "beat_ms": 200,
+    "needs_calibration": true,
+    "needs_ball": true,
+    "max_joint_speed_deg_s": 40,
+    "targets": [
+      "sim"
+    ],
+    "sim_delay_ms": 280
+  },
+  "clip_note": "Sim, real speed, arm 280 ms late, gently pushed every few seconds, fell at 1 s"
+}

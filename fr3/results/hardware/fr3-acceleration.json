@@ -1,0 +1,28 @@
+{
+  "id": "fr3-acceleration",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "Acceleration is the FR3's limit, not top speed",
+  "status": "current",
+  "why": "At the manual's 360 deg/s² a 15 degree flick reaches only 104 of 180 deg/s. The true limit is not published.",
+  "kind": "guess",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Plan around acceleration",
+      "verdict": "best"
+    },
+    {
+      "label": "Plan around 180 deg/s",
+      "verdict": "no",
+      "note": "needs 45 degrees of run-up"
+    }
+  ],
+  "picture": "out/fr3/bench/bandwidth/bandwidth.png",
+  "evidence": [
+    "fr3/docs/specs.md",
+    "out/fr3/bench/bandwidth"
+  ],
+  "replaces": null
+}

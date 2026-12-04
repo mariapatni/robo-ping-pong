@@ -1,0 +1,28 @@
+{
+  "id": "fr3-late-points",
+  "area": "network",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "What does the arm do when a command arrives late?",
+  "status": "open",
+  "why": "Not documented: it may stutter, hold or fault. A small queue hides it, but every spare point costs 8 ms of delay.",
+  "kind": "spec",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "No spare points",
+      "verdict": "ok",
+      "note": "fastest, risky"
+    },
+    {
+      "label": "Two spare points",
+      "verdict": "ok",
+      "note": "16 ms slower, smoother"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/docs/comms.md"
+  ],
+  "replaces": null
+}

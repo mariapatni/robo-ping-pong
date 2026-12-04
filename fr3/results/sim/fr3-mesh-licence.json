@@ -1,0 +1,28 @@
+{
+  "id": "fr3-mesh-licence",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "May we publish the arm model?",
+  "status": "open",
+  "why": "FAIRINO states no licence for the shapes, and our repo looks public. Keep them off GitHub until we know.",
+  "kind": "spec",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Keep them private",
+      "verdict": "ok",
+      "note": "what we do now"
+    },
+    {
+      "label": "Ask FAIRINO",
+      "verdict": "ok",
+      "note": "one email"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/sim/models/README.md"
+  ],
+  "replaces": null
+}

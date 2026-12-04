@@ -1,0 +1,33 @@
+{
+  "id": "fr3-which-beat",
+  "area": "policy",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "How often should the first real policy decide?",
+  "status": "open",
+  "why": "The network is quick, but camera, ball finding and the arm's delay are not measured. Three beats get the same practice; answers always wait for the beat.",
+  "kind": "sim",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Every 50 ms",
+      "verdict": "ok",
+      "note": "training queued"
+    },
+    {
+      "label": "Every 100 ms",
+      "verdict": "ok",
+      "note": "trained"
+    },
+    {
+      "label": "Every 200 ms",
+      "verdict": "ok",
+      "note": "training"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/balance/README.md"
+  ],
+  "replaces": null
+}

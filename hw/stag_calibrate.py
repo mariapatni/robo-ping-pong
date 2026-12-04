@@ -56,6 +56,10 @@ PADDLE_ROLL = 0.0
 F_GUESS = 900.0
 APPROACH = 0.05  # rad: each pose is reached from this far below
 STILL_PX = 0.4  # corner spread (px) over FRAMES that counts as the paddle at rest
+TABLE_MM = 60.0  # no pose or move may bring the paddle or arm nearer the table than this
+GAINS_FILE = None  # --gains: a pid_tune best.json to run under (reverted to factory at the end)
+OSC_TICKS = 6  # --osc-ticks: a joint swinging more than this peak-to-peak while settled stops the run
+JOINT_NAMES = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll")
 SETTLE_S = 2.0  # s still before the frames are taken: 1 s left some views ringing (user, 2026-10-22)
 FRAMES = 15  # frames averaged per pose: corner noise ~0.5 px a frame -> ~0.15
 
@@ -298,6 +302,69 @@ def run(n1: int, n2: int, held_frac: float, seed: int, speed: float, out: Path) 
     K0 = np.array([[F_GUESS, 0, 640.0], [0, F_GUESS, 360.0], [0, 0, 1]])
     watch = Watcher(live)
     arm = SO101(check=SimCheck(paddle=tagged_paddle()), log=lambda s: None)
+    from .table_clearance import Clearance
+    clearance = Clearance()  # the real gap to the table, through the latest calibration
+    out.mkdir(parents=True, exist_ok=True)
+    # Every encoder read (through arm.ticks) and every command, stamped, with the pose being
+    # visited: an aborted run still shows which joint moved where (joints.npz).
+    rec = {"t": [], "ticks": [], "label": [], "cmd_t": [], "cmd": []}
+    t_rec0 = time.perf_counter()
+    cur = {"label": "start"}
+    _ticks, _write = arm.ticks, arm.write_ticks
+
+    def ticks_logged():
+        v = _ticks()
+        rec["t"].append(time.perf_counter() - t_rec0)
+        rec["ticks"].append(np.array(v, float))
+        rec["label"].append(cur["label"])
+        return v
+
+    def write_logged(tk):
+        rec["cmd_t"].append(time.perf_counter() - t_rec0)
+        rec["cmd"].append(np.array(tk, float))
+        return _write(tk)
+
+    arm.ticks, arm.write_ticks = ticks_logged, write_logged
+    tuned = json.loads(Path(GAINS_FILE).read_text()) if GAINS_FILE else {}
+    factory = {"P": 16, "D": 32, "I": 0, "punch": 16}
+    regs = {"P": (21, 1), "D": (22, 1), "I": (23, 1), "punch": (24, 2)}
+
+    def set_gains(name, g):
+        sid = JOINT_NAMES.index(name) + 1
+        arm.bus.write(sid, (55, 1), 0)
+        for k, v in g.items():
+            arm.bus.write(sid, regs[k], int(v))
+        arm.bus.write(sid, (55, 1), 1)
+
+    for name, r in tuned.items():
+        set_gains(name, r["gains"])
+    if tuned:
+        log("running under tuned gains: " + ", ".join(f"{n} {r['gains']}" for n, r in tuned.items()))
+
+    swings = []
+
+    def settle_watch(phase, k, qc):
+        """SETTLE_S of encoder reads at the bus's full rate in place of a sleep; stop the run if
+        any joint swings past OSC_TICKS peak-to-peak in the last second (a gain gone unstable)."""
+        cur["label"] = f"{phase} {k + 1} settle"
+        t0 = time.perf_counter()
+        buf = []
+        while time.perf_counter() - t0 < SETTLE_S:
+            buf.append((time.perf_counter() - t0, np.array(arm.ticks(), float)))
+        tt = np.array([b[0] for b in buf])
+        tk = np.array([b[1] for b in buf])
+        late = tk[tt > SETTLE_S - 1.0] if (tt > SETTLE_S - 1.0).sum() > 5 else tk
+        ptp = np.ptp(late, axis=0).astype(int)
+        log(f"  {phase} {k + 1}: pose {np.round(qc, 3).tolist()}  settled p-p ticks "
+            + " ".join(f"{JOINT_NAMES[j].split('_')[-1]} {ptp[j]}" for j in range(5)))
+        bad = [j for j in range(5) if ptp[j] > OSC_TICKS]
+        if bad:
+            arm.hold()
+            for name in tuned:
+                set_gains(name, factory)
+            raise Oscillating(f"{phase} {k + 1}: oscillating - "
+                               + ", ".join(f"{JOINT_NAMES[j]} {ptp[j]} ticks p-p" for j in bad)
+                               + f" at pose {np.round(qc, 3).tolist()}; every tuned joint set back to factory")
     # The planner keeps inside the sim's limits and the arm's own, with room.
     a, b = arm.to_rad(arm.lo), arm.to_rad(arm.hi)
     lo = np.maximum(arm.check.lower, np.minimum(a, b) + 0.05)
@@ -342,6 +409,10 @@ def run(n1: int, n2: int, held_frac: float, seed: int, speed: float, out: Path) 
                 # 0.2-0.6 deg hysteresis (hw.actuator_verify, 12 V) is the
                 # same in every view; approached one way they repeat to a tick.
                 qc = command(q)
+                cur["label"] = f"{phase} {k + 1} move"
+                gap, who = clearance.path_min_mm(arm.q(), qc)
+                if gap < TABLE_MM:
+                    raise RuntimeError(f"refused: the {who} would pass {gap:.0f} mm above the table")
                 pre = qc - [0, APPROACH, APPROACH, APPROACH, APPROACH]
                 pre[4] = max(pre[4], lo[4])
                 arm.move_to(pre, speed=speed)
@@ -350,7 +421,17 @@ def run(n1: int, n2: int, held_frac: float, seed: int, speed: float, out: Path) 
                 arm.hold()
                 log(f"  {phase} {k + 1}: skipped ({str(e)[:90]})")
                 continue
-            time.sleep(SETTLE_S)  # let the paddle stop ringing
+            try:
+                settle_watch(phase, k, qc)  # let the paddle stop ringing, and watch every joint do it
+            except Oscillating as e:
+                # On factory gains a joint can limit-cycle at a pose (the elbow bent back past
+                # ~-75 deg, 2026-11-14): skip that pose, stop only if it keeps happening.
+                # Under tuned gains any swing still ends the run.
+                swings.append(str(e))
+                if tuned or len(swings) >= 3:
+                    raise
+                log(f"  {phase} {k + 1}: skipped - {e}")
+                continue
             # The encoders stop within 2 s, but the paddle can still swing in
             # the play after them: look again while the corners still move.
             for _ in range(3):
@@ -437,7 +518,10 @@ def run(n1: int, n2: int, held_frac: float, seed: int, speed: float, out: Path) 
         batch, b = 8, 0
         while b * batch < n1 + n2:
             half = min(0.3 + 0.25 * b, 2.0)
-            blo, bhi = np.maximum(lo, q_found - half), np.minimum(hi, q_found + half)
+            # Centred on the nearest pose inside the working range: the marker can be read
+            # first while still folded, outside it, which would leave an empty window.
+            qc0 = np.clip(q_found, lo, hi)
+            blo, bhi = np.maximum(lo, qc0 - half), np.minimum(hi, qc0 + half)
             # Roll has no stops in the model: its range is checked per pose on
             # the arm's side of the flip (`reachable`).
             blo[4], bhi[4] = q_found[4] - half, q_found[4] + half
@@ -446,6 +530,8 @@ def run(n1: int, n2: int, held_frac: float, seed: int, speed: float, out: Path) 
 
             def check_view(q, tid, fitted=fitted, cam_pos=cam_pos):
                 if not reachable(q) or not world.unblocked(q, tid, cam_pos):
+                    return False
+                if clearance.lowest_mm(command(q))[0] < TABLE_MM:  # paddle kept well off the table
                     return False
                 if fitted is None:
                     return True
@@ -463,6 +549,9 @@ def run(n1: int, n2: int, held_frac: float, seed: int, speed: float, out: Path) 
                 continue
             visit(plan, f"batch {b + 1}")
             b += 1
+            # saved every batch, so a stopped run can still be solved (--refit)
+            (out / "views.json").write_text(json.dumps([{"q": v.q.tolist(), "corners": v.corners.tolist()}
+                                                        for v in views]))
             if len(views) >= 8:
                 watch.text = [f"refitting on {len(views)} views"]
                 xs, st = fit(views, world.kin, world.tags, K0, log=lambda s: None, lens=True)
@@ -480,6 +569,12 @@ def run(n1: int, n2: int, held_frac: float, seed: int, speed: float, out: Path) 
             arm.fold()
         finally:
             arm.torque(False)
+            for name in tuned:
+                set_gains(name, factory)
+            np.savez(out / "joints.npz", t=np.array(rec["t"]), ticks=np.array(rec["ticks"]),
+                     label=np.array(rec["label"]), cmd_t=np.array(rec["cmd_t"]), cmd=np.array(rec["cmd"]))
+            if tuned:
+                log("tuned gains reverted to factory; joint log in joints.npz")
     (out / "roll_flip.json").write_text(json.dumps({"roll_flip_rad": flip}))
     (out / "views.json").write_text(json.dumps([{"q": v.q.tolist(), "corners": v.corners.tolist()} for v in views]))
     for k, img in enumerate(images):
@@ -727,6 +822,10 @@ def solve(views, images, held_frac, seed, out: Path, log, live=None, watch=None,
     return res
 
 
+class Oscillating(RuntimeError):
+    pass
+
+
 def refit(run: Path, held_frac: float, seed: int) -> int:
     from lab.live import Live
     from .handeye import View
@@ -751,8 +850,11 @@ def main(argv=None) -> int:
     p.add_argument("--fps", type=int, default=FPS, help="camera frame rate (30, 60, 80, 120, ...; 1280x720)")
     p.add_argument("--paddle-roll", type=float, default=PADDLE_ROLL, help="paddle roll on the wrist vs the CAD, deg")
     p.add_argument("--f-guess", type=float, default=F_GUESS, help="first guess at the focal length, px at 1280x720")
+    p.add_argument("--gains", default=None, help="run under a pid_tune best.json (reverted to factory after)")
+    p.add_argument("--osc-ticks", type=int, default=OSC_TICKS, help="stop if a settled joint swings past this")
     a = p.parse_args(argv)
-    globals().update(CAMERA=a.camera, FPS=a.fps, F_GUESS=a.f_guess, PADDLE_ROLL=a.paddle_roll)
+    globals().update(CAMERA=a.camera, FPS=a.fps, F_GUESS=a.f_guess, PADDLE_ROLL=a.paddle_roll,
+                     GAINS_FILE=a.gains, OSC_TICKS=a.osc_ticks)
     if a.preview:
         return preview(a.seconds)
     if a.refit:

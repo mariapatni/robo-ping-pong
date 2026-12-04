@@ -1,0 +1,29 @@
+{
+  "id": "fr3-mac-timing",
+  "area": "network",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "The Mac keeps time, if it asks for real-time",
+  "status": "current",
+  "why": "20 s at 125 Hz. Worst lateness 44 µs in the repeat. macOS promises nothing, and 20 s cannot show a rare stall.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Real-time thread",
+      "verdict": "best",
+      "note": "0 commands lost"
+    },
+    {
+      "label": "Plain Python sleep",
+      "verdict": "no",
+      "note": "7 to 11 lost"
+    }
+  ],
+  "picture": "out/fr3/compute/mac_jitter.png",
+  "evidence": [
+    "fr3/docs/compute.md",
+    "out/fr3/compute/results.json"
+  ],
+  "replaces": null
+}

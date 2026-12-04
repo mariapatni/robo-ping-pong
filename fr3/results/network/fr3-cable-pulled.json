@@ -1,0 +1,28 @@
+{
+  "id": "fr3-cable-pulled",
+  "area": "network",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "Does the arm stop when the cable is pulled?",
+  "status": "open",
+  "why": "Nobody knows; it is not documented. No policy runs until we have tested it slowly, with a hand on the e-stop.",
+  "kind": "guess",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "It stops by itself",
+      "verdict": "ok"
+    },
+    {
+      "label": "It keeps moving",
+      "verdict": "ok",
+      "note": "then no ball games"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/docs/compute.md",
+    "fr3/docs/comms.md"
+  ],
+  "replaces": null
+}

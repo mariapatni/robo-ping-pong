@@ -1,0 +1,33 @@
+{
+  "id": "fr3-sim-guesses",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "How quick, strong and late is the real arm?",
+  "status": "open",
+  "why": "Servo speed, delay and strength are guesses until we measure. Delay matters most.",
+  "kind": "guess",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Servo loop, 20 Hz",
+      "verdict": "ok",
+      "note": "guess"
+    },
+    {
+      "label": "Delay, 8 ms",
+      "verdict": "ok",
+      "note": "optimistic guess"
+    },
+    {
+      "label": "Strength, 110 to 20 N m",
+      "verdict": "ok",
+      "note": "guess"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/bench/summary.md"
+  ],
+  "replaces": null
+}

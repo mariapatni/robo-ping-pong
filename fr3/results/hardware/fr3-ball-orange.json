@@ -1,0 +1,28 @@
+{
+  "id": "fr3-ball-orange",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "The ball is orange",
+  "status": "current",
+  "why": "Chosen for the real setup. The arm's orange-red rings clash, so the tracker should only look where the paddle is. Not tried yet.",
+  "kind": "guess",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Orange, look only at the paddle",
+      "verdict": "best",
+      "note": "tracker not built yet"
+    },
+    {
+      "label": "White",
+      "verdict": "no",
+      "note": "lost in bright light"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/balance/ball.py"
+  ],
+  "replaces": "fr3-ball-colour"
+}

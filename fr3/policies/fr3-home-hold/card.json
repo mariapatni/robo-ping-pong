@@ -1,0 +1,106 @@
+{
+  "id": "fr3-home-hold",
+  "name": "Go home and hold",
+  "task": "hold",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "status": "deployable",
+  "parent": null,
+  "sample": true,
+  "one_line": "Glides back to the home pose and stays there.",
+  "eli5": "Like putting your arm back on the armrest. It moves slowly, then stays perfectly still.",
+  "different": [
+    "Our first FR3 example, written by hand, not trained"
+  ],
+  "glossary": {
+    "home": "the resting pose the arm starts from"
+  },
+  "inputs": [
+    {
+      "name": "Joint angles",
+      "size": 6,
+      "unit": "rad",
+      "from": "encoders"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "Joint targets",
+      "size": 6,
+      "unit": "rad",
+      "to": "arm"
+    }
+  ],
+  "flow": {
+    "nodes": [
+      {
+        "id": "enc",
+        "label": "Encoders",
+        "sub": "6 joints",
+        "kind": "sense"
+      },
+      {
+        "id": "script",
+        "label": "Script",
+        "sub": "glide to home",
+        "kind": "think"
+      },
+      {
+        "id": "lim",
+        "label": "Limiter",
+        "sub": "30°/s at most",
+        "kind": "guard"
+      },
+      {
+        "id": "arm",
+        "label": "FR3 arm",
+        "sub": "6 joints",
+        "kind": "act"
+      }
+    ],
+    "edges": [
+      {
+        "from": "enc",
+        "to": "script",
+        "label": "angles"
+      },
+      {
+        "from": "script",
+        "to": "lim",
+        "label": "targets"
+      },
+      {
+        "from": "lim",
+        "to": "arm",
+        "label": "safe targets"
+      },
+      {
+        "from": "arm",
+        "to": "enc",
+        "label": "moves"
+      }
+    ]
+  },
+  "network": [],
+  "training": null,
+  "results": [
+    {
+      "label": "Speed cap",
+      "value": 30,
+      "unit": "°/s",
+      "kind": "spec"
+    }
+  ],
+  "deploy": {
+    "entry": "deploy:make",
+    "weights": null,
+    "rate_hz": 100,
+    "needs_calibration": false,
+    "max_joint_speed_deg_s": 30,
+    "targets": [
+      "sim",
+      "real"
+    ]
+  },
+  "clip_note": "Sim"
+}

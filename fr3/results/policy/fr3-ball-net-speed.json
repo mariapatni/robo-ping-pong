@@ -1,0 +1,39 @@
+{
+  "id": "fr3-ball-net-speed",
+  "area": "policy",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "A small ball-finding network fits well inside one millisecond",
+  "status": "current",
+  "why": "Timed untrained on the Mac while other jobs ran, so speed is real but accuracy is unknown. Speed does not depend on the weights.",
+  "kind": "real",
+  "carries_over": "unknown",
+  "options": [
+    {
+      "label": "Near the last ball",
+      "verdict": "best",
+      "note": "0.06 ms, 52 thousand weights"
+    },
+    {
+      "label": "Whole frame, neural engine",
+      "verdict": "ok",
+      "note": "0.43 ms with shrinking"
+    },
+    {
+      "label": "Whole frame, one CPU core",
+      "verdict": "ok",
+      "note": "1.7 ms with shrinking"
+    },
+    {
+      "label": "Whole frame at 640x360",
+      "verdict": "no",
+      "note": "1.2 ms on the neural engine"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/eye/speed.py",
+    "out/fr3/eye/speed.json"
+  ],
+  "replaces": null
+}

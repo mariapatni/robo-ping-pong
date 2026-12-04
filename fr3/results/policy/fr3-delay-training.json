@@ -1,0 +1,33 @@
+{
+  "id": "fr3-delay-training",
+  "area": "policy",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "How much delay should we train with?",
+  "status": "open",
+  "why": "Command delay was what broke SO-101 policies. Sim uses 8 ms; the one real figure is 160 or more. Train on a range until measured.",
+  "kind": "guess",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "8 ms",
+      "verdict": "ok",
+      "note": "optimistic"
+    },
+    {
+      "label": "8 to 300 ms, random",
+      "verdict": "ok",
+      "note": "covers both"
+    },
+    {
+      "label": "Measured value",
+      "verdict": "ok",
+      "note": "after the first arm test"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "lab/content/experiments.json#sim-flaw-ablation"
+  ],
+  "replaces": null
+}

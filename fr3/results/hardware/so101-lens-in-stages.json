@@ -1,0 +1,28 @@
+{
+  "id": "so101-lens-in-stages",
+  "area": "hardware",
+  "robot": "so101",
+  "date": "2026-10-18",
+  "title": "Fit a complicated lens in stages, never all at once",
+  "status": "current",
+  "why": "With 14 free numbers, some stand in for the picture's centre and it drifts. Adding them in stages keeps the centre right.",
+  "kind": "sim",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "All 14 at once",
+      "verdict": "no",
+      "note": "centre 25 to 74 px off"
+    },
+    {
+      "label": "In stages",
+      "verdict": "best",
+      "note": "1 to 2 px"
+    }
+  ],
+  "picture": "out/hw/sim_intrinsics/20261018_193128/views.jpg",
+  "evidence": [
+    "lab/content/research.json#lens-degeneracy"
+  ],
+  "replaces": null
+}

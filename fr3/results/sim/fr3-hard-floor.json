@@ -1,0 +1,29 @@
+{
+  "id": "fr3-hard-floor",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "Limiting commands is not enough to stay off the table",
+  "status": "current",
+  "why": "At full speed the motors could not stop in time and passed through. Slowing on the way down fixed it: never under 5 mm in a hostile test.",
+  "kind": "sim",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Brake on the way down",
+      "verdict": "best",
+      "note": "30 mm floor, stop at 10 mm"
+    },
+    {
+      "label": "Only clip commands",
+      "verdict": "no",
+      "note": "79 mm below the table"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/sim/floor.py",
+    "tests/test_fr3_sim.py"
+  ],
+  "replaces": null
+}
