@@ -47,6 +47,8 @@ class World:
     tell_err: float = 0.0  # s, how wrong the delay it is told may be
     tell_bias: float = 0.0  # s, added to that
     tell_as: float | None = None  # s, told this instead, for tests
+    arm_tau: tuple = (0.0, 0.0)  # s, the controller's smoothing of each command (first order). The real
+    # FR3 has about 45 ms on top of its delay (fr3-sim-servo-fitted); 0 keeps every older world as it was
 
 
 # What Balance 2 practises in. See fr3/balance/NEXT.md for why.
@@ -136,6 +138,7 @@ class BalanceEnv(gym.Env):
         self.push_v = c.push_v if c.push_low is None else pick((c.push_low, c.push_v))
         told = self.arm_n * PHYS_DT + (r.uniform(-c.tell_err, c.tell_err) if c.tell_err else 0.0) + c.tell_bias
         self.told = float(c.tell_as if c.tell_as is not None else max(told, 0.0))
+        self.tau = pick(c.arm_tau)  # last, so a pinned range changes no other draw
 
     def reset(self, *, seed=None, options=None):
         if seed is not None:
@@ -148,6 +151,7 @@ class BalanceEnv(gym.Env):
         a, rad = r.uniform(0, 2 * np.pi), c.start_r * np.sqrt(r.random())
         self.b.put(d, [rad * np.cos(a), rad * np.sin(a)], r.normal(0, c.start_v, 2))
         n = 1 + max(self.arm_n, 1)
+        self.smooth = S.HOME.copy()
         self.line = [S.HOME.copy()] * n  # commands on their way to the arm, one per physics step
         self.late, self.late_to, self.late_next, self.used = 0.0, 0.0, 0.0, 0  # the delay's wandering, in s
         self.seen_at = [self.b.at(self.d)] * (self.cam_n + 1)
@@ -189,9 +193,13 @@ class BalanceEnv(gym.Env):
                 if self.cfg.wobble:  # read the one sent `delay` ago; never one older than the last used
                     k = len(self.line) - 1 - max(1, self.arm_n + round(self.late / PHYS_DT))
                     self.used = min(max(self.used, k), len(self.line) - 1)
-                    d.ctrl[:6] = self.line[max(self.used, 0)]
+                    cmd_in = self.line[max(self.used, 0)]
                 else:
-                    d.ctrl[:6] = self.line.pop(0)
+                    cmd_in = self.line.pop(0)
+                if self.tau > 0:
+                    self.smooth = self.smooth + (PHYS_DT / (self.tau + PHYS_DT)) * (np.asarray(cmd_in) - self.smooth)
+                    cmd_in = self.smooth
+                d.ctrl[:6] = cmd_in
                 mujoco.mj_step(m, d)
                 self.seen_at.append(self.b.at(self.d))
                 self.seen_at.pop(0)
