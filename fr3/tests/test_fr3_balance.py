@@ -186,3 +186,58 @@ def test_a_policy_never_asks_for_more_than_its_tilt(d):
     for k in range(20):  # nothing seen: it goes level
         q = pol.act(obs(1000 + k, None))
     assert np.allclose(q, S.HOME)
+
+
+def _face_world(m, q):
+    d = mujoco.MjData(m)
+    d.qpos[:6] = q
+    mujoco.mj_kinematics(m, d)
+    s = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SITE, "paddle_face")
+    return d.site_xpos[s].copy(), d.site_xmat[s].reshape(3, 3).copy()
+
+
+def test_turned_racket_at_turned_home_is_the_cad_racket_at_home():
+    # 2026-12-05: the holder is bolted on turned -90 deg (fr3-holder-turned); j6 at +90 must put the face back exactly
+    p0, R0 = _face_world(E.model(), S.HOME)
+    p1, R1 = _face_world(E.model(-90.0), E.home_for(-90.0))
+    assert np.allclose(p0, p1, atol=1e-9) and np.allclose(R0, R1, atol=1e-9)
+    assert np.isclose(np.degrees(E.home_for(-90.0)[5] - S.HOME[5]), 90.0)
+    # and the CAD home with the turned racket does NOT: the face would point sideways
+    _, R2 = _face_world(E.model(-90.0), S.HOME)
+    assert not np.allclose(R2, R0, atol=1e-3)
+
+
+def test_balance_3_world_and_tilts_follow_the_turned_home():
+    w, hist, tell = E.setup("fr3-balance3-100ms")
+    assert w.mount_deg == -90.0 and hist == core.HIST and not tell
+    e = E.BalanceEnv(0.1, replace(w, level=0.0, offset=0.0, noise=0.0, miss=0.0, push_every=0.0, start_r=0.0, start_v=0.0), seed=0)
+    e.reset(seed=0)
+    assert np.allclose(e.d.qpos[:6], E.home_for(-90.0))
+    for _ in range(20):  # level answers keep a centred ball centred, as on the CAD racket
+        _, _, out, _, info = e.step(np.zeros(2))
+        assert not out
+    assert info["off"] < 0.01
+    e.cfg = CALM  # a world without the mount rebuilds the CAD racket
+    e.reset(seed=0)
+    assert e.mount == 0.0 and np.allclose(e.d.qpos[:6], S.HOME)
+
+
+def test_a_policy_with_its_own_home_goes_there():
+    net = core.Net([(np.zeros((64, core.N_IN)), np.zeros(64)), (np.zeros((64, 64)), np.zeros(64)), (np.zeros((2, 64)), np.zeros(2))])
+    home = E.home_for(-90.0)
+    b = core.Balance(net, E.geometry(E.model(-90.0)), 0.1, 0.0785, home)
+    obs = runtime.observation(0.0, S.HOME, np.zeros(6), S.HOME, np.zeros(3))
+    b.reset(obs)
+    q = b.act({**obs, "t": 100.0})
+    assert np.allclose(q, home)  # not the dashboard's home
+
+
+def test_dashboard_runs_balance_3_on_the_turned_racket_only():
+    card = paths.read_json(paths.POLICIES / "fr3-balance3-50ms" / "card.json")
+    assert runtime.sim_check(card, Arm(paths.SCENE))["ok"]
+    dep = {k: v for k, v in card["deploy"].items() if k not in ("mount_deg", "home_deg")}
+    assert not runtime.sim_check({**card, "deploy": dep}, Arm(paths.SCENE))["ok"]  # the CAD racket drops it
+    a = Arm(paths.SCENE).mount_for(card["deploy"])
+    assert np.isclose(np.degrees(a.home[5]), 90.0)
+    a.mount_for({})
+    assert np.allclose(a.home, Arm(paths.SCENE).home)

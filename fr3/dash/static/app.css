@@ -302,6 +302,12 @@ h1 { font-size: 46px; }
 .buy-item.wait { grid-template-columns: 44px minmax(0, 1fr); } .buy-item.wait i { width: 28px; height: 28px; margin: 8px; border-radius: 50%; display: grid; place-items: center; background: var(--warn-soft); color: var(--warn); font: 700 17px var(--serif); font-style: normal; }
 @media (max-width: 760px) { .buy-total { grid-template-columns: minmax(0, 1fr); } .buy-item { grid-template-columns: 44px minmax(0, 1fr); row-gap: 4px; } .buy-qty, .buy-price { grid-column: 2; padding-top: 0; text-align: left; } .buy-qty small, .buy-price small { display: inline; margin-left: 6px; } }
 
+/* the runs on the real arm, on a policy's page */
+table.runs { width: 100%; border-collapse: collapse; font-size: 15px; }
+table.runs th { text-align: left; font-weight: 600; color: var(--ink-3); border-bottom: 1.5px solid var(--rule-2); padding: 6px 8px; }
+table.runs td { border-bottom: 1px solid var(--rule-2); padding: 7px 8px; vertical-align: top; }
+table.runs code { font-size: 12px; color: var(--ink-3); word-break: break-all; }
+
 /* Ball eye */
 .eye-flow, .eye-colour { width: 100%; height: auto; display: block; margin: 8px 0 14px; }
 .eye-colour { max-width: 760px; }
@@ -315,3 +321,7 @@ h1 { font-size: 46px; }
 .eye-num b { font-size: 28px; font-family: var(--serif); } .eye-num span { font-size: 15px; }
 .eli5-text { font-size: 18px; max-width: 46em; }
 .offline .start-cam { align-self: center; width: auto; margin-top: 8px; } .offline .seen { font-size: 14px; }
+.eye-versus { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin: 8px 0 12px; max-width: 760px; }
+.eye-vs h3 { font-size: 17px; margin-bottom: 8px; } .eye-vs h3 small { font-weight: 400; }
+.eye-bar { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr) 3.2em; gap: 8px; align-items: center; font-size: 14px; margin: 5px 0; }
+.eye-bar i { display: block; height: 12px; border-radius: 6px; } .eye-bar b { text-align: right; font-variant-numeric: tabular-nums; }

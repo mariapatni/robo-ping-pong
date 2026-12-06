@@ -13,13 +13,15 @@ import numpy as np
 from fr3.dash import paths
 
 from . import core
-from .env import HIST2, VMAX
+from .env import HIST2, THREE, VMAX, home_for
 
 FIRST = 100  # ms; the others are its children
 WORDS = {20: "fifty times", 50: "twenty times", 100: "ten times", 200: "five times"}
 
 
-def card(ms: int, two: bool = False) -> dict:
+def card(ms: int, two: bool = False, three: bool = False) -> dict:
+    if three:
+        return card_three(ms)
     n, tilt, v = WORDS.get(ms, f"{1000 / ms:g} times"), np.degrees(core.TILT), np.degrees(VMAX)
     first = ms == FIRST
     hist, base = (HIST2, "fr3-balance2") if two else (core.HIST, "fr3-balance")
@@ -61,12 +63,31 @@ def card(ms: int, two: bool = False) -> dict:
                    "needs_ball": True, "max_joint_speed_deg_s": round(v), "targets": ["sim"] if two else ["sim", "real"], **({"sim_delay_ms": 280} if two else {})}}
 
 
+def card_three(ms: int) -> dict:
+    """Balance 3: Balance 1's network, practised on the arm as measured and the racket as it is really bolted on."""
+    c = card(ms)
+    n = WORDS.get(ms, f"{1000 / ms:g} times")
+    c.update({
+        "id": f"fr3-balance3-{ms}ms", "name": f"Balance 3, every {ms} ms", "parent": f"fr3-balance-{ms}ms",
+        "date": datetime.date.today().isoformat(), "status": "training",
+        "one_line": f"Keeps a ball on the real racket, as it is bolted on, deciding {n} a second.",
+        "eli5": f"The same marble-on-a-plate game, practised on a copy of our own arm: how late it really answers, "
+                f"the racket turned the way it is really mounted, and one camera across the room. It looks and tilts {n} a second.",
+        "different": ["Practised on the measured arm: 15.5 ms late, 45 ms smoothing",
+                      "Racket turned -90 deg as bolted on; home j6 at +90 deg",
+                      "One camera 2 m away: 10 mm error, pictures 20-70 ms old"]})
+    c["deploy"] = {**c["deploy"], "home_deg": [round(float(x), 3) for x in np.degrees(home_for(THREE.mount_deg))],
+                   "mount_deg": THREE.mount_deg}
+    return c
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description="Publish a balance policy's card.")
     p.add_argument("ms", type=int)
     p.add_argument("--two", action="store_true", help="Balance 2: a hollow ball and a slow arm")
+    p.add_argument("--three", action="store_true", help="Balance 3: the measured arm and the racket as mounted")
     a = p.parse_args(argv)
-    c = card(a.ms, a.two)
+    c = card(a.ms, a.two, a.three)
     f = paths.POLICIES / c["id"] / "card.json"
     if f.exists():
         raise SystemExit(f"{c['id']} exists: ids are never reused")

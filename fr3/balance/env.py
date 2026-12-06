@@ -49,22 +49,46 @@ class World:
     tell_as: float | None = None  # s, told this instead, for tests
     arm_tau: tuple = (0.0, 0.0)  # s, the controller's smoothing of each command (first order). The real
     # FR3 has about 45 ms on top of its delay (fr3-sim-servo-fitted); 0 keeps every older world as it was
+    mount_deg: float = 0.0  # the racket turned this far about the flange from the CAD; home's j6 turns back by as much
 
 
 # What Balance 2 practises in. See fr3/balance/NEXT.md for why.
 LATE = World(arm_delay=(0.060, 0.300), wobble=0.030, cam_delay=(0.020, 0.080), miss=0.05, vmax=(20.0, 40.0), push_low=0.0, tell_err=0.060)
 HIST2 = 12
 
+# What Balance 3 practises in: the arm as measured and the racket as really bolted on (2026-12-05).
+#   arm      15.5 ms delay + 45 ms smoothing, 20 Hz servo (fr3-sim-servo-fitted, recorded with the racket on); a margin each way
+#   racket   turned -90 deg about the flange (fr3-holder-turned), so home is j6 +90 and the face sits as in the CAD
+#   camera   one ELP 2 m away: pictures about 24 ms old on arrival plus finding; the paddle placed to 6-10 mm sideways
+#            by the calibration (fr3-camera-calib-real), so a larger constant error and more noise than Balance 1
+THREE = World(arm_delay=(0.010, 0.030), arm_tau=(0.030, 0.065), servo_hz=(15.0, 25.0), cam_delay=(0.020, 0.070),
+              offset=0.010, noise=0.0015, miss=0.03, vmax=(20.0, 40.0), push_low=0.0, mount_deg=-90.0)
+
 
 def setup(pid: str) -> tuple:
     """(world, looks remembered, is it told the delay) for a policy id."""
+    if pid.startswith("fr3-balance3-"):
+        return THREE, core.HIST, False
     return (LATE, HIST2, True) if pid.startswith("fr3-balance2-") else (World(), core.HIST, False)
 
 
-def model():
+def home_for(mount_deg: float = 0.0) -> np.ndarray:
+    """Home with the racket turned `mount_deg` about the flange: j6 turns back by the same, so the face is where it was."""
+    q = np.array(S.HOME, float)
+    q[5] -= np.radians(mount_deg)
+    return q
+
+
+def model(mount_deg: float = 0.0):
     m, _ = racket.load()
     m.opt.timestep = PHYS_DT
     dress(m)
+    if mount_deg:  # tool0 and the racket share a frame on wrist 3, so this is a turn about the flange axis
+        b = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "paddle")
+        h = np.radians(mount_deg) / 2
+        q = np.zeros(4)
+        mujoco.mju_mulQuat(q, np.array([np.cos(h), 0, 0, np.sin(h)]), m.body_quat[b].copy())
+        m.body_quat[b] = q
     return m
 
 
@@ -103,19 +127,24 @@ class BalanceEnv(gym.Env):
                  hist: int = core.HIST, tell: bool = False):
         self.beat, self.cfg, self.seconds = float(beat), world or World(), seconds
         self.hist, self.tell = hist, tell
-        self.m, self._tool = model(), {}
-        self.d = mujoco.MjData(self.m)
-        self.geo = geometry(self.m)
-        m = self.m
-        self.b = Ball(m)
-        self.g_ball, self.s_face, self.r, self.R = self.b.geom, self.b.face, self.b.r, self.b.R
-        self.ball_mass, self.kp, self.kv = m.body_mass[self.b.body], m.actuator_gainprm[:6, 0].copy(), -m.actuator_biasprm[:6, 2].copy()
+        self._build(self.cfg.mount_deg)
         self.observation_space = gym.spaces.Box(-np.inf, np.inf, (core.n_in(hist, tell),), np.float32)
         self.action_space = gym.spaces.Box(-1.0, 1.0, (core.N_OUT,), np.float32)
         self.ticks = max(1, round(self.beat / TICK))
         self.sub = round(TICK / PHYS_DT)
         self.rng = np.random.default_rng(seed)
         self.on_tick = None  # called every tick, for filming
+
+    def _build(self, mount_deg):
+        """The model for a racket turned `mount_deg`. Rebuilt only when a world with another mount arrives."""
+        self.mount, self.home = float(mount_deg), home_for(mount_deg)
+        self.m, self._tool = model(mount_deg), {}
+        self.d = mujoco.MjData(self.m)
+        self.geo = geometry(self.m)
+        m = self.m
+        self.b = Ball(m)
+        self.g_ball, self.s_face, self.r, self.R = self.b.geom, self.b.face, self.b.r, self.b.R
+        self.ball_mass, self.kp, self.kv = m.body_mass[self.b.body], m.actuator_gainprm[:6, 0].copy(), -m.actuator_biasprm[:6, 2].copy()
 
     # -- a new world every try --
 
@@ -134,7 +163,7 @@ class BalanceEnv(gym.Env):
         self.off = np.r_[r.uniform(-1, 1, 2) * c.offset, 0.0]
         acc = u(c.acc)
         pick = lambda p: u(p) if p[1] > p[0] else p[0]  # a pinned range uses up no randomness: old worlds stay the same
-        self.ramp = Ramp(S.HOME, np.radians(acc), np.radians(pick(c.vmax)))
+        self.ramp = Ramp(self.home, np.radians(acc), np.radians(pick(c.vmax)))
         self.push_v = c.push_v if c.push_low is None else pick((c.push_low, c.push_v))
         told = self.arm_n * PHYS_DT + (r.uniform(-c.tell_err, c.tell_err) if c.tell_err else 0.0) + c.tell_bias
         self.told = float(c.tell_as if c.tell_as is not None else max(told, 0.0))
@@ -143,19 +172,21 @@ class BalanceEnv(gym.Env):
     def reset(self, *, seed=None, options=None):
         if seed is not None:
             self.rng = np.random.default_rng(seed)
+        if self.cfg.mount_deg != self.mount:
+            self._build(self.cfg.mount_deg)
         self._draw()
         m, d, r, c = self.m, self.d, self.rng, self.cfg
         mujoco.mj_resetData(m, d)
-        d.qpos[:6] = d.ctrl[:6] = S.HOME
+        d.qpos[:6] = d.ctrl[:6] = self.home
         mujoco.mj_forward(m, d)
         a, rad = r.uniform(0, 2 * np.pi), c.start_r * np.sqrt(r.random())
         self.b.put(d, [rad * np.cos(a), rad * np.sin(a)], r.normal(0, c.start_v, 2))
         n = 1 + max(self.arm_n, 1)
-        self.smooth = S.HOME.copy()
-        self.line = [S.HOME.copy()] * n  # commands on their way to the arm, one per physics step
+        self.smooth = self.home.copy()
+        self.line = [self.home.copy()] * n  # commands on their way to the arm, one per physics step
         self.late, self.late_to, self.late_next, self.used = 0.0, 0.0, 0.0, 0  # the delay's wandering, in s
         self.seen_at = [self.b.at(self.d)] * (self.cam_n + 1)
-        self.senses, self.goal, self.answer = core.Senses(self.beat, self.hist, self.tell), S.HOME.copy(), np.zeros(2)
+        self.senses, self.goal, self.answer = core.Senses(self.beat, self.hist, self.tell), self.home.copy(), np.zeros(2)
         self.t, self.prev, self.cause, self.xy = 0.0, np.zeros(2), "", None
         self.next_push = self._when()
         return self._look(), {}
@@ -173,13 +204,13 @@ class BalanceEnv(gym.Env):
         if self.xy is None or self.rng.random() >= c.miss:
             p = self.seen_at[0] + self.off + self.rng.normal(0, c.noise, 3)
             self.xy = self.geo.on_face(p, q)[:2]
-        return self.senses.look(self.xy, core.tilt_of(q, S.HOME), self.told).astype(np.float32)
+        return self.senses.look(self.xy, core.tilt_of(q, self.home), self.told).astype(np.float32)
 
     def step(self, action):
         a = np.clip(np.asarray(action, float), -1, 1)
         # What was decided from the last look takes effect now, at the start of this beat's motion;
         # `a` was decided from the look at the start of this beat, so it waits for the next one.
-        self.goal = core.joints_for(self.answer * core.TILT, S.HOME)
+        self.goal = core.joints_for(self.answer * core.TILT, self.home)
         self.answer = a
         self.senses.say(a)
         m, d = self.m, self.d

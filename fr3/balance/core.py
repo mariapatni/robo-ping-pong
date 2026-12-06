@@ -105,20 +105,25 @@ def joints_for(tilt, home) -> np.ndarray:
 class Balance:
     """act(obs) -> six joint targets, once per beat."""
 
-    def __init__(self, net, geometry, beat: float, radius: float):
+    def __init__(self, net, geometry, beat: float, radius: float, home=None):
         self.net, self.geo, self.beat, self.radius = net, geometry, float(beat), float(radius)
         self.senses, self.t0 = None, 0.0
+        # its own home, if it was trained with one (Balance 3: the racket is bolted on turned, so j6 is +90 deg there)
+        self.home = None if home is None else np.asarray(home, float)
+
+    def _home(self, obs):
+        return self.home if self.home is not None else np.asarray(obs["home"], float)
 
     def reset(self, obs):
         self.start, self.t0 = np.array(obs["q"], float), float(obs["t"])
-        self.T = max(START_S, 2 * float(np.abs(self.start - obs["home"]).max()) / START_SPEED)
+        self.T = max(START_S, 2 * float(np.abs(self.start - self._home(obs)).max()) / START_SPEED)
         self.senses, self.seen, self.xy = self._senses(), -np.inf, None
 
     def _senses(self):
         return Senses(self.beat, self.net.hist, self.net.tell)
 
     def act(self, obs):
-        t, home = float(obs["t"]), np.asarray(obs["home"], float)
+        t, home = float(obs["t"]), self._home(obs)
         s = min(1.0, (t - self.t0) / self.T)
         if s < 1.0:  # first glide home, then wait for a ball
             return self.start + (home - self.start) * (3 * s ** 2 - 2 * s ** 3)
@@ -140,4 +145,5 @@ def make():
     n = sum(k.startswith("W") for k in w.files)
     net = Net([(w[f"W{i}"], w[f"b{i}"]) for i in range(n)],
               int(w["hist"]) if "hist" in w.files else HIST, bool(w["tell"]) if "tell" in w.files else False)
-    return Balance(net, Geometry(w["dh_a"], w["dh_d"], w["dh_alpha"], w["face"]), float(w["beat"]), float(w["radius"]))
+    return Balance(net, Geometry(w["dh_a"], w["dh_d"], w["dh_alpha"], w["face"]), float(w["beat"]), float(w["radius"]),
+                   w["home"] if "home" in w.files else None)

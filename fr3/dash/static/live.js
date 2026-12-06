@@ -64,6 +64,7 @@ export function livePage(root, alive, arg) {
       // A policy playing on loop in the sim (fr3.bounce.loop) takes the big picture once, when nothing is training.
       const loop = cams.find(c => isLoop(c) && c.live);
       if (loop && !t && !L.sawLoop) { L.sawLoop = true; L.main.sim = loop.id; }
+      notice(st.hardware);
       L.state = st; L.cams = cams;
       drawStrip(); drawTiles(); drawNow(); drawActs();
       if (L.drawer) L.drawer.update();
@@ -76,16 +77,44 @@ export function livePage(root, alive, arg) {
   const stopAll = () => { L.streams.forEach(x => x.stop()); L.streams = []; };
   L.refresh = async () => { L.state = await get('/api/state'); drawStrip(); drawNow(); drawActs(); if (L.drawer) L.drawer.update(); };
 
+  // The robot and cameras are noticed by the dashboard itself (fr3/dash/hardware.py): say so when they come and go.
+  const WHAT = {'robot on': 'Robot connected', 'robot off': 'Robot turned off', 'robot no-adapter': 'Robot network adapter unplugged',
+    'robot starting': 'Robot starting up', 'robot elsewhere': 'Robot in use by another program', 'robot no-address': 'Robot adapter lost its address'};
+  let seen = null;
+  function notice(hw) {
+    if (!hw) return;
+    const evs = hw.events || [], newest = evs.length ? evs[0].t : 0;
+    if (seen !== null) evs.filter(e => e.t > seen).reverse().forEach(e => { const t = words(e); if (t) toast(t); });
+    seen = Math.max(seen || 0, newest);
+  }
+  function words(e) {
+    if (WHAT[e.what]) return WHAT[e.what];
+    const m = /^(elp-\w+) (plugged in|unplugged)$/.exec(e.what);
+    if (m) return `${e.camera || m[1]} ${m[2]}`;
+    if (e.what.startsWith('stream ') && e.what.endsWith(' started')) return 'Camera stream started';
+    return null;
+  }
+  const hwKey = st => st.hardware ? [st.hardware.robot.stage, st.hardware.cameras.map(c => [c.present, c.streaming])] : null;
+  function robotKind(st) {
+    if (st.robot.connected) return 'good';
+    const stage = st.hardware && st.hardware.robot.stage;
+    return ['starting', 'elsewhere', 'no-address'].includes(stage) ? 'warn' : 'off';
+  }
+  function realCamPill(st) {
+    const cams = st.hardware ? st.hardware.cameras : [], on = cams.find(c => c.streaming), there = cams.find(c => c.present);
+    return on ? pill('good', 'Camera', on.name + ' live') : there ? pill('warn', 'Camera', there.name + ' plugged in, not streaming') : pill('off', 'Camera', 'Not plugged in');
+  }
+
   function pill(kind, name, text) { return h('div', {cls: 'pill ' + kind}, h('i', {cls: 'lamp'}), h('span', {cls: 'pill-name'}, name), h('b', {}, text)); }
   let lastStrip = '';
   function drawStrip() {
     const st = L.state, [k, t] = CAL[st.calibration.status], sim = L.mode === 'sim';
-    const key = JSON.stringify([L.mode, st.robot, st.calibration.status, st.policy && st.policy.id, st.training && st.training.name, st.joints_deg]);
+    const key = JSON.stringify([L.mode, st.robot, hwKey(st), st.calibration.status, st.policy && st.policy.id, st.training && st.training.name, st.joints_deg]);
     if (key === lastStrip) return;
     lastStrip = key;
     const job = st.training && st.training.state === 'running' ? st.training.name : null;
-    put(pills, pill(st.robot.connected ? 'good' : 'off', 'Robot', st.robot.text),
-      sim ? pill(k, 'Camera', t) : pill('off', 'Camera', 'Waiting for the robot'),
+    put(pills, pill(robotKind(st), 'Robot', st.robot.text),
+      sim ? pill(k, 'Camera', t) : realCamPill(st),
       pill(sim && (st.policy || job) ? 'busy' : 'off', 'Running', sim ? (st.policy ? st.policy.name : job || 'Nothing') : 'Nothing'),
       sim && st.joints_deg ? h('div', {cls: 'joints', title: 'Joint angles, sim, in degrees'}, st.joints_deg.map((d, i) => h('span', {}, h('small', {}, 'J' + (i + 1)), h('b', {}, (Math.round(d) || 0) + '°')))) : null);
   }
@@ -104,8 +133,24 @@ export function livePage(root, alive, arg) {
     const row = (ok, name, text) => h('li', {cls: ok ? 'ok' : 'wait'}, h('i', {cls: 'mark-i'}), h('div', {}, h('b', {}, name), h('small', {}, text)));
     return h('div', {cls: 'offline'}, s('svg', {viewBox: '0 0 200 170', width: 230, 'aria-hidden': 'true', cls: 'offline-arm'},
       s('path', {d: 'M14 156H186', cls: 'ghost-line'}), s('path', {d: 'M74 156v-16q0-8 8-8h28q8 0 8 8v16', cls: 'ghost-line'}), s('path', {d: 'M96 130L64 78 108 34 152 56', cls: 'ghost-arm'}), s('circle', {cx: 170, cy: 58, r: 15, cls: 'ghost-line'})),
-      h('h2', {}, 'Robot not connected'), h('p', {}, 'When the FR3 is plugged in, its cameras and joints appear here.'),
-      h('ul', {cls: 'check-list'}, row(false, 'Robot', 'Not connected'), ...realCams().map(c => row(c.live, c.name, c.live ? 'Live' : sentence(c.empty)))));
+      ...(L.state && L.state.robot.connected ? [h('h2', {}, 'No camera picture'), h('p', {}, 'The robot is here. Plug a camera in and its stream starts by itself.')]
+        : [h('h2', {}, 'Robot not connected'), h('p', {}, 'Turn the FR3 on: the dashboard notices by itself, and its cameras and joints appear here.')]),
+      h('ul', {cls: 'check-list'}, row(L.state && L.state.robot.connected, 'Robot', L.state ? L.state.robot.text : 'Not checked'),
+        ...realCams().map(c => { const hw = hwCam(c.id); return row(c.live, c.name, c.live ? 'Live' : hw && hw.present ? 'Plugged in, not streaming' : hw ? 'Not plugged in' : sentence(c.empty)); })),
+      startButton(), seenLately());
+  }
+  const hwCam = id => L.state && L.state.hardware ? L.state.hardware.cameras.find(c => c.id === id) : null;
+  function startButton() {
+    const cams = L.state && L.state.hardware ? L.state.hardware.cameras : [];
+    if (!cams.some(c => c.present) || cams.some(c => c.streaming)) return null;
+    return h('button', {cls: 'act primary start-cam', onclick: async () => { try { await post('/api/camera/start'); toast('Starting the camera'); } catch (e) { toast(e.message); } }},
+      h('span', {}, h('b', {}, 'Start the camera'), h('small', {}, 'It was stopped by hand; it starts by itself when plugged in')));
+  }
+  function seenLately() {
+    const evs = (L.state && L.state.hardware ? L.state.hardware.events : []).map(e => [e, words(e)]).filter(([, t]) => t).slice(0, 3);
+    if (!evs.length) return null;
+    const at = t => new Date(t * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+    return h('p', {cls: 'quiet seen'}, 'Noticed: ', evs.map(([e, t]) => `${t} at ${at(e.t)}`).join(' · '));
   }
   // A file-backed view whose id starts with "sim-" is a sim picture (a policy on loop), not a camera in the room.
   const isLoop = c => c.kind === 'file' && String(c.id).startsWith('sim-');
@@ -115,7 +160,8 @@ export function livePage(root, alive, arg) {
   function drawTiles() {
     const cams = L.mode === 'sim' ? simCams() : realCams(), any = cams.some(c => !c.empty);
     if (!cams.some(c => c.id === L.main[L.mode])) L.main[L.mode] = (cams.find(c => !c.empty) || cams.find(c => c.id === 'front') || cams[0] || {}).id;
-    const key = JSON.stringify([L.mode, L.main[L.mode], cams.map(c => [c.id, c.name, c.empty, c.kind, c.live, c.note])]);
+    const key = JSON.stringify([L.mode, L.main[L.mode], cams.map(c => [c.id, c.name, c.empty, c.kind, c.live, c.note]),
+      L.mode === 'real' && !any && L.state ? [L.state.robot, hwKey(L.state), (L.state.hardware || {events: []}).events.map(e => e.t)] : null]);
     if (key === L.tiles) return;
     L.tiles = key;
     stopAll();
@@ -164,7 +210,7 @@ export function livePage(root, alive, arg) {
     const calText = real ? 'Waiting for the robot' : {uncalibrated: 'Find where the camera is', running: `View ${cal.views} of ${cal.total}`, passed: 'Done for this session', failed: 'Try again', void: 'Needed again'}[cal.status];
     const done = !real && cal.status === 'passed';
     put(acts, h('button', {cls: 'act' + (real || done || st.policy ? '' : ' primary'), onclick: () => open('calibrate')}, iconTarget(), h('span', {}, h('b', {}, 'Calibrate'), h('small', {}, calText)), done ? h('i', {cls: 'act-ok', 'aria-label': 'done'}, '✓') : null),
-      !real && st.policy ? null : h('button', {cls: 'act' + (done ? ' primary' : ''), onclick: () => open('deploy')}, real ? iconLock() : iconPlay(), h('span', {}, h('b', {}, 'Deploy a policy'), h('small', {}, real ? 'Locked until the robot is here' : 'Choose what the arm does'))));
+      !real && st.policy ? null : h('button', {cls: 'act' + (done ? ' primary' : ''), onclick: () => open('deploy')}, real && !st.robot.connected ? iconLock() : iconPlay(), h('span', {}, h('b', {}, 'Deploy a policy'), h('small', {}, real ? (st.robot.connected ? 'Robot connected: choose a policy' : 'Locked until the robot is here') : 'Choose what the arm does'))));
   }
   function stopCard(st) {
     return h('div', {cls: 'running'}, h('div', {}, h('small', {}, `Running in ${st.policy.target}, ${Math.floor(st.policy.seconds)} s`), h('b', {}, st.policy.name)), beatLine(st.policy.beats), ballBox(st.policy), stopButton());
@@ -327,17 +373,18 @@ function deployDrawer(L, close, wanted, stopButton) {
       h('p', {cls: 'one-line'}, p.one_line, p.sample ? h('span', {cls: 'tag tag-sample'}, 'sample') : null),
       h('div', {cls: 'mini-box'}, flowDiagram(p.flow, {mini: true})),
       h('div', {cls: 'seg wide'}, h('button', {cls: target === 'sim' ? 'on' : '', onclick: () => { target = 'sim'; ask(); }}, 'Sim'),
-        h('button', {cls: target === 'real' ? 'on locked' : 'locked', onclick: () => { target = 'real'; ask(); }}, lock(), 'Real robot')),
-      target === 'real' ? h('p', {cls: 'flag warn'}, 'Locked: the robot is not connected.') : null,
+        h('button', {cls: target === 'real' ? 'on' + (p.deploy.targets.includes('real') ? '' : ' locked') : (p.deploy.targets.includes('real') ? '' : 'locked'), onclick: () => { target = 'real'; ask(); }}, p.deploy.targets.includes('real') ? null : lock(), 'Real robot')),
+      target === 'real' && check && !check.allowed ? h('p', {cls: 'flag warn'}, 'Locked until every line below is ticked.') : null,
+      target === 'real' && check && check.allowed ? h('p', {cls: 'flag'}, 'The arm goes home, waits for you to drop the ball, then balances until it falls off or 2 minutes pass. Stop eases it back to level.') : null,
       h('ul', {cls: 'check-list big'}, (check ? check.rows : []).filter(r => r.needed || r.key === 'calibrated' || r.key === 'still').map(r => {
         const cls = !r.needed ? 'skip' : r.ok ? 'ok' : r.state === 'running' ? 'busy' : 'bad';
         if (r.key === 'person' && r.needed) return h('li', {cls}, h('label', {cls: 'tick'}, h('input', {type: 'checkbox', checked: person, onchange: ev => { person = ev.target.checked; ask(); }}), h('b', {}, r.text)));
-        return h('li', {cls}, h('i', {cls: 'mark-i', 'aria-label': r.needed ? (r.ok ? 'yes' : 'no') : 'not needed'}), h('div', {}, h('b', {}, r.text), h('small', {}, !r.needed ? 'Not needed for this one' : r.state === 'running' ? 'Checking…' : r.ok ? '' : r.why)));
+        return h('li', {cls}, h('i', {cls: 'mark-i', 'aria-label': r.needed ? (r.ok ? 'yes' : 'no') : 'not needed'}), h('div', {}, h('b', {}, r.text), h('small', {}, !r.needed ? (r.why || 'Not needed for this one') : r.state === 'running' ? 'Checking…' : r.ok ? '' : r.why)));
       })),
       run ? h('div', {cls: 'running'}, h('div', {}, h('small', {}, `Running in ${run.target}, ${Math.floor(run.seconds)} s`), h('b', {}, run.name)), stopButton())
         : h('button', {cls: 'btn primary huge', disabled: !check || !check.allowed, onclick: async () => {
           try { await post('/api/deploy', {id, target, person}); await L.refresh(); } catch (e) { toast(e.message); ask(); }
-        }}, target === 'real' ? [lock(), 'Run on the robot'] : 'Run in the sim'),
+        }}, target === 'real' ? [check && check.allowed ? null : lock(), 'Run on the robot'] : 'Run in the sim'),
       !run && st.last_run ? h('p', {cls: 'quiet'}, `Last: ${st.last_run.name}, ${st.last_run.seconds} s. ${st.last_run.why}.`) : null,
       h('p', {cls: 'quiet'}, `Limited to ${dep.max_joint_speed_deg_s}°/s and the joint limits. The sim runs the same limiter.`));
   }

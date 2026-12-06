@@ -1,3 +1,4 @@
+from pathlib import Path
 """The FR3 dashboard: cards, checker, calibration, the deploy gate, and the server's doors.
 
 Uses a small stand-in arm, so it needs neither the real FR3 model nor a screen."""
@@ -445,7 +446,16 @@ def test_hidden_poses_are_skipped(w, monkeypatch):
 # -- deploying ---------------------------------------------------------------------
 
 
+class _Away:
+    """A robot that is not there: tests never read the real arm over the network."""
+    ok, why = False, "Not connected"
+
+    def text(self):
+        return self.why
+
+
 def test_gate_refuses_uncalibrated_and_real(w, place):
+    w._robot = _Away()
     card = good_card()
     save(place / "policies", card)
     with pytest.raises(PermissionError, match="Calibrated"):
@@ -640,3 +650,21 @@ def test_planned_poses_can_all_be_reached(w):
         assert sum(view for _, view in poses) >= 8
         for q, _ in poses:
             assert (q >= w.lim.lo).all() and (q <= w.lim.hi).all()
+
+
+def test_real_deploy_starts_the_runner_only_when_every_gate_is_open(w, place, monkeypatch):
+    from fr3.dash import realrun
+    card = {**good_card(), "deploy": {**good_card()["deploy"], "targets": ["sim", "real"], "real_entry": "fr3.balance.real"}}
+    save(place / "policies", card)
+    started = []
+    monkeypatch.setattr(w.real, "start", lambda c: started.append(c["id"]))
+    monkeypatch.setattr(realrun, "real_calibration", lambda: Path("fr3/calibration/20261205-041630.json"))
+    monkeypatch.setattr(w, "check_policy", lambda c: {"state": "pass", "why": ""})
+    w._robot = _Away()
+    with pytest.raises(PermissionError, match="Robot connected"):
+        w.deploy(card, "real", person=True)
+    w._robot.ok, w._robot.why = True, ""
+    with pytest.raises(PermissionError, match="e-stop"):
+        w.deploy(card, "real", person=False)
+    w.deploy(card, "real", person=True)
+    assert started == [card["id"]]

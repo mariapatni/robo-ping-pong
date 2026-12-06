@@ -1,0 +1,36 @@
+{
+ "id": "fr3-balance3-first-real",
+ "area": "policy",
+ "robot": "fr3",
+ "date": "2026-12-06",
+ "title": "First real balance: Balance 3 keeps the ball for 20 s",
+ "status": "current",
+ "kind": "real",
+ "carries_over": "yes",
+ "why": "Real FR3, Camera A, 50 ms beat: rolled the ball off the holder to the middle in 1.5 s, then held it 12 mm from centre (median) until time ran out. 399 beats, none missed. Sways 2 deg sideways.",
+ "options": [
+  {
+   "label": "Balance 3, 50 ms, real",
+   "verdict": "best",
+   "note": "kept 20 s of 20, 12 mm median off centre"
+  },
+  {
+   "label": "Client before camera",
+   "verdict": "no",
+   "note": "camera start took over 0.5 s: client stopped"
+  },
+  {
+   "label": "Two state streams",
+   "verdict": "no",
+   "note": "the controller serves only one"
+  }
+ ],
+ "picture": null,
+ "evidence": [
+  "out/fr3/balance/real/20261206-012406.jsonl",
+  "out/fr3/balance/real-live3.log",
+  "fr3/balance/real.py",
+  "fr3/cams/ball.py"
+ ],
+ "replaces": null
+}

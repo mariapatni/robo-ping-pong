@@ -93,6 +93,23 @@ class Arm:
         want = np.radians([0, -90, 90, -90, -90, 0])  # the usual ready pose for this kind of arm
         return np.clip(want, self.lo + 0.02, self.hi - 0.02)
 
+    def mount_for(self, dep: dict) -> "Arm":
+        """Take a policy's racket mount: deploy.mount_deg turns the racket about the flange (it is bolted on turned,
+        fr3-holder-turned) and deploy.home_deg is its home. A card without them puts the scene's racket and home back."""
+        b = mujoco.mj_name2id(self.m, mujoco.mjtObj.mjOBJ_BODY, "paddle")
+        if not hasattr(self, "_scene_mount"):
+            self._scene_mount = (self.home.copy(), None if b < 0 else self.m.body_quat[b].copy())
+        home0, quat0 = self._scene_mount
+        deg = float(dep.get("mount_deg") or 0.0)
+        if b >= 0 and quat0 is not None:
+            h, q = np.radians(deg) / 2, np.zeros(4)
+            mujoco.mju_mulQuat(q, np.array([np.cos(h), 0, 0, np.sin(h)]), quat0)
+            self.m.body_quat[b] = q
+        self.home = np.radians(dep["home_deg"]) if dep.get("home_deg") else home0.copy()
+        d = self.fresh()
+        self.home_tool = self.flange_T(d)[:3, 3].copy()
+        return self
+
     def fresh(self) -> mujoco.MjData:
         d = mujoco.MjData(self.m)
         for k in range(self.m.nkey):

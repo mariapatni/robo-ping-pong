@@ -1,0 +1,20 @@
+{
+  "id": "fr3-camera-exposure",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "Camera A: short fixed exposure at 200 fps, not alternating exposures",
+  "status": "current",
+  "why": "Exposure can be set only while the camera is idle, so frames cannot alternate. Auto exposes about 10 ms: a 3 m/s ball smears 3 cm. Fixed 3.75 ms at full gain is bright enough. 200 fps runs steadily.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {"label": "Fixed 3.75 ms, gain 190, 200 fps", "verdict": "best", "note": "brightness 100/255, noise 1.4, gaps 5.0 ms"},
+    {"label": "Auto, 80 fps (now)", "verdict": "ok", "note": "about 10 ms exposure, gaps 12-24 ms"},
+    {"label": "Alternate exposure every frame", "verdict": "no", "note": "changes refused while streaming"},
+    {"label": "Fuse 2 exposures in software", "verdict": "no", "note": "25 ms at 1280x720; 1.7 ms small, plus a frame's wait"}
+  ],
+  "picture": null,
+  "evidence": ["fr3/cams/uvcctl.swift", "fr3/cams/exposure_lab.py", "fr3/cams/proc_bench.py", "out/fr3/cams/exposure/lab.json", "out/fr3/cams/exposure/fast.json", "out/fr3/cams/exposure/bench.json"],
+  "replaces": null
+}

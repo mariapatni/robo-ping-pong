@@ -1,0 +1,35 @@
+{
+  "id": "fr3-torque-reads-nothing",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-04",
+  "title": "The box's torque readings ignore gravity, so they cannot weigh the paddle",
+  "why": "Turning the wrist with the paddle on should change joint 5's load by 0.64 N m; it changed 0.001. Every torque field reads near zero even against 25 N m of gravity: likely no joint torque sensors.",
+  "status": "current",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Weigh the paddle from joint torques",
+      "verdict": "no",
+      "note": "no gravity in any torque field"
+    },
+    {
+      "label": "Kitchen scale and a balance point",
+      "verdict": "best",
+      "note": "mass and where it sits, by hand"
+    },
+    {
+      "label": "The box's own load identification",
+      "verdict": "ok",
+      "note": "may use motor current internally; untested"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/weigh/still-up.json",
+    "out/fr3/weigh/still-folded.json",
+    "out/fr3/sysid/servo-20261203-224219.npz",
+    "fr3/comms/flange_up.py"
+  ]
+}

@@ -128,5 +128,12 @@ export async function policyPage(root, id, alive = () => true) {
   // 8 results
   add(root, sec('Results', h('div', {cls: 'results'}, (p.results || []).map(r => h('div', {cls: 'result'}, h('span', {cls: 'result-n'}, num(r.value), h('small', {}, r.unit)), h('span', {cls: 'result-l'}, r.label), tag(r.kind)))),
     p.training ? h('p', {cls: 'note'}, `${p.training.algo}, ${millions(p.training.steps)} steps.`) : null));
+  // 9 runs on the real arm (fr3/policies/<id>/runs.jsonl, written by the runner)
+  if ((p.runs || []).length) add(root, sec('Runs on the real arm', h('table', {cls: 'runs'},
+    h('thead', {}, h('tr', {}, ['When', 'Where', 'Kept the ball', 'Ran', 'Stopped because', 'Beats missed', 'Record'].map(x => h('th', {}, x)))),
+    h('tbody', {}, p.runs.map(r => h('tr', {},
+      h('td', {}, r.date), h('td', {}, r.target), h('td', {}, h('b', {}, `${num(r.kept_s)} s`)), h('td', {}, `${num(r.seconds)} s`),
+      h('td', {}, r.why + (r.note ? ` (${r.note})` : '')), h('td', {}, `${r.missed} of ${r.beats}`), h('td', {}, h('code', {}, r.record || r.log)))))),
+    h('p', {cls: 'note'}, 'Every real run, from the dropdown or the command line. Records and pictures stay on this computer, in out/.')));
   if (p.notes) add(root, h('details', {cls: 'fold panel'}, h('summary', {}, 'Long notes'), h('pre', {cls: 'notes'}, p.notes)));
 }

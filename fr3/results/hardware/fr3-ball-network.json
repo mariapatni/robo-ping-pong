@@ -1,0 +1,20 @@
+{
+  "id": "fr3-ball-network",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "A small trained network finds the ball in any of our light",
+  "status": "current",
+  "why": "Trained on today's daylight and blinds-closed recordings, relit at random. On frames it never saw: 93% and 91% found, no false ball in 300 lamp-lit frames. The colour finder: 11-82%, up to 19% false. About 3 ms a frame.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {"label": "Network, 640x368, trained today", "verdict": "best", "note": "93% / 91% found, 0% false, 1.5 ms + 1.4 ms to prepare"},
+    {"label": "Colour, daylight settings + highlight", "verdict": "ok", "note": "58% / 82% found, 19% false under lamps"},
+    {"label": "Colour, room-light settings", "verdict": "no", "note": "11% / 24% found"},
+    {"label": "Network at 320x184", "verdict": "no", "note": "ball ~3 px: did not learn under relighting"}
+  ],
+  "picture": null,
+  "evidence": ["fr3/eye/train_rig.py", "fr3/eye/compare_rig.py", "out/fr3/eye/rig/model/compare.json", "out/fr3/eye/rig/model/test.json"],
+  "replaces": null
+}

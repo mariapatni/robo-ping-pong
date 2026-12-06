@@ -1,0 +1,26 @@
+{
+  "id": "fr3-camera-checks",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-04",
+  "title": "Do both cameras see the ball as fresh as the sim assumes?",
+  "status": "open",
+  "why": "Not measured yet: ten checks wait for the two cameras. Pass if pictures are under 50 ms old, few frames lost, both run together, and paired views err under 1 mm.",
+  "kind": "guess",
+  "carries_over": "yes",
+  "options": [
+    {"label": "Picture age", "verdict": "ok", "note": "p99 50 ms, 80 at worst (sim)"},
+    {"label": "Frames lost", "verdict": "ok", "note": "under 1 %, no gap over 150 ms"},
+    {"label": "Both at once", "verdict": "ok", "note": "no slower than alone"},
+    {"label": "Pairing two views", "verdict": "ok", "note": "under 1 mm at 0.3 m/s"},
+    {"label": "Ball in 3D", "verdict": "ok", "note": "under 5 mm, 1 mm spread; needs calibration"}
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/cams/check.py",
+    "fr3/cams/marks.py",
+    "fr3/tests/test_fr3_cams.py",
+    "fr3/results/hardware/fr3-cameras.json"
+  ],
+  "replaces": null
+}

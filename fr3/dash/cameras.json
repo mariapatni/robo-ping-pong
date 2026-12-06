@@ -5,5 +5,6 @@
   {"id": "top", "name": "Top", "kind": "sim", "camera": "top"},
   {"id": "wrist", "name": "Wrist", "kind": "sim", "camera": "wrist"},
   {"id": "fr3-camera", "name": "FR3 camera", "kind": "real", "note": "Not connected yet"},
-  {"id": "elp", "name": "ELP camera", "kind": "file", "path": "out/hw/cam/frame.jpg", "note": "Currently on the old SO‑101 setup", "stale_s": 10}
+  {"id": "elp-a", "name": "Camera A", "kind": "file", "path": "out/fr3/cams/live/elp-a.jpg", "note": "ELP 0x21000032, 80 fps, opened by id (fr3.cams.stream)", "stale_s": 10},
+  {"id": "elp-b", "name": "Camera B", "kind": "file", "path": "out/fr3/cams/live/elp-b.jpg", "note": "ELP 0x24000032, 80 fps, opened by id (fr3.cams.stream)", "stale_s": 10}
 ]

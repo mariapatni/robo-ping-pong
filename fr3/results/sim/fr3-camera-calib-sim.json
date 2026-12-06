@@ -1,0 +1,20 @@
+{
+  "id": "fr3-camera-calib-sim",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-05",
+  "title": "One camera calibrates from the holder's marker in sim, within 2-15 mm",
+  "status": "current",
+  "why": "Hidden camera, rendered STag, real detector, the same planner and checks the real run uses. All 8 placements pass 2 px / 5 mm on unseen pictures. Cameras over a metre away read corners worse.",
+  "kind": "sim",
+  "carries_over": "unknown",
+  "options": [
+    {"label": "Camera about 1 m away", "verdict": "best", "note": "0.2 px, camera 0.6-3 mm off"},
+    {"label": "Camera 1.1-1.4 m away", "verdict": "ok", "note": "0.8-1 px, camera 10-15 mm off"},
+    {"label": "Free lens centre and k2", "verdict": "no", "note": "camera tilted 1-2 deg, k2 -0.68"},
+    {"label": "Poses at one distance", "verdict": "no", "note": "focal +3.4%, camera 38 mm off"}
+  ],
+  "picture": null,
+  "evidence": ["fr3/cams/calibrate.py", "out/fr3/cams/calib/"],
+  "replaces": null
+}

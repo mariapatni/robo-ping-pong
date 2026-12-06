@@ -1,0 +1,21 @@
+{
+ "id": "fr3-balance3-real-setup",
+ "area": "policy",
+ "robot": "fr3",
+ "date": "2026-12-05",
+ "title": "Balance 3 knows the turned racket; it keeps the ball as well",
+ "status": "current",
+ "kind": "sim",
+ "carries_over": "yes",
+ "why": "Sim of the setup as it is: measured arm, racket turned -90 deg, one camera with 10 mm error, gentle pushes. 50 ms: 100% kept, 15 mm off centre. Older policies keep as many but assume the CAD mount.",
+ "options": [
+  {"label": "Balance 3, 50 ms", "verdict": "best", "note": "100%, 15.0 mm; home j6 +90 in its weights"},
+  {"label": "Predictor, 50 ms", "verdict": "ok", "note": "100%, 12.7 mm, best centred"},
+  {"label": "Balance 1, 50 ms", "verdict": "ok", "note": "100%, 18.6 mm; needs the mount turn added"},
+  {"label": "Balance 3, 100 ms", "verdict": "ok", "note": "97%, 15.8 mm"},
+  {"label": "Any 200 ms beat", "verdict": "no", "note": "74-77%"}
+ ],
+ "picture": null,
+ "evidence": ["out/fr3/balance/eval-measured-3.json", "fr3/balance/measured.py", "fr3/balance/env.py"],
+ "replaces": null
+}

@@ -183,6 +183,42 @@ Three optional fields in `deploy`, all checked:
 Streaming commands always go through the limiter on the robot-side computer:
 joint limits, speed cap, watchdog. A policy never talks to the arm directly.
 
+## Every policy ships with its debugger
+
+A policy is not done when it trains. Before its first run on the real arm it needs a
+**debug recorder**, built as part of the policy, not after (added 2026-12-06, after the
+first real balance: we could not say afterwards what the camera saw at each moment).
+
+1. **Every frame is logged.** For every camera frame: its index and time, what the
+   perception saw (the ball's pixel, or nothing), and the state it hands the policy in
+   the policy's own frame (for balancing: the ball relative to the paddle centre, mm).
+   Where a second, independent estimate exists, log it beside the first (balancing: the
+   paddle centre from the arm's joints AND from the tag the camera sees, 8 or 9, which
+   also says which side faces the camera) and log the difference.
+2. **Every decision is logged.** For every beat: the input the policy was given, its
+   answer, the joint command sent, the joints measured, thinking time, and the frame it
+   decided from.
+3. **The input picture is kept.** Each beat saves the raw picture the decision was made
+   from (no overlay), so any line in the log can be looked at.
+4. **It never slows the arm.** Files and pictures are written on background threads;
+   when they fall behind, pictures are dropped and counted, never waited for. A run that
+   misses beats because of its recorder is a failed recorder.
+5. **It has a report.** `python -m <policy package>.debuglog <run>` prints found %,
+   positions, timing and the independent-estimate difference, and can draw a contact
+   sheet or a film. Tests run it on drawn pictures, with no camera and no arm.
+6. **Shadow first.** The same runner has a mode that perceives and decides but sends
+   nothing to the arm. A new policy runs in shadow, recorded, before it moves the arm.
+
+Where it lives: `out/fr3/<task>/real/<run>/` (`frames.jsonl`, `beats.jsonl`,
+`tags.jsonl`, `pictures/`, `summary.json`). Pictures show a private home: they stay in
+`out/`, never in the repo or an artifact. The first one: `fr3/balance/debuglog.py`.
+
+**The dashboard shows it.** Every real run, from the dropdown or the command line, gets
+a line in the policy's **Runs** list: when, how long it kept going, why it stopped, and
+the link to its record. A real result goes on the card (`results`, `kind: real`) and,
+when it teaches something, into the results log. Nothing about a real run lives only in
+a terminal.
+
 ## Calibrating
 
 A new session starts **uncalibrated**. Cameras are assumed to have moved.
@@ -207,6 +243,8 @@ rests for the settle time (`settle_s`, 0.5 s, 0 = off); changing that voids noth
 ```
 
 - [ ] the check passes
+- [ ] a policy that targets `real` has its debug recorder and a shadow mode, both tested
+- [ ] every real run is on its card and in its Runs list
 - [ ] you opened your page at http://localhost:8800 and looked at it
 - [ ] both diagrams fit without sideways scrolling
 - [ ] a person who does not know the project could say what it does after ten seconds

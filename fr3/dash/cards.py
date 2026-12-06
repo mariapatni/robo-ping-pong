@@ -100,6 +100,8 @@ def policies(base: Path | None = None) -> list[dict]:
         except (ValueError, OSError) as e:
             card["curves"], card["curves_error"] = None, str(e)
         card["clip"] = f"/files/policies/{d.name}/clip.mp4" if (d / "clip.mp4").is_file() else None
+        from .realrun import runs
+        card["runs"] = runs(d.name, base)
         notes = d / "notes.md"
         card["notes"] = notes.read_text()[:20000] if notes.is_file() else None
         out.append(card)

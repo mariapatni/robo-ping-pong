@@ -25,7 +25,7 @@ from fr3.balance.beats import Beats
 
 from fr3.sim import spec as S
 
-from . import calib, paths, runtime
+from . import calib, hardware, paths, realrun, runtime
 from .paths import read_json, write_json
 from .robot import Arm, Limiter
 
@@ -52,7 +52,7 @@ BALL_BACK_S = 1.5  # a dropped ball is put back after this long, as a person wou
 BALL_START, BALL_PUSH = 0.02, 0.10  # m from the centre, m/s
 GATE_TEXT = {"calibrated": "Calibrated this session", "still": "Camera has not moved since",
              "sim": "Passed its sim check", "robot": "Robot connected, no fault",
-             "person": "Someone is at the e-stop"}
+             "person": "Someone is at the e-stop", "runner": "Has a real runner and debug recorder"}
 
 
 def clean_settings(s: dict, cams: list[str]) -> dict:
@@ -147,6 +147,9 @@ class World:
         self._checking: set[str] = set()
         self.policy = None  # the running one
         self.last_run = None
+        self.real, self._robot = realrun.RealRun(), None
+        # Notices the robot and cameras coming and going (fr3/dash/hardware.py). Started by the server, not by tests.
+        self.hw = hardware.Watch(busy=lambda: self.real.running or self.real.taking)
         self.job = None  # the calibration generator
         self.render_fault = ""
         self.settings = {**DEFAULT_SETTINGS, **self._last_settings()}
@@ -361,10 +364,36 @@ class World:
         threading.Thread(target=run, name="sim-check", daemon=True).start()
         return {"state": "running", "why": "checking"}
 
+    @property
+    def robot(self) -> realrun.Robot:
+        if self._robot is None:
+            self._robot = realrun.Robot(busy=lambda: self.real.running, watch=self.hw)
+        return self._robot
+
+    def _real_checklist(self, card: dict, person: bool) -> list[dict]:
+        """For the real arm: a passing real calibration of Camera A, the sim check, the robot, the person."""
+        dep, chk, cal = card.get("deploy") or {}, self.check_policy(card), realrun.real_calibration()
+        rb = self.robot
+        rows = [
+            {"key": "calibrated", "ok": cal is not None, "needed": bool(dep.get("needs_calibration")),
+             "why": f"Real calibration {cal.stem}" if cal else "No passing real calibration of Camera A"},
+            {"key": "still", "ok": False, "needed": False, "why": "Not watched on the real camera yet: if it moved, calibrate again"},
+            {"key": "sim", "ok": chk["state"] == "pass", "needed": True, "state": chk["state"], "why": chk["why"]},
+            {"key": "robot", "ok": rb.ok, "needed": True, "why": rb.text()},
+            {"key": "person", "ok": bool(person), "needed": True, "why": "" if person else "Tick when someone is there"},
+            {"key": "runner", "ok": bool(dep.get("real_entry")), "needed": True,
+             "why": dep.get("real_entry") or "This policy has no real runner yet"},
+        ]
+        for r in rows:
+            r["text"] = GATE_TEXT[r["key"]]
+        return rows
+
     def checklist(self, card: dict, target: str, person: bool) -> list[dict]:
         dep = card.get("deploy") or {}
         need = bool(dep.get("needs_calibration"))
         real = target == "real"
+        if real:
+            return self._real_checklist(card, person)
         st, chk = self.cal["status"], self.check_policy(card)
         rows = [
             {"key": "calibrated", "ok": st == "passed" or st == "void", "needed": need,
@@ -393,7 +422,12 @@ class World:
         if bad:
             raise PermissionError("; ".join(f"{r['text']}: {r['why'] or 'no'}" for r in bad))
         if target == "real":
-            raise PermissionError("the real robot is not connected")
+            if self.policy:
+                raise PermissionError("stop the sim policy first")
+            if self.cal["status"] == "running":
+                raise PermissionError("calibration is running")
+            self.real.start(card)  # the runner goes home, waits for a ball, balances, stops; at most 2 minutes
+            return
         policy = runtime.load(card, self.policies_dir)
 
         def go():
@@ -408,6 +442,7 @@ class World:
             if self.policy:
                 self._end_policy("Replaced")
             dep = card["deploy"]
+            self.arm.mount_for(dep)  # the racket as this policy knows it; put back when it ends
             self.policy = {"id": card["id"], "name": card.get("name"), "run": Runner(policy), "t": 0.0, "next": 0.0,
                            "dt": 1.0 / float(dep["rate_hz"]), "started": time.time(), "target": target,
                            "cap": float(dep["max_joint_speed_deg_s"]), "needs_calibration": bool(dep.get("needs_calibration"))}
@@ -425,13 +460,17 @@ class World:
         self.call(go)
 
     def stop_policy(self, why="Stopped by you"):
+        if self.real.running:
+            self.real.stop()
+            return
         self.call(lambda: self._end_policy(why) if self.policy else None)
 
     def _end_policy(self, why):
         p, self.policy = self.policy, None
         p["run"].stop()
         self.arm.ignore_ball = False
-        self.last_run = {"beats": p["beats"].state() if p["beats"] else None, "ball": self._ball_state(p),
+        self.arm.mount_for({})
+        self.last_run = {"ended": time.time(), "beats": p["beats"].state() if p["beats"] else None, "ball": self._ball_state(p),
                          "id": p["id"], "name": p["name"], "why": why, "seconds": round(p["t"], 1)}
         self.lim = Limiter(self.arm, MOVE_DEG_S, self.arm.q())  # hold exactly here
         self.cmd_goal = None
@@ -505,13 +544,14 @@ class World:
         a, p = self.arm, self.policy
         return {
             "session": self.session, "model": a is not None, "model_error": self.error,
-            "robot": {"connected": False, "text": "Not connected"}, "mode": "sim",
+            "robot": {"connected": self.robot.ok, "text": self.robot.text()}, "mode": "sim",
+            "hardware": self.hw.view(),
             "calibration": {**self.cal, "settings": self.settings, "camera_moves": self.camera_moves,
                             "pass_px": calib.PASS_PX, "pass_mm": calib.PASS_MM, "noise_px": NOISE_PX},
-            "policy": None if p is None else {"id": p["id"], "name": p["name"], "seconds": round(p["t"], 1),
-                                              "target": p["target"], "beats": p["beats"].state() if p["beats"] else None,
-                                              "ball": self._ball_state(p)},
-            "last_run": self.last_run,
+            "policy": self.real.state() if self.real.running else None if p is None else {
+                "id": p["id"], "name": p["name"], "seconds": round(p["t"], 1), "target": p["target"],
+                "beats": p["beats"].state() if p["beats"] else None, "ball": self._ball_state(p)},
+            "last_run": max([r for r in (self.last_run, self.real.last) if r], key=lambda r: r.get("ended", 0), default=None),
             "joints_deg": None if a is None else [round(float(x), 1) for x in np.degrees(a.q())],
             "mounts": MOUNTS, "families": list(FAMILIES), "render_fault": self.render_fault,
         }

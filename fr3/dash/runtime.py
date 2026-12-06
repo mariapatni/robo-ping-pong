@@ -99,6 +99,7 @@ def sim_check(card: dict, arm: Arm, base: Path | None = None, seconds: float = C
         return result(False, "rate_hz must be between 1 and 500")
     try:
         policy = load(card, base)
+        arm.mount_for(dep)
         d = arm.fresh()
         lim = Limiter(arm, cap, arm.q(d))
         cam = camera if dep.get("needs_calibration") else None

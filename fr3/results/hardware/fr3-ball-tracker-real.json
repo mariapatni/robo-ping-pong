@@ -1,0 +1,19 @@
+{
+ "id": "fr3-ball-tracker-real",
+ "area": "hardware",
+ "robot": "fr3",
+ "date": "2026-12-06",
+ "title": "The SO-101 ball finder, resized, tracks the ball on the real paddle",
+ "status": "current",
+ "kind": "real",
+ "carries_over": "yes",
+ "why": "Camera A, room lights on, arm at balance home: ball found in 99% of 1,887 pictures, 1.4 ms each. It looks only inside the paddle outline from the calibration, so the arm's orange rings never count.",
+ "options": [
+  {"label": "Search inside the paddle outline", "verdict": "best", "note": "99% found, outline sits on the paddle"},
+  {"label": "Whole picture", "verdict": "no", "note": "81 ms; poster and shelves pass the colour test"},
+  {"label": "Lights off", "verdict": "no", "note": "ball reads 3 of 255: invisible"}
+ ],
+ "picture": null,
+ "evidence": ["fr3/cams/ball.py", "fr3/tests/test_fr3_ball.py", "out/fr3/cams/ball-watch2.log", "out/fr3/cams/ball_colour.json"],
+ "replaces": null
+}

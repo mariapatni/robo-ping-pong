@@ -16,9 +16,9 @@ const COLOURS = {
 };
 
 const STEPS = [
-  {id: 'pic', label: 'Picture', sub: '1280 x 720, 85 fps', kind: 'sense'},
-  {id: 'col', label: 'Colour test', sub: 'Lab: orange is high b', kind: 'think'},
-  {id: 'blob', label: 'Round blob', sub: 'centre + size in px', kind: 'think'},
+  {id: 'pic', label: 'Picture', sub: '1280 x 720, 80 fps', kind: 'sense'},
+  {id: 'col', label: 'Ball network', sub: 'trained, 640 x 368', kind: 'think'},
+  {id: 'blob', label: 'Best spot', sub: 'place, size, how sure', kind: 'think'},
   {id: 'rest', label: 'Resting', sub: 'sight line meets paddle', kind: 'think'},
   {id: 'fly', label: 'Flying', sub: 'Kalman filter', kind: 'think'},
   {id: 'out', label: 'Ball in 3D', sub: '+ where it will land', kind: 'act'},
@@ -35,7 +35,7 @@ function pipeline() {
     add(svg, s('path', {d: `M${x1} ${y1} C${x1 + 30} ${y1} ${x2 - 30} ${y2} ${x2 - 2} ${y2}`, fill: 'none', stroke: 'var(--ink-2)', 'stroke-width': 1.6, 'marker-end': 'url(#eye-ar)'}));
     if (label) add(svg, s('text', {x: (x1 + x2) / 2, y: (y1 + y2) / 2 + dy, 'text-anchor': 'middle', cls: 'line-label', 'font-size': 13}, label));
   };
-  arrow('pic', 'col', 'pixels', -14); arrow('col', 'blob', 'mask', -14); arrow('blob', 'rest'); arrow('blob', 'fly');
+  arrow('pic', 'col', 'pixels', -14); arrow('col', 'blob', 'heat map', -14); arrow('blob', 'rest'); arrow('blob', 'fly');
   arrow('rest', 'out', 'exact depth', -14); arrow('fly', 'out', 'estimated', 26);
   for (const st of STEPS) {
     const [x, y] = pos[st.id];
@@ -65,9 +65,24 @@ function colourChart() {
   return svg;
 }
 
+// Held-out frames (never trained on), 2026-12-06: out/fr3/eye/rig/model/compare.json (real)
+const VERSUS = [
+  {name: 'Ball network (trained today)', day: 93, blinds: 91, falses: 0, ms: '2.4'},
+  {name: 'Colour, daylight settings + highlight', day: 58, blinds: 82, falses: 19, ms: '2.7'},
+  {name: 'Colour, room-light settings (last night)', day: 11, blinds: 24, falses: 5, ms: '1.5'},
+];
+
+function versus() {
+  const row = (label, v, bad) => h('div', {cls: 'eye-bar'}, h('span', {}, label),
+    h('i', {style: {width: Math.max(v, 1) + '%', background: bad ? 'var(--bad)' : 'var(--s1)'}}), h('b', {}, v + '%'));
+  return h('div', {cls: 'eye-versus'}, VERSUS.map(m => h('div', {cls: 'eye-vs'}, h('h3', {}, m.name, ' ', h('small', {cls: 'quiet'}, m.ms + ' ms a picture')),
+    row('Found, daylight', m.day), row('Found, blinds closed', m.blinds), row('False ball, lamps, no ball in view', m.falses, true))));
+}
+
 const NUMBERS = [
-  {label: 'Ball found, resting on the real paddle', value: '99%', kind: 'real', note: 'Camera A at balance home, room lights on'},
-  {label: 'Finder time per picture', value: '1.4 ms', kind: 'real', note: 'budget at 85 fps: 11.8 ms'},
+  {label: 'Network: found on frames it never saw', value: '93% / 91%', kind: 'real', note: 'daylight / blinds closed'},
+  {label: 'Network: false balls, 300 lamp-lit frames', value: '0', kind: 'real', note: 'a light it never trained on'},
+  {label: 'Network time per picture', value: '2.4 ms', kind: 'real', note: 'CPU, OpenCV\u2019s ONNX engine; 12.5 ms per frame at 80 fps'},
   {label: 'Resting ball, drawn pictures', value: '1.4 mm', kind: 'sim', note: 'the paddle plane gives depth'},
   {label: 'Flying, one camera, drawn pictures', value: '8-14 mm', kind: 'sim', note: 'depth from size and fall'},
   {label: 'Flying, two cameras, drawn pictures', value: '0.3 mm', kind: 'sim', note: 'lines of sight cross; real calibration adds a few mm'},
@@ -76,32 +91,39 @@ const NUMBERS = [
 
 export async function eyePage(root, alive) {
   add(root, h('div', {cls: 'page-head'}, h('h1', {}, 'Ball eye'),
-    h('p', {cls: 'lead'}, 'How the cameras find the orange ball: no neural network, just colour, shape and geometry.')));
+    h('p', {cls: 'lead'}, 'How the cameras find the orange ball: a small network trained on this room, in more than one light. Colour finding is the fallback.')));
   add(root, h('section', {cls: 'panel'}, h('h2', {}, 'From picture to ball'), pipeline(),
-    h('p', {cls: 'eli5-text'}, 'Like spotting an orange in a basket: look for the right colour, check it is round, and note where it is and how big it looks. ' +
+    h('p', {cls: 'eli5-text'}, 'Like a person who has seen this ball in this room a thousand times, in sun and in shade: it looks at the whole picture and says where the ball is, how big, and how sure it is. ' +
       'On the paddle, where it sits tells you how far away it is. In the air, one camera has to guess the distance from how big the ball looks; two cameras just see where their sight lines cross.')));
+  add(root, h('section', {cls: 'panel'}, h('h2', {}, 'Network against colour, on frames none of them saw'), versus(),
+    h('p', {cls: 'quiet'}, 'Held out: the last 15% of each recording, and all of a lamp-lit run with no ball in view. Real frames from Camera A, 2026-12-06.')));
 
   const views = h('div', {cls: 'eye-views'});
   add(root, h('section', {cls: 'panel'}, h('div', {cls: 'panel-head'}, h('h2', {}, 'Live, with what the tracker sees'), h('span', {cls: 'quiet'}, 'yellow ring: the blob it found · green outline: where it looks · white dot and cross: the filter’s ball and its landing')),
     views, h('p', {cls: 'quiet'}, 'Start it from tmux (it only reads the arm, never moves it): ', h('code', {}, '.venv/bin/python -m fr3.cams.flight --watch --cams a b'))));
 
-  add(root, h('section', {cls: 'panel'}, h('h2', {}, 'Why orange, and why Lab colour, not HSV'), colourChart(),
+  add(root, h('section', {cls: 'panel'}, h('h2', {}, 'The fallback: colour (and why it was not enough)'), colourChart(),
     h('p', {}, 'Lab splits a colour into lightness (L) and two colour axes: a (green to red) and b (blue to yellow). Orange is far up b; the red rubber is far up a; the table and the arm’s rings are lower on b. ' +
       'HSV would work too, but its hue wraps round at red, right where the rubber and the ball sit, and it mixes brightness into the colour. Inside a small window the threshold is picked for that window (Otsu), within the range measured in this room.'),
-    h('p', {cls: 'quiet'}, 'Measured by hand from one frame, ball on the table (real). Redo with ', h('code', {}, 'fr3.cams.ball --measure'), ' once the ball sits on the paddle.')));
+    h('p', {}, 'It works only for the light it was measured in. In daylight the ball\u2019s middle blows out to white and only an orange crescent passes; under lamps the table\u2019s wood and a poster pass too. That is why the network now leads.'),
+    h('p', {cls: 'quiet'}, 'These colours: measured by hand from one frame under the room lights (real).')));
 
-  add(root, h('section', {cls: 'panel'}, h('h2', {}, 'Then: round, and where'), h('ol', {cls: 'eye-steps'},
+  add(root, h('section', {cls: 'panel'}, h('h2', {}, 'Then: where, resting or flying, and how far'), h('ol', {cls: 'eye-steps'},
     h('li', {}, h('b', {}, 'Look where it should be. '), 'A small window around where the filter expects the ball in this picture; if lost, a column above the paddle (the blade’s outline projected up to 70 cm). The arm and the room stay out.'),
-    h('li', {}, h('b', {}, 'Keep round blobs. '), '3 to 25 px in radius, round enough, filled enough. Its centre is the middle of the mask, its size half its width.'),
+    h('li', {}, h('b', {}, 'Take the surest spot. '), 'The network marks every 8 px how likely the ball is centred there, its exact place and its radius. The surest spot over 0.3 is the ball (0.35 when searching the whole picture from scratch).'),
     h('li', {}, h('b', {}, 'Resting or flying? '), 'Found outside the blade, or jumping between pictures, or two cameras say it is 3 cm up: flying. Flying but still on the paddle plane for five pictures: resting again.'),
     h('li', {}, h('b', {}, 'Depth. '), 'Resting: the line of sight meets the plane one ball radius above the face. Flying: the Kalman filter (the bounce policy’s own) blends each picture with where the ball should be by now, given gravity and air, and predicts where it comes down.'))));
 
   add(root, h('section', {cls: 'panel'}, h('h2', {}, 'How well it does'), h('div', {cls: 'eye-nums'},
     NUMBERS.map(n => h('div', {cls: 'eye-num'}, h('b', {}, n.value), h('span', {}, n.label, ' ', tag(n.kind)), h('small', {cls: 'quiet'}, n.note))))));
 
-  add(root, h('details', {cls: 'fold panel'}, h('summary', {}, 'Is there a neural network anywhere?'),
-    h('p', {}, 'Not in use. A small network that finds the ball in any light (fr3/eye) was timed at 0.06 ms near the last ball, and its training pictures were labelled and reviewed, but it has not been trained. ' +
-      'The colour finder works under the room lights; the network is the plan for daylight and glare from the bay window.')));
+  add(root, h('details', {cls: 'fold panel'}, h('summary', {}, 'How the network was trained'),
+    h('ol', {cls: 'eye-steps'},
+      h('li', {}, h('b', {}, 'Recorded. '), 'Camera A, 10 pictures a second, while the ball was moved everywhere in the frame: daylight, then blinds closed (about 3,500 pictures).'),
+      h('li', {}, h('b', {}, 'Labelled. '), 'A big pretrained detector (OWLv2, far too slow for the robot) and the colour finder each marked the ball; where they agreed, that was the label; where they disagreed, OWLv2 was right every time it was checked. Doubtful frames were left out.'),
+      h('li', {}, h('b', {}, 'Relit at random. '), 'Every training picture got a different colour cast, exposure, contrast, saturation, noise and blur, and a quarter had the ball painted out, so it learned the ball, not the light, and the room without a ball.'),
+      h('li', {}, h('b', {}, 'Tested on what it never saw. '), 'The last 15% of each recording, and a lamp-lit night run.')),
+    h('p', {cls: 'quiet'}, 'Code: fr3/eye/train_rig.py. The pictures show the home and people: they stay on this Mac.')));
 
   let key = '', imgs = {};
   const draw = async () => {

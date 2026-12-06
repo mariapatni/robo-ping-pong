@@ -9,5 +9,11 @@
   "fr3-balance-200ms": 7,
   "fr3-balance2-100ms": 8,
   "fr3-balance2-50ms": 9,
-  "fr3-balance2-200ms": 10
+  "fr3-balance2-200ms": 10,
+  "fr3-balance3-50ms": 11,
+  "fr3-balance3-100ms": 12,
+  "fr3-bounce-1": 13,
+  "fr3-bounce-2": 14,
+  "fr3-bounce-3": 15,
+  "fr3-bounce-stereo-1": 16
 }

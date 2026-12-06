@@ -5,7 +5,8 @@
 
 Local only. It binds 127.0.0.1, answers only to a local Host name, accepts
 POSTs only as JSON from its own pages, and serves files from a short list of
-folders. It never opens a camera or a serial port.
+folders. It never opens a camera or a serial port itself: the hardware watcher
+(hardware.py) starts and stops the camera's own stream process as cameras come and go.
 """
 
 from __future__ import annotations
@@ -203,7 +204,8 @@ class Handler(BaseHTTPRequestHandler):
         target = query.get("target", ["sim"])[0]
         person = query.get("person", ["0"])[0] == "1"
         rows = self.world.checklist(card, target, person)
-        allowed = target == "sim" and card.get("status") == "deployable" and all(r["ok"] for r in rows if r["needed"])
+        allowed = target in (card.get("deploy") or {}).get("targets", []) and card.get("status") == "deployable" and \
+            all(r["ok"] for r in rows if r["needed"])
         self._json({"rows": rows, "allowed": allowed})
 
     @staticmethod
@@ -269,6 +271,7 @@ class Handler(BaseHTTPRequestHandler):
                                                 body.get("person") is True),
                 "/api/stop": lambda: w.stop_policy(),
                 "/api/ball": lambda: w.ball(str(body.get("do"))),
+                "/api/camera/start": lambda: w.hw.start_now(),
             }
             go = routes.get(urlparse(self.path).path)
             if go is None:
@@ -304,11 +307,13 @@ def main(argv=None) -> int:
     world = World()
     srv = make_server(a.port, world)  # take the port before starting anything
     world.start()
+    world.hw.start()  # robot and cameras are noticed as they are turned on and plugged in
     print(f"FR3 dashboard on http://localhost:{a.port}", flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        world.hw.stop()
         world.close()
     return 0

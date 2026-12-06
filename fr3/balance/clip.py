@@ -30,6 +30,8 @@ def main(argv=None) -> int:
     world, hist, tell = setup(a.id)
     late = tell  # Balance 2 is filmed with the arm 280 ms late and gentle pushes, the case it was made for
     world = replace(world, push_every=3.0, arm_delay=(.28, .28), push_low=None, push_v=0.03) if late else fixed(push_every=3.0)
+    if a.id.startswith("fr3-balance3-"):  # its own world: the measured arm, the turned racket, one camera; gentle pushes
+        world = replace(setup(a.id)[0], push_every=3.0, push_low=None, push_v=0.03)
     env = BalanceEnv(beat, world, seconds=a.seconds + 1, hist=hist, tell=tell)
     env.m.vis.global_.offwidth, env.m.vis.global_.offheight = SIZE
     o, _ = env.reset(seed=a.seed)
@@ -60,7 +62,7 @@ def main(argv=None) -> int:
     tmp.replace(out)
     card = paths.read_json(paths.POLICIES / a.id / "card.json")
     why = "" if not done or i["cause"] == "kept" else f", {i['cause']} at {i['t']:.0f} s"
-    paths.write_json(paths.POLICIES / a.id / "card.json", {**card, "clip_note": f"Sim, real speed, {'arm 280 ms late, gently ' if late else ''}pushed every few seconds{why}"})
+    paths.write_json(paths.POLICIES / a.id / "card.json", {**card, "clip_note": f"Sim, real speed, {'arm 280 ms late, gently ' if late else 'measured arm, turned racket, gently ' if a.id.startswith('fr3-balance3-') else ''}pushed every few seconds{why}"})
     print(out, i)
     return 0
 

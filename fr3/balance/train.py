@@ -21,7 +21,7 @@ from fr3.dash.training import Training
 from fr3.sim import spec as S
 
 from . import core
-from .env import BalanceEnv, geometry, model, setup
+from .env import BalanceEnv, geometry, home_for, model, setup
 from .evaluate import PROCS, play
 
 N_ENVS, HOURS = 8, 60.0  # HOURS of sim time, the same for every beat
@@ -34,14 +34,15 @@ def layers_of(m) -> list:
     return [f(net[0]), f(net[2]), f(m.policy.action_net)]
 
 
-def save(path, layers, beat, hist, tell):
-    m = model()
+def save(path, layers, beat, hist, tell, mount_deg=0.0):
+    m = model(mount_deg)
     g = geometry(m)
     arrays = {f"{k}{i}": v for i, l in enumerate(layers) for k, v in zip(("W", "b"), l)}
     import mujoco
     R = float(m.geom_size[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, "paddle_blade"), 0])
     tmp = path.with_suffix(".part.npz")
-    np.savez(tmp, **arrays, hist=hist, tell=tell, beat=beat, radius=R, dh_a=S.DH_A, dh_d=S.DH_D, dh_alpha=S.DH_ALPHA, face=g.face)
+    np.savez(tmp, **arrays, hist=hist, tell=tell, beat=beat, radius=R, dh_a=S.DH_A, dh_d=S.DH_D, dh_alpha=S.DH_ALPHA, face=g.face,
+             **({"home": home_for(mount_deg), "mount_deg": mount_deg} if mount_deg else {}))
     tmp.replace(path)
 
 
@@ -123,7 +124,7 @@ def main(argv=None) -> int:
                 print(self.num_timesteps, r, flush=True)
                 if score > self.best:
                     self.best = score
-                    save(d / "weights.npz", layers, beat, *how[1:])
+                    save(d / "weights.npz", layers, beat, *how[1:], how[0].mount_deg)
             t.point(self.num_timesteps, loss, score)
 
     try:
