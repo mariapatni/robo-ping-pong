@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FR3 bouncing, overnight</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a lab notebook written up for the morning: plain, exact, every number tagged sim.
+   IDEA: the page behaves like the project's own dashboard (beige paper, dark green ink, orange ball).
+   PICTURE: the sim film of a rally from rest, large, with the key figures beside it.
+   COLOUR and TYPE: beige #f6f2e9, green #1b4332, ball orange #e8641c as the only accent; Manrope.
+   LAYOUT: film + figures first; then watch, how it decides, the cost, robustness, failures, logger, next steps. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f2e9,#0f241a);--ink:light-dark(#1b4332,#ece6d6);--mut:light-dark(#5b7264,#a9b8ad);
+--line:light-dark(#d9d1bf,#2b4436);--card:light-dark(#fbf8f1,#14301f);--ball:#e8641c;--g2:light-dark(#2d6a4f,#7fbf9c);--g3:light-dark(#95b8a3,#3f6b54)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;margin:0 0 12px;text-wrap:balance;font-weight:800}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.1;margin:0 0 10px;text-wrap:balance;font-weight:800}
+h3{font-size:17px;margin:18px 0 6px}
+p{max-width:70ch;margin:0 0 12px}.mut{color:var(--mut)}small,.small{font-size:13px}
+.scroll{overflow-x:auto}nav.scroll{display:flex;gap:18px;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);white-space:nowrap}
+nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;flex:none}nav a:hover{color:var(--ball)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:5}}
+html{scroll-padding-top:72px}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+video{width:100%;border-radius:10px;background:#000;display:block}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.fig1{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.fig1 b{display:block;font-size:clamp(26px,3vw,36px);line-height:1.1;font-weight:800}
+.fig1 span{font-size:13px;color:var(--mut)}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:9px;border:1px solid var(--line);color:var(--mut);margin-left:6px;vertical-align:2px}
+.gallery{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.gallery figure{flex:0 0 min(420px,86vw);scroll-snap-align:start;margin:0}
+figcaption{font-size:14px;color:var(--mut);margin-top:6px}
+.btns{display:flex;gap:8px;margin:8px 0}button{font:600 14px Manrope,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+svg.dia{width:100%;height:auto;color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.math{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;overflow-x:auto;font-size:15px;line-height:1.9}
+.math .t{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:2px 18px}
+.math i{font-family:Georgia,serif}
+.bars .row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.bars .lab{font-size:14px}.bars .tr{display:grid;gap:3px}
+.bar{height:12px;border-radius:6px;position:relative}.bar em{position:absolute;left:calc(100% + 6px);top:-4px;font-style:normal;font-size:12px;white-space:nowrap;color:var(--mut)}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin:6px 0 10px}.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.chart{position:relative;height:320px}.chart>svg{position:absolute;inset:0;width:100%;height:100%}
+ol.fails{padding-left:22px}ol.fails li{margin-bottom:10px;max-width:78ch}ol.fails b{font-weight:800}
+pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;font-size:13px;line-height:1.45}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.copy{float:right;min-height:34px;font-size:13px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.bars .row{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav class="scroll" aria-label="Sections"><a href="#watch">Watch</a><a href="#how">How it decides</a><a href="#cost">The cost</a><a href="#robust">Robust to</a><a href="#results">Results</a><a href="#failed">What failed</a><a href="#logger">Logger</a><a href="#next">Before the real arm</a><a href="#workflow">Workflow</a></nav>
+
+<section class="band hero" id="top">
+  <div>
+    <h1 id="headline">Bouncing a ball on the FR3: it starts from rest and rallies, in sim</h1>
+    <p id="lede" class="mut">Every number on this page is from the simulator (kind: sim). The robot was off all night.</p>
+    <video id="herovid" controls muted playsinline preload="metadata"></video>
+    <figcaption id="herocap"></figcaption>
+  </div>
+  <div>
+    <div class="figs" id="figs"></div>
+    <h3>In one paragraph</h3>
+    <p id="summary"></p>
+  </div>
+</section>
+
+<section class="band" id="watch">
+  <h2>Watch it: every policy, the planner alone, and the failures</h2>
+  <p class="mut">Orange: the true ball. White ghost: where the Kalman filter thinks it is. Green disc: where it predicts the next hit. The arm is drawn as plain shapes (FAIRINO's meshes have no licence to share). How each clip was chosen is under it.</p>
+  <div class="btns"><button id="prev" aria-label="Previous clip">Previous</button><button id="next" aria-label="Next clip">Next</button></div>
+  <div class="gallery" id="gallery"></div>
+</section>
+
+<section class="band" id="how">
+  <h2>How it decides: a filter and a planner do the work every 10 ms, the network nudges once per bounce</h2>
+  <figure>
+  <svg class="dia" viewBox="0 0 1100 470" role="img" aria-label="Data flow: camera frames go to a Kalman filter that predicts the landing; the network corrects the hit planner once per bounce; the planner sends joint targets through a limiter to the arm, whose encoders feed back the paddle pose.">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+    <g font-size="13" fill="currentColor" stroke="currentColor">
+      <g stroke-width="1.6" fill="none">
+        <rect x="20" y="40" width="150" height="74" rx="10"/><rect x="230" y="40" width="190" height="74" rx="10"/>
+        <rect x="480" y="20" width="210" height="114" rx="10" stroke="#e8641c" stroke-width="2.4"/>
+        <rect x="750" y="40" width="160" height="74" rx="10"/><rect x="950" y="40" width="130" height="74" rx="10"/>
+        <rect x="230" y="250" width="190" height="104" rx="10"/><rect x="480" y="250" width="210" height="104" rx="10"/>
+        <rect x="750" y="250" width="160" height="104" rx="10"/><rect x="950" y="250" width="130" height="104" rx="10"/>
+      </g>
+      <g stroke="none" text-anchor="middle">
+        <text x="95" y="72" font-weight="800">Camera A</text><text x="95" y="92">85 fps, 20-70 ms late</text>
+        <text x="325" y="66" font-weight="800">Ball finder</text><text x="325" y="86">pixel u, v</text><text x="325" y="104">and size in pixels</text>
+        <text x="585" y="46" font-weight="800">Kalman filter</text><text x="585" y="66">ball place + speed (6)</text><text x="585" y="84">bounce model on the paddle</text><text x="585" y="102">landing: where, when, how fast</text><text x="585" y="120">and how unsure</text>
+        <text x="830" y="66" font-weight="800">Policy network</text><text x="830" y="86">once per bounce</text><text x="830" y="104">27 in, 64, 64, 5 out</text>
+        <text x="1015" y="72" font-weight="800">5 corrections</text><text x="1015" y="92">height, pull, lean x2,</text><text x="1015" y="108">push</text>
+        <text x="325" y="278" font-weight="800">Encoders</text><text x="325" y="298">6 joints, every 10 ms</text><text x="325" y="316">paddle pose by kinematics</text>
+        <text x="585" y="276" font-weight="800">Hit planner</text><text x="585" y="296">centre, toss, rally</text><text x="585" y="314">mirror law + rubber grip</text><text x="585" y="332">hit height, stroke shape</text>
+        <text x="830" y="276" font-weight="800">Path + IK</text><text x="830" y="296">laid out 26 ms ahead</text><text x="830" y="314">lead for the 45 ms lag</text><text x="830" y="332">6 joint targets</text>
+        <text x="1015" y="276" font-weight="800">Limiter</text><text x="1015" y="296">180 deg/s</text><text x="1015" y="314">then the FR3</text>
+      </g>
+      <g stroke-width="1.6" fill="none" marker-end="url(#ar)">
+        <line x1="170" y1="77" x2="226" y2="77"/><line x1="420" y1="77" x2="476" y2="77"/><line x1="690" y1="77" x2="746" y2="77"/><line x1="910" y1="77" x2="946" y2="77"/>
+        <path d="M1015 114 V180 H640 V246"/>
+        <path d="M560 134 V246"/>
+        <line x1="690" y1="302" x2="746" y2="302"/><line x1="910" y1="302" x2="946" y2="302"/>
+        <path d="M1015 354 V420 H325 V358"/>
+        <line x1="420" y1="290" x2="476" y2="290"/>
+        <path d="M300 250 V170 H520 V138"/>
+      </g>
+      <g stroke="none" font-size="12" text-anchor="middle">
+        <text x="198" y="68">frames</text><text x="448" y="68">u, v, size</text><text x="718" y="68">landing guess</text>
+        <text x="830" y="172">corrections go to the planner</text><text x="540" y="200" text-anchor="end">landing guess, every frame</text>
+        <text x="420" y="162" text-anchor="middle">paddle pose (for bounces)</text><text x="448" y="282">pose</text><text x="718" y="294">path</text>
+        <text x="670" y="440">the arm moves: encoders read it 10 ms later</text>
+      </g>
+    </g>
+  </svg>
+  <figcaption>The network never moves the arm. It is asked once per flight (and once before each toss) for five corrections to a hand-written hit. Between its answers the filter and the planner replan on every camera frame, so a late surprise is handled without it. The orange box is where depth uncertainty lives.</figcaption>
+  </figure>
+  <div class="two">
+    <div>
+      <h3>The phases</h3>
+      <svg class="dia" viewBox="0 0 520 150" role="img" aria-label="Phases: go home, centre the resting ball, toss, rally; a ball that stops bouncing goes back to centring.">
+        <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+        <g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="40" width="100" height="44" rx="8"/><rect x="140" y="40" width="100" height="44" rx="8"/><rect x="275" y="40" width="100" height="44" rx="8"/><rect x="410" y="40" width="100" height="44" rx="8" stroke="#e8641c" stroke-width="2.2"/>
+        <g marker-end="url(#ar2)"><line x1="105" y1="62" x2="136" y2="62"/><line x1="240" y1="62" x2="271" y2="62"/><line x1="375" y1="62" x2="406" y2="62"/><path d="M460 84 V125 H190 V88"/></g></g>
+        <g fill="currentColor" font-size="13" text-anchor="middle"><text x="55" y="66" font-weight="800">Settle</text><text x="190" y="66" font-weight="800">Centre</text><text x="325" y="66" font-weight="800">Toss</text><text x="460" y="66" font-weight="800">Rally</text>
+        <text x="190" y="30">PID lean, 20 mm, still 0.4 s</text><text x="325" y="30">brake harder than g</text><text x="460" y="30">hit every descent</text><text x="325" y="142">two tiny hops: it lies on the paddle, centre again</text></g>
+      </svg>
+    </div>
+    <div>
+      <h3>Inside the network</h3>
+      <table class="stack"><thead><tr><th>Layer</th><th class="n">Size</th><th>What</th></tr></thead><tbody id="nettab"></tbody></table>
+    </div>
+  </div>
+  <h3>Its inputs and outputs</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>Input</th><th class="n">Numbers</th><th>Unit</th><th>From</th></tr></thead><tbody id="iotab"></tbody></table></div>
+</section>
+
+<section class="band" id="cost">
+  <h2>The cost it minimises, per bounce, and how far ahead it looks</h2>
+  <div class="math"><div class="t">
+    <span><i>r<sub>k</sub></i> =</span><span>1 &nbsp;<span class="mut small">the ball came back up off the paddle</span></span>
+    <span>+</span><span>0.8 · min(<i>T<sub>k</sub></i> / 0.5 s, 1.2) &nbsp;<span class="mut small">airtime, <i>T</i> = 2√(2<i>h</i>/<i>g</i>): a higher apex is more time to see and plan</span></span>
+    <span>−</span><span>0.5 · max(0, <i>h<sub>k</sub></i> − 0.55 m) / 0.1 m &nbsp;<span class="mut small">but not out of the camera's view or the arm's reach</span></span>
+    <span>−</span><span>0.5 · min((<i>d<sub>k</sub></i> / 4 cm)², 4) &nbsp;<span class="mut small">distance of the landing from the paddle's centre</span></span>
+    <span>−</span><span>0.3 · min((<i>m<sub>k</sub></i> / 4 cm)², 4) &nbsp;<span class="mut small">this landing minus the last one: bounce in place, straight up</span></span>
+    <span>−</span><span>0.2 · min((<i>e<sub>k</sub></i> / 2 cm)², 4) &nbsp;<span class="mut small">predicted landing minus real landing: land where we said</span></span>
+    <span>−</span><span>0.1 · <i>L<sub>k</sub></i> / 15 cm &nbsp;<span class="mut small">how far the paddle travelled for this hit</span></span>
+    <span>−</span><span>0.02 · |<i>a<sub>k</sub></i>|² &nbsp;<span class="mut small">small corrections preferred</span></span>
+    <span></span><span>dropped: −5 and the try ends. Stops bouncing and lies down: −1 (it re-centres and tosses again by itself)</span>
+    <span>max</span><span>𝔼 Σ<sub>k</sub> γ<sup>k</sup> <i>r<sub>k</sub></i>, &nbsp; γ = 0.95 per bounce</span>
+  </div></div>
+  <p class="small mut">Your three goals map to three terms: a good peak (airtime), landing near where it is now (centre and drift), and not moving the paddle much (travel). The prediction term rewards bounces the filter can call, which is what lets it keep going when it is unsure.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th></th><th>Balance 3 (on the real arm)</th><th>Bounce (tonight)</th></tr></thead><tbody>
+    <tr><td>Asked</td><td>every beat: 50 ms</td><td>once per bounce: about 0.5 s</td></tr>
+    <tr><td>Foresight</td><td>γ = e<sup>−beat/2.5 s</sup>: about 2.5 s, 50 decisions</td><td>γ = 0.95 per bounce: about 20 bounces, 10 s</td></tr>
+    <tr><td>Its answer</td><td>the paddle's lean, directly (2 numbers)</td><td>5 corrections to a planned hit</td></tr>
+    <tr><td>Between answers</td><td>nothing: the lean holds</td><td>filter and planner replan every 10 ms</td></tr>
+    <tr><td>Joints</td><td>4 and 6 only, 40 deg/s</td><td>all six, up to 180 deg/s</td></tr>
+    <tr><td>Ball seen</td><td>on the paddle plane (depth known)</td><td>in the air: depth from size and from the fall</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="band" id="robust">
+  <h2>What it was made robust to</h2>
+  <p>Every try draws a new world from these ranges. The controller always believes the nominal value, so it has to cope with the difference. Below: one flaw at a time, everything else at its middle.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>What</th><th>Range each try</th><th>Controller believes</th><th>Why that range</th></tr></thead><tbody id="noisetab"></tbody></table></div>
+  <h3 id="flawtitle">One flaw at a time: mean hits per 30 s try</h3>
+  <div class="key" id="flawkey"></div>
+  <div class="bars" id="flaws"></div>
+</section>
+
+<section class="band" id="results">
+  <h2 id="restitle">Results on unseen worlds</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>Controller</th><th>World</th><th class="n">Mean hits</th><th class="n">Median</th><th class="n">Tosses</th><th class="n">Rally height</th><th class="n">10+ hits</th><th class="n">Full 30 s</th><th class="n">Reached 15 cm</th><th class="n">Landing miss</th></tr></thead><tbody id="restab"></tbody></table></div>
+  <p class="small mut">Tosses: how often per try it had to start again from rest. Rally height: the median top of its flights (tosses included). Many tosses and a low height mean it survived by dribbling, not rallying.</p>
+  <h3>Training: hits on 48 unseen worlds, checked as it learned</h3>
+  <div class="key" id="curvekey"></div>
+  <div class="chart"><svg id="curves" role="img" aria-label="Training curves"></svg></div>
+</section>
+
+<section class="band" id="failed">
+  <h2>What failed, and what fixed it</h2>
+  <ol class="fails" id="fails"></ol>
+</section>
+
+<section class="band" id="logger">
+  <h2>The logger: for every frame, tick and hit, what it saw, believed, sent, and what happened</h2>
+  <div class="two">
+    <div><table class="stack"><thead><tr><th>File</th><th>One line per</th><th>Holds</th></tr></thead><tbody>
+      <tr><td>frames.jsonl</td><td>camera frame</td><td>pixel and size seen (or none), filter mode, ball in base frame, ball relative to the paddle centre (mm); in sim also the truth and the error</td></tr>
+      <tr><td>ticks.jsonl</td><td>10 ms tick</td><td>phase, joints measured, joint targets sent, paddle wanted vs measured, the live plan (hit time, place, lean, push), thinking time</td></tr>
+      <tr><td>hits.jsonl</td><td>hit</td><td>predicted landing (place, time, speed, spread), paddle commanded, then what happened: landing seen, height reached, miss in mm; in sim the true landing</td></tr>
+      <tr><td>decisions.jsonl</td><td>network call</td><td>its 27 inputs, 5 numbers, and what they meant</td></tr>
+      <tr><td>summary.json</td><td>run</td><td>why it stopped, hits, thinking time, lines dropped (it never makes the arm wait)</td></tr>
+    </tbody></table></div>
+    <div><button class="copy" id="copylog">Copy</button><h3>A recorded sim try, as the report prints it</h3><pre id="logsample"></pre></div>
+  </div>
+</section>
+
+<section class="band" id="next">
+  <h2>Before it runs on the real arm</h2>
+  <ol class="fails" id="nextlist"></ol>
+</section>
+
+<section class="band" id="workflow">
+  <h2>Workflow: how it was built and how to repeat it</h2>
+  <button class="copy" id="copyflow">Copy</button>
+  <pre id="flow">fr3/bounce/                      the whole thing; fr3/tests/test_fr3_bounce.py tests it (13 tests)
+  core.py      the controller as it runs: filter, planner, path, IK, network (frozen as each policy's deploy.py)
+  sim.py       the true world: ball physics, arm as measured, camera with its errors; World lists every range
+  env.py       PPO's view: one step per bounce, the cost above
+  train.py     PPO, 14 workers; best check on 48 unseen worlds kept       fr3/scripts/train_fr3_bounce.sh
+  evaluate.py  unseen worlds, one flaw at a time, two cameras, a wilder world  -> out/fr3/bounce/eval.json
+  clips.py     the films;  film.py  the drawing;  loop.py  the dashboard's endless sim view
+  debuglog.py  the recorder and its report
+
+.venv/bin/python -m fr3.bounce.evaluate --noises --stereo --wide
+.venv/bin/python -m fr3.bounce.debuglog --sim fr3-bounce-1 --seed 3000000
+.venv/bin/python -m fr3.bounce.loop          # Live page, Sim side: "Bounce (sim, on loop)"</pre>
+</section>
+
+<footer class="band small mut" id="foot"></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=v=>v==null?'–':Math.round(100*v)+'%';
+const f1=v=>v==null?'–':(+v).toFixed(1);
+const probe=document.createElement('i');probe.style.color='var(--g2)';document.body.appendChild(probe);const g2=getComputedStyle(probe).color||'#2d6a4f';probe.remove();
+const COL=[g2,'#e8641c','#c9a227','#6b8fb3','#a8406e'];
+fetch('data.json').then(r=>r.json()).then(D=>{
+  $('#headline').textContent=D.headline;
+  $('#lede').textContent=D.lede;
+  $('#summary').textContent=D.summary;
+  $('#figs').innerHTML=D.figures.map(f=>`<div class="fig1"><b>${esc(f.value)}</b><span>${esc(f.label)}</span><span class="tag">${esc(f.kind)}</span></div>`).join('');
+  const clips=D.clips||[];
+  const hero=clips.find(c=>c.name==='hero')||clips[0];
+  if(hero){$('#herovid').src=hero.file;$('#herocap').textContent=`${hero.caption} Picked: ${hero.picked}. Ended: ${hero.ended} at ${hero.seconds} s, ${hero.hits} hits.`}
+  $('#gallery').innerHTML=clips.filter(c=>c!==hero).map(c=>`<figure><video controls muted playsinline preload="none" src="${esc(c.file)}"></video><figcaption><b>${esc(c.title||c.name)}</b>. ${esc(c.caption)} Picked: ${esc(c.picked)}. Ended: ${esc(c.ended)} at ${esc(c.seconds)} s, ${esc(c.hits)} hits${c.slow>1?', shown at half speed':''}.</figcaption></figure>`).join('');
+  const g=$('#gallery'),step=d=>{const w=g.querySelector('figure');if(w)g.scrollBy({left:d*(w.clientWidth+16),behavior:'smooth'})};
+  $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
+  g.tabIndex=0;g.addEventListener('keydown',e=>{if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+  $('#nettab').innerHTML=D.network.map(l=>`<tr><td>${esc(l.label)}</td><td class="n">${esc(l.size)}</td><td>${esc(l.what)}</td></tr>`).join('');
+  $('#iotab').innerHTML=D.io.map(r=>`<tr><td>${esc(r.name)}</td><td class="n">${esc(r.size)}</td><td>${esc(r.unit)}</td><td>${esc(r.from)}</td></tr>`).join('');
+  $('#noisetab').innerHTML=D.noises.map(r=>`<tr><td>${esc(r.what)}</td><td>${esc(r.range)}</td><td>${esc(r.believes)}</td><td>${esc(r.why)}</td></tr>`).join('');
+  const F=D.flaws, max=Math.max(1,...F.rows.flatMap(r=>r.values.map(v=>v??0)));
+  $('#flawtitle').textContent=F.title;
+  $('#flawkey').innerHTML=F.series.map((s,i)=>`<span><i style="background:${COL[i]}"></i>${esc(s)}</span>`).join('');
+  $('#flaws').innerHTML=F.rows.map(r=>`<div class="row"><div class="lab">${esc(r.name)}</div><div class="tr">${r.values.map((v,i)=>`<div class="bar" style="width:${(85*(v??0)/max).toFixed(1)}%;background:${COL[i]}"><em>${f1(v)}</em></div>`).join('')}</div></div>`).join('');
+  $('#restitle').textContent=D.results_title;
+  $('#restab').innerHTML=D.results.map(r=>`<tr><td>${esc(r.label)}</td><td>${esc(r.world)}</td><td class="n">${f1(r.hits_mean)}</td><td class="n">${f1(r.hits_median)}</td><td class="n">${f1(r.tosses)}</td><td class="n">${r.height_cm==null?'–':Math.round(r.height_cm)+' cm'}</td><td class="n">${pct(r.ten_plus)}</td><td class="n">${pct(r.full_time)}</td><td class="n">${pct(r.reached_15cm)}</td><td class="n">${r.pred_err_mm==null?'–':Math.round(r.pred_err_mm)+' mm'}</td></tr>`).join('');
+  $('#fails').innerHTML=D.failures.map(x=>`<li><b>${esc(x.what)}</b> ${esc(x.fix)}</li>`).join('');
+  $('#nextlist').innerHTML=D.next.map(x=>`<li><b>${esc(x.what)}</b> ${esc(x.why)}</li>`).join('');
+  $('#logsample').textContent=D.log_sample;
+  $('#foot').textContent=D.footer;
+  for(const [b,p] of [['#copylog','#logsample'],['#copyflow','#flow']])$(b).onclick=()=>navigator.clipboard.writeText($(p).textContent).then(()=>{$(b).textContent='Copied'},()=>{$(b).textContent='Select and copy'});
+  const C=D.curves, s=$('#curves');
+  $('#curvekey').innerHTML=C.series.map((c,i)=>`<span><i style="background:${COL[i]}"></i>${esc(c.label)}</span>`).join('')+(C.planner!=null?`<span><i style="background:transparent;border:2px dashed currentColor"></i>planner alone: ${f1(C.planner)}</span>`:'');
+  const draw=()=>{const W=s.clientWidth,H=s.clientHeight,L=44,B=34,T=10,R=12;if(!W)return;
+    const xs=C.series.flatMap(c=>c.points.map(p=>p[0])),ys=C.series.flatMap(c=>c.points.map(p=>p[1])).concat(C.planner??0);
+    const xm=Math.max(1,...xs),ym=Math.max(1,...ys)*1.1;const X=v=>L+(W-L-R)*v/xm,Y=v=>H-B-(H-B-T)*v/ym;
+    let o='';for(let k=0;k<=4;k++){const v=ym*k/4;o+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".12"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="currentColor">${v.toFixed(0)}</text>`}
+    const nx=W<520?2:4;for(let k=0;k<=nx;k++){const v=xm*k/nx;o+=`<text x="${X(v)}" y="${H-12}" text-anchor="middle" font-size="12" fill="currentColor">${Math.round(v/1000)}k</text>`}
+    if(C.planner!=null)o+=`<line x1="${L}" x2="${W-R}" y1="${Y(C.planner)}" y2="${Y(C.planner)}" stroke="currentColor" stroke-dasharray="5 4" opacity=".6"/>`;
+    C.series.forEach((c,i)=>{if(!c.points.length)return;o+=`<polyline fill="none" stroke="${COL[i]}" stroke-width="2.2" points="${c.points.map(p=>X(p[0])+','+Y(p[1])).join(' ')}"/>`});
+    o+=`<text x="${W-R}" y="${H-B-6}" text-anchor="end" font-size="12" fill="currentColor" opacity=".7">bounces practised</text>`;
+    s.innerHTML=o};
+  const ro=new ResizeObserver(draw);ro.observe(s);draw();
+}).catch(e=>{$('#lede').textContent='The data file did not load: '+e});
+}
+</script>
+</body>
+</html>

@@ -23,7 +23,7 @@ nav .archive { font-size: 15px; align-self: center; border: 1px dashed var(--rul
 nav a.on { background: var(--accent); color: var(--on-accent); }
 main { padding: 8px 36px 64px; }
 .page { max-width: 1500px; margin: 0 auto; }
-.page-policies, .page-policy, .page-results, .page-rules { max-width: 1180px; }
+.page-policies, .page-policy, .page-results, .page-rules, .page-eye { max-width: 1180px; }
 .page-head { padding: 26px 0 26px; }
 h1 { font-size: 46px; }
 .lead { font-size: 21px; color: var(--ink-2); margin-top: 8px; max-width: 46em; }
@@ -301,3 +301,17 @@ h1 { font-size: 46px; }
 .buy-item.optional { background: color-mix(in srgb, var(--panel) 60%, var(--paper)); }
 .buy-item.wait { grid-template-columns: 44px minmax(0, 1fr); } .buy-item.wait i { width: 28px; height: 28px; margin: 8px; border-radius: 50%; display: grid; place-items: center; background: var(--warn-soft); color: var(--warn); font: 700 17px var(--serif); font-style: normal; }
 @media (max-width: 760px) { .buy-total { grid-template-columns: minmax(0, 1fr); } .buy-item { grid-template-columns: 44px minmax(0, 1fr); row-gap: 4px; } .buy-qty, .buy-price { grid-column: 2; padding-top: 0; text-align: left; } .buy-qty small, .buy-price small { display: inline; margin-left: 6px; } }
+
+/* Ball eye */
+.eye-flow, .eye-colour { width: 100%; height: auto; display: block; margin: 8px 0 14px; }
+.eye-colour { max-width: 760px; }
+.eye-views { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 10px 0 14px; }
+.eye-view { margin: 0; } .eye-view img { width: 100%; border-radius: 14px; display: block; background: var(--chip); }
+.eye-view figcaption { margin-top: 6px; font-size: 15px; }
+.eye-off { aspect-ratio: 9 / 16; max-height: 420px; border-radius: 14px; background: var(--chip); display: grid; place-items: center; color: var(--ink-3); padding: 20px; text-align: center; }
+.eye-steps li { margin-bottom: 10px; max-width: 62em; }
+.eye-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.eye-num { background: var(--raised); border: 1px solid var(--rule); border-radius: 16px; padding: 14px 16px; display: grid; gap: 4px; }
+.eye-num b { font-size: 28px; font-family: var(--serif); } .eye-num span { font-size: 15px; }
+.eli5-text { font-size: 18px; max-width: 46em; }
+.offline .start-cam { align-self: center; width: auto; margin-top: 8px; } .offline .seen { font-size: 14px; }

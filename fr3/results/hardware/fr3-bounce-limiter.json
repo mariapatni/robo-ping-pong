@@ -1,0 +1,29 @@
+{
+  "id": "fr3-bounce-limiter",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "Can the streamer allow 180 deg/s and 4000 deg/s2 for bouncing?",
+  "status": "open",
+  "kind": "spec",
+  "carries_over": "yes",
+  "why": "Bouncing pushes the paddle at up to 0.95 m/s: 150-180 deg/s on joints 2 and 4. The streamer's limiter allows 20 deg/s (0.08 m/s at the face). The sim assumes 150-180 deg/s and 2500-6000 deg/s2 (a guess).",
+  "options": [
+    {
+      "label": "Limiter 20 deg/s (now)",
+      "verdict": "no",
+      "note": "face moves at most 0.08 m/s: no bounce"
+    },
+    {
+      "label": "Limiter 180 deg/s, bounce only",
+      "verdict": "ok",
+      "note": "needs the arm's own acceleration limit measured"
+    }
+  ],
+  "evidence": [
+    "fr3/comms/client.py#Limits",
+    "fr3/bounce/sim.py#World"
+  ],
+  "picture": null,
+  "replaces": null
+}

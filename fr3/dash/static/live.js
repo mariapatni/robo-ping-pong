@@ -61,6 +61,9 @@ export function livePage(root, alive, arg) {
       // A job that has just started takes the big picture; after that the choice is yours.
       if (t && t.frame && L.job !== t.id) { L.job = t.id; L.main.sim = 'training'; }
       if (!t) { L.job = null; L.curve = null; }
+      // A policy playing on loop in the sim (fr3.bounce.loop) takes the big picture once, when nothing is training.
+      const loop = cams.find(c => isLoop(c) && c.live);
+      if (loop && !t && !L.sawLoop) { L.sawLoop = true; L.main.sim = loop.id; }
       L.state = st; L.cams = cams;
       drawStrip(); drawTiles(); drawNow(); drawActs();
       if (L.drawer) L.drawer.update();
@@ -90,6 +93,7 @@ export function livePage(root, alive, arg) {
   function badge(c) {
     if (c.kind === 'sim') return h('span', {cls: 'tag tag-sim'}, 'sim');
     if (c.kind === 'training') return h('span', {cls: 'tag tag-sim'}, 'sim, training');
+    if (isLoop(c)) return h('span', {cls: 'tag tag-sim'}, c.live ? 'sim, on loop' : 'sim, stopped');
     if (c.kind === 'file' && c.live) return h('span', {cls: 'tag tag-real'}, 'live');
     return null;
   }
@@ -103,8 +107,10 @@ export function livePage(root, alive, arg) {
       h('h2', {}, 'Robot not connected'), h('p', {}, 'When the FR3 is plugged in, its cameras and joints appear here.'),
       h('ul', {cls: 'check-list'}, row(false, 'Robot', 'Not connected'), ...realCams().map(c => row(c.live, c.name, c.live ? 'Live' : sentence(c.empty)))));
   }
-  const realCams = () => L.cams.filter(c => c.kind === 'real' || c.kind === 'file');
-  const simCams = () => L.cams.filter(c => c.kind === 'sim' || c.kind === 'training');
+  // A file-backed view whose id starts with "sim-" is a sim picture (a policy on loop), not a camera in the room.
+  const isLoop = c => c.kind === 'file' && String(c.id).startsWith('sim-');
+  const realCams = () => L.cams.filter(c => (c.kind === 'real' || c.kind === 'file') && !isLoop(c));
+  const simCams = () => L.cams.filter(c => c.kind === 'sim' || c.kind === 'training' || isLoop(c));
 
   function drawTiles() {
     const cams = L.mode === 'sim' ? simCams() : realCams(), any = cams.some(c => !c.empty);

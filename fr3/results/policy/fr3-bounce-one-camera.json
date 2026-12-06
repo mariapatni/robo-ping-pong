@@ -1,0 +1,38 @@
+{
+  "id": "fr3-bounce-one-camera",
+  "area": "policy",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "With one camera, training only beat the planner by dribbling",
+  "status": "current",
+  "kind": "sim",
+  "carries_over": "unknown",
+  "why": "Bounce 3 (no pay for hops under 8 cm, lying costs 3) rallies honestly but drops after 4 hits, below the planner's 5.7. Landing guesses miss by 2-3 cm with one camera. Two cameras: 40 hits.",
+  "options": [
+    {
+      "label": "Two cameras, trained",
+      "verdict": "best",
+      "note": "40.4 hits"
+    },
+    {
+      "label": "One camera, planner alone",
+      "verdict": "ok",
+      "note": "5.7 hits, 2.1 tosses"
+    },
+    {
+      "label": "Bounce 3, one camera",
+      "verdict": "no",
+      "note": "4.0 hits, 1.1 tosses"
+    },
+    {
+      "label": "Bounce 1, one camera",
+      "verdict": "no",
+      "note": "10.0 hits by dribbling"
+    }
+  ],
+  "evidence": [
+    "out/fr3/bounce/eval.json"
+  ],
+  "picture": null,
+  "replaces": null
+}

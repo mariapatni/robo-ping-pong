@@ -3,6 +3,7 @@ import {livePage} from './live.js';
 import {policiesPage, policyPage} from './policies.js';
 import {resultsPage} from './results.js';
 import {rulesPage} from './rules.js';
+import {eyePage} from './eye.js';
 
 const root = document.getElementById('page');
 let turn = 0, leave = null;
@@ -13,12 +14,12 @@ async function go() {
   if (parts[0] === 'experiments') return location.replace('#results');  // the old name
   const policy = parts[0].startsWith('policy-') ? parts[0].slice(7) : null;
   const area = parts[0].startsWith('results-') ? parts[0].slice(8) : null;
-  const tab = policy ? 'policies' : area ? 'results' : ['live', 'policies', 'results', 'rules'].includes(parts[0]) ? parts[0] : 'live';
+  const tab = policy ? 'policies' : area ? 'results' : ['live', 'policies', 'results', 'eye', 'rules'].includes(parts[0]) ? parts[0] : 'live';
   if (leave) leave();
   leave = null;
   hideTip();
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
-  document.title = ({live: 'Live', policies: 'Policies', results: 'Results', rules: 'Rules'})[tab] + ' · FR3 lab notebook';
+  document.title = ({live: 'Live', policies: 'Policies', results: 'Results', eye: 'Ball eye', rules: 'Rules'})[tab] + ' · FR3 lab notebook';
   const page = h('div', {cls: 'page page-' + (policy ? 'policy' : tab)});
   put(root, page);
   scrollTo(0, 0);
@@ -27,6 +28,7 @@ async function go() {
     else if (policy) await policyPage(page, policy, alive);
     else if (tab === 'policies') await policiesPage(page);
     else if (tab === 'results') await resultsPage(page, area);
+    else if (tab === 'eye') await eyePage(page, alive);
     else await rulesPage(page, alive);
   } catch (e) {
     if (alive()) put(page, h('div', {cls: 'panel empty'}, h('p', {}, 'This page did not load.'), h('p', {cls: 'quiet'}, e.message)));

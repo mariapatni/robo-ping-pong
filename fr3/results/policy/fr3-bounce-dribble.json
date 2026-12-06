@@ -1,0 +1,30 @@
+{
+  "id": "fr3-bounce-dribble",
+  "area": "policy",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "Bounce 1 learned to dribble: the cost paid for surviving, not height",
+  "status": "dead-end",
+  "kind": "sim",
+  "carries_over": "yes",
+  "why": "10 hits per 30 s against 5.7, but by 1.4 cm hops, letting the ball lie and re-tossing 7 times a try: re-tossing (-1) was cheaper than risking a drop (-5). Bounce 3 fixes the cost.",
+  "options": [
+    {
+      "label": "Bounce 1",
+      "verdict": "no",
+      "note": "10.0 hits, 7.3 tosses per try, median height 1.4 cm"
+    },
+    {
+      "label": "Planner alone",
+      "verdict": "ok",
+      "note": "5.7 hits, 2.1 tosses per try"
+    }
+  ],
+  "evidence": [
+    "out/fr3/bounce/eval.json",
+    "fr3/bounce/env.py",
+    "fr3/results/sim/so101-pay-per-bounce.json (the SO-101 learned the same dribble in October)"
+  ],
+  "picture": null,
+  "replaces": null
+}

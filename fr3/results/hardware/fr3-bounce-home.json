@@ -1,0 +1,34 @@
+{
+  "id": "fr3-bounce-home",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "Bouncing needs a stretched-out home: 1.16 m/s push, not 0.73",
+  "status": "current",
+  "kind": "sim",
+  "carries_over": "yes",
+  "why": "Folded at balance home, joint 4 must undo joints 2 and 3, so at 180 deg/s the face rises at most 0.73 m/s: a 2.7 cm toss. Stretched to [0,-140,-80,40,90,90] the shoulder does it: 1.16 m/s, face level.",
+  "options": [
+    {
+      "label": "Bounce home [0,-140,-80,40,90,90]",
+      "verdict": "best",
+      "note": "1.16 m/s up, 0.68 m out, 0.275 m up; no new contacts in the model"
+    },
+    {
+      "label": "Balance home [0,-110,-115,45,90,90]",
+      "verdict": "no",
+      "note": "0.73 m/s up: toss of 2.7 cm, cannot pump the height"
+    },
+    {
+      "label": "[0,-150,-65,35,90,90]",
+      "verdict": "ok",
+      "note": "1.37 m/s but the face is only 0.25 m above the table"
+    }
+  ],
+  "evidence": [
+    "fr3/bounce/sim.py#BOUNCE_HOME_DEG",
+    "fr3/bounce/core.py#S_MAX"
+  ],
+  "picture": null,
+  "replaces": null
+}

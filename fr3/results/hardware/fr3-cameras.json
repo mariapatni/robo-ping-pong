@@ -4,7 +4,7 @@
   "robot": "fr3",
   "date": "2026-11-24",
   "title": "How many cameras, and where do they go?",
-  "status": "open",
+  "status": "replaced",
   "why": "Two views are the simplest way to place a ball in 3D. Pointing at the bay window means glare and light that changes all day.",
   "kind": "guess",
   "carries_over": "yes",

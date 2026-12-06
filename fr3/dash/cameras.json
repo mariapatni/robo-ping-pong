@@ -1,4 +1,5 @@
 [
+  {"id": "sim-bounce", "name": "Bounce (sim, on loop)", "kind": "file", "path": "out/fr3/bounce/live/sim-bounce.jpg", "note": "The newest bounce policy, a new world every try (fr3.bounce.loop)", "stale_s": 10},
   {"id": "front", "name": "Front", "kind": "sim", "camera": "front", "calibrate": true, "pos": [1.0, -1.0, 0.66], "look_at": [0.1, 0.0, 0.13], "fovy": 37},
   {"id": "side", "name": "Side", "kind": "sim", "camera": "side"},
   {"id": "top", "name": "Top", "kind": "sim", "camera": "top"},
