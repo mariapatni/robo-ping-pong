@@ -34,10 +34,14 @@ def main(argv=None) -> int:
     p.add_argument("--size", default="1280x720")
     p.add_argument("--only", nargs="+", choices=sorted(CAMS), help="stream just these (one USB link cannot carry both)")
     p.add_argument("--every", type=float, default=0.05, help="s between pictures written")
+    p.add_argument("--uid", action="append", default=[], metavar="LABEL=ID",
+                   help="open this camera by this unique id: it is in another USB port than usual (the dashboard does this)")
     a = p.parse_args(argv)
+    ports = {lab: (uid, CAMS[lab][1]) for lab, _, uid in (x.partition("=") for x in a.uid) if lab in CAMS and uid}
+    cams_ids = {**CAMS, **ports}
     w, h = (int(x) for x in a.size.split("x"))
     OUT.mkdir(parents=True, exist_ok=True)
-    cams = {lab: (AvCam("id:" + uid, w, h, a.fps, label=lab).start(), turn) for lab, (uid, turn) in CAMS.items()
+    cams = {lab: (AvCam("id:" + uid, w, h, a.fps, label=lab).start(), turn) for lab, (uid, turn) in cams_ids.items()
             if not a.only or lab in a.only}
     last, t0 = {lab: None for lab in cams}, time.monotonic()
     try:

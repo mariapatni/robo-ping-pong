@@ -13,8 +13,10 @@ and acts on what changed:
 
     robot on        the dashboard starts reading the arm's state, so Real and the deploy gate are ready
     robot off       says so plainly, and why (adapter out, link down, starting up, wrong address)
-    camera in       starts the picture stream (fr3.cams.stream --only <cam>), one camera at a time (one USB link)
-    camera out      stops a stream whose camera has gone, so it comes back cleanly when plugged in again
+    camera in       starts the picture stream for every camera plugged in (fr3.cams.stream --only <cams>), all with the
+                    same settings; a camera that appears while another streams restarts the stream with both
+    camera out      stops a stream whose camera has gone, so it comes back cleanly when plugged in again; if other
+                    cameras were in that stream, it starts again with them (a shared stream can stall without it)
 
 It never starts a stream while a real run has the camera, while another program holds it, or just because a stream
 was stopped by hand: only a camera that appears (or the dashboard starting) starts one. Every change is one line in
@@ -43,7 +45,11 @@ HOST, XMLRPC = "192.168.57.2", 20003
 MAC_ADDR = "192.168.57.10"
 ADAPTER = "AX88179A"  # the hardware port name of the USB network adapter the arm is cabled to
 # label -> (name on the page, unique id). The order is the preference: one USB link carries one camera at a time.
+# The ids are the usual ports: the id is USB location + vendor + product, so a camera in another port gets another id.
+# Any ELP (ELP_VP) is recognised in any port: the usual ports keep their names, a new port takes the first name free.
 CAMS = {"elp-a": ("Camera A", "0x21000032e45234"), "elp-b": ("Camera B", "0x24000032e45234")}
+ELP_VP = (0x32E4, 0x5234)  # USB vendor and product of our ELP global-shutter cameras
+UID_RE = re.compile(r"\b(0x[0-9a-f]+32e45234)\b")
 LIVE = paths.ROOT / "out" / "fr3" / "cams" / "live"
 LOG = paths.ROOT / "out" / "fr3" / "dash" / "hardware.jsonl"
 EVERY = 2.0
@@ -78,6 +84,19 @@ def usb_devices(plist: bytes) -> list[dict]:
     return out
 
 
+def assign(devs: list[dict]) -> dict[str, str]:
+    """Name the ELPs on the bus: label -> unique id. A camera in its usual port keeps its name; one in another port
+    takes the first name not taken (A, then B). More than two: the extras are left out."""
+    elps = sorted(d["uid"] for d in devs if (d["vendor"], d["product"]) == ELP_VP)
+    out = {lab: uid for lab, (_, uid) in CAMS.items() if uid in elps}
+    for uid in (u for u in elps if u not in out.values()):
+        free = next((lab for lab in CAMS if lab not in out), None)
+        if free is None:
+            break
+        out[free] = uid
+    return out
+
+
 def adapter_device(text: str, port: str = ADAPTER) -> str | None:
     """`networksetup -listallhardwareports` -> the BSD name (en9) of the named port, or None."""
     m = re.search(rf"Hardware Port:\s*{re.escape(port)}\s*\nDevice:\s*(\S+)", text)
@@ -108,13 +127,18 @@ def processes(text: str) -> list[dict]:
         if not m:
             continue
         pid, cmd = int(m.group(1)), m.group(2)
+        if re.match(r"(\S*/)?(zsh|bash|sh|tmux)\b", cmd):  # a shell or tmux that only launched it: not a second program
+            continue
         if "avcap" in cmd and "--list" not in cmd and "--modes" not in cmd:
-            uid = next((u for _, u in CAMS.values() if u in cmd), None)
+            uid = UID_RE.search(cmd)
             if uid:
-                out.append({"pid": pid, "kind": "avcap", "uid": uid, "cmd": cmd})
+                out.append({"pid": pid, "kind": "avcap", "uid": uid.group(1), "cmd": cmd})
         elif "fr3.cams.stream" in cmd:
             only = re.search(r"--only\s+((?:elp-[a-z]\s*)+)", cmd)
-            out.append({"pid": pid, "kind": "stream", "cams": only.group(1).split() if only else list(CAMS), "cmd": cmd})
+            given = dict(re.findall(r"--uid[=\s]+(elp-[a-z])=(0x[0-9a-f]+)", cmd))
+            labs = only.group(1).split() if only else list(CAMS)
+            out.append({"pid": pid, "kind": "stream", "cams": labs, "cmd": cmd,
+                        "uids": {lab: given.get(lab, CAMS[lab][1]) for lab in labs if lab in CAMS}})
     return out
 
 
@@ -134,33 +158,46 @@ def robot_stage(dev: str | None, ln: dict | None, answers: bool, users: list[dic
 
 
 def camera_plan(present: list[str], procs: list[dict], new: set[str], busy: bool,
-                ready: list[str] | None = None) -> tuple[str, str | int | None, str]:
-    """What to do about the picture stream: ("start", label), ("stop", pid), or ("none", None), and why.
+                ready: list[str] | None = None, uids: dict[str, str] | None = None) -> tuple[str, str | int | None, str]:
+    """What to do about the picture stream: ("start", "elp-a elp-b"), ("stop", pid), or ("none", None), and why.
 
-    `present` are the labels on the bus now (a stream is stopped only when its camera is not among them); `ready` the
-    ones that have been there long enough to start (default: all present); `new` the ones that appeared (or were there
-    when the dashboard started) and have not had a stream started yet; `busy` is a real run holding or taking it."""
+    Every camera on the bus streams, in one stream, with the same settings (2026-12-06: both cameras, side by side).
+    `present` are the labels on the bus now (a stream is stopped only when none of its cameras is among them); `ready`
+    the ones that have been there long enough to start (default: all present); `new` the ones that appeared (or were
+    there when the dashboard started) and have not had a stream started yet; `busy` is a real run holding or taking it.
+    A camera that appears while another one streams stops that stream, so the next look starts one with both."""
+    uids = {lab: u for lab, (_, u) in CAMS.items()} | (uids or {})  # where each camera is now (ports move)
     streams = [p for p in procs if p["kind"] == "stream"]
     held = {p["uid"] for p in procs if p["kind"] == "avcap"}
-    for s in streams:  # a stream whose camera left keeps running with nothing to show: stop it
+    for s in streams:  # a stream whose cameras all left keeps running with nothing to show: stop it
         mine = [c for c in s["cams"] if c in CAMS]
         if mine and not any(c in present for c in mine):
             return "stop", s["pid"], f"{CAMS[mine[0]][0]} was unplugged"
+        gone = [c for c in mine if c not in present]
+        if gone and not busy:  # one camera left a shared stream: the others can stall (one hub, 2026-12-06): restart
+            return "stop", s["pid"], f"{CAMS[gone[0]][0]} was unplugged: restarting the stream with the rest"
     if busy:
         return "none", None, "a real run has the camera"
-    if streams:
-        return "none", None, "streaming"
     ready = present if ready is None else ready
-    want = next((c for c in CAMS if c in present), None)
-    if want is not None and want not in ready:
-        return "none", None, f"{CAMS[want][0]} just appeared, waiting a moment"
-    if want is None:
+    if streams:
+        covered = {c for s in streams for c in s["cams"]}
+        joining = [c for c in CAMS if c in present and c in ready and c in new and c not in covered]
+        if joining and len(streams) == 1:
+            return "stop", streams[0]["pid"], f"{CAMS[joining[0]][0]} is plugged in: restarting the stream with every camera"
+        return "none", None, "streaming"
+    want = [c for c in CAMS if c in present]
+    if not want:
         return "none", None, "no camera plugged in"
-    if CAMS[want][1] in held:
-        return "none", None, f"{CAMS[want][0]} is held by another program"
-    if want not in new:
+    waiting = [c for c in want if c not in ready]
+    if waiting:
+        return "none", None, f"{CAMS[waiting[0]][0]} just appeared, waiting a moment"
+    taken = [c for c in want if uids[c] in held]
+    if taken:
+        return "none", None, f"{CAMS[taken[0]][0]} is held by another program"
+    if not any(c in new for c in want):
         return "none", None, "the stream was stopped by hand: plug the camera in again, or press Start"
-    return "start", want, f"{CAMS[want][0]} is plugged in"
+    names = " and ".join(CAMS[c][0] for c in want)
+    return "start", " ".join(want), f"{names} {'is' if len(want) == 1 else 'are'} plugged in"
 
 
 # -- the watcher ------------------------------------------------------------------------------------------------
@@ -256,13 +293,20 @@ class Watch:
             self.robot["text"] = text
 
     def _camera_tick(self, now):
-        devs = usb_devices(self.sh(["ioreg", "-p", "IOUSB", "-l", "-a"], binary=True))
-        on_bus = {d["uid"] for d in devs}
-        for lab, (name, uid) in CAMS.items():
-            c, there = self.cams[lab], uid in on_bus
+        named = assign(usb_devices(self.sh(["ioreg", "-p", "IOUSB", "-l", "-a"], binary=True)))
+        for lab, (name, usual) in CAMS.items():
+            c, there, uid = self.cams[lab], lab in named, named.get(lab)
+            if there and c["present"] and uid != c.get("uid"):  # moved to another port between two looks: gone first
+                self._event(f"{lab} unplugged", camera=name, why="moved to another USB port")
+                c["present"], c["since"] = False, now
+                self.new.discard(lab)
+                continue
+            if there:
+                c["uid"] = uid
             if there != c["present"]:
                 c["present"], c["since"] = there, now
-                self._event(f"{lab} {'plugged in' if there else 'unplugged'}", camera=name)
+                port = {} if not there or uid == usual else {"port": f"another USB port ({uid})"}
+                self._event(f"{lab} {'plugged in' if there else 'unplugged'}", camera=name, **port)
                 if there:
                     self.new.add(lab)
                     self.tried.pop(lab, None)
@@ -272,25 +316,32 @@ class Watch:
         settled = [lab for lab in present if self._at_start.get(lab) or now - self.cams[lab]["since"] >= SETTLE_S]
         procs = processes(self.sh(["ps", "-axww", "-o", "pid=,command="]))
         new = {lab for lab in self.new if now - self.tried.get(lab, -1e9) >= RETRY_S}
-        do, arg, why = camera_plan(present, procs, new, self.busy(), settled)
+        do, arg, why = camera_plan(present, procs, new, self.busy(), settled, self._uids())
         self._at_start = {}
         if do == "start":
-            self.tried[arg] = now
+            for lab in arg.split():
+                self.tried[lab] = now
             self._event(f"stream {arg} started", why=why)
             self.start_stream(arg)
         elif do == "stop":
             self._event("stream stopped", why=why, pid=arg)
+            if "restarting" in why:  # stopped by us to restart: the cameras still here should start again
+                stopped = next((p for p in procs if p.get("pid") == arg), None)
+                for lab in (stopped or {}).get("cams", []):
+                    if lab in present:
+                        self.new.add(lab)
+                        self.tried.pop(lab, None)
             try:
                 os.kill(int(arg), signal.SIGINT)
             except OSError:
                 pass
         streaming = [p for p in procs if p["kind"] == "stream"]
-        if streaming:  # it started and got its camera: it no longer needs starting
+        if streaming and do != "stop":  # it started and got its camera: it no longer needs starting (not if just stopped)
             for c in streaming[0]["cams"]:
-                if any(p["kind"] == "avcap" and p["uid"] == CAMS.get(c, ("", ""))[1] for p in procs):
+                if any(p["kind"] == "avcap" and p["uid"] == self._uids().get(c) for p in procs):
                     self.new.discard(c)
         self.stream = {"state": "streaming" if streaming or do == "start" else "stopped", "why": why,
-                       "cams": streaming[0]["cams"] if streaming else ([arg] if do == "start" else [])}
+                       "cams": streaming[0]["cams"] if streaming else (arg.split() if do == "start" else [])}
 
     def arm_free(self) -> bool:
         """No other program has a connection open to the arm, looked at now."""
@@ -305,9 +356,13 @@ class Watch:
         self.tried.pop(lab, None)
         self.tick()
 
-    @staticmethod
-    def _start_stream(lab: str):
-        subprocess.Popen([sys.executable, "-m", "fr3.cams.stream", "--only", lab], cwd=paths.ROOT,
+    def _uids(self) -> dict[str, str]:
+        """label -> the id each present camera has now (its port)."""
+        return {lab: c["uid"] for lab, c in self.cams.items() if c["present"] and c.get("uid")}
+
+    def _start_stream(self, labs: str):
+        ids = [f"--uid={lab}={self._uids()[lab]}" for lab in labs.split() if lab in self._uids()]
+        subprocess.Popen([sys.executable, "-m", "fr3.cams.stream", "--only", *labs.split(), *ids], cwd=paths.ROOT,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
                          env={**os.environ, "PYTHONPATH": str(paths.ROOT)})
 
@@ -315,5 +370,7 @@ class Watch:
         now = time.time()
         return {"robot": {**self.robot, "for_s": round(now - self.robot["since"])},
                 "cameras": [{"id": lab, "name": name, "present": self.cams[lab]["present"],
-                             "streaming": lab in self.stream.get("cams", [])} for lab, (name, _) in CAMS.items()],
+                             "uid": self.cams[lab].get("uid") if self.cams[lab]["present"] else None,
+                             "usual_port": not self.cams[lab]["present"] or self.cams[lab].get("uid") == usual,
+                             "streaming": lab in self.stream.get("cams", [])} for lab, (name, usual) in CAMS.items()],
                 "stream": self.stream, "events": self.events[-6:][::-1]}

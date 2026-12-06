@@ -161,7 +161,7 @@ export function livePage(root, alive, arg) {
     const cams = L.mode === 'sim' ? simCams() : realCams(), any = cams.some(c => !c.empty);
     if (!cams.some(c => c.id === L.main[L.mode])) L.main[L.mode] = (cams.find(c => !c.empty) || cams.find(c => c.id === 'front') || cams[0] || {}).id;
     const key = JSON.stringify([L.mode, L.main[L.mode], cams.map(c => [c.id, c.name, c.empty, c.kind, c.live, c.note]),
-      L.mode === 'real' && !any && L.state ? [L.state.robot, hwKey(L.state), (L.state.hardware || {events: []}).events.map(e => e.t)] : null]);
+      L.mode === 'real' && L.state ? [L.state.robot, hwKey(L.state), (L.state.hardware || {events: []}).events.map(e => e.t)] : null]);
     if (key === L.tiles) return;
     L.tiles = key;
     stopAll();
@@ -171,7 +171,9 @@ export function livePage(root, alive, arg) {
       L.streams.push(new Stream(img, c.id, big ? 'main' : 'thumb'));
       return img;
     };
-    const offline = L.mode === 'real' && !any;
+    if (L.mode === 'real') return drawPair(cams, any, view);
+    hero.classList.remove('pair-hero');
+    const offline = false;
     const m = cams.find(c => c.id === L.main[L.mode]);
     hero.classList.toggle('is-offline', offline);
     if (offline) put(hero, notConnected());
@@ -179,6 +181,28 @@ export function livePage(root, alive, arg) {
     thumbs.classList.toggle('one', L.mode === 'real');
     put(thumbs, cams.filter(c => offline || c !== m).map(c => h('button', {cls: 'thumb', title: 'Show ' + c.name + ' large', disabled: offline, onclick: () => { L.main[L.mode] = c.id; drawTiles(); }},
       view(c, false), h('span', {cls: 'plate small'}, h('b', {}, c.name), c.kind === 'sim' ? null : badge(c), c.kind === 'file' ? h('span', {cls: 'plate-note'}, c.note) : null))));
+  }
+
+  // Real side: Camera A and Camera B always have their own panel, side by side. A camera that is not streaming keeps
+  // its panel, blank, saying why. The robot and camera check list sits beside them when nothing streams.
+  const PAIR = [['elp-a', 'Camera A'], ['elp-b', 'Camera B']];
+  function drawPair(cams, any, view) {
+    hero.classList.add('pair-hero');
+    hero.classList.remove('is-offline');
+    const why = c => {
+      const hw = hwCam(c.id);
+      return hw && hw.present ? 'Plugged in, not streaming' : hw ? 'Not plugged in' : sentence(c.empty) || 'No picture yet';
+    };
+    put(hero, h('div', {cls: 'cam-pair'}, PAIR.map(([id, name]) => {
+      const c = cams.find(x => x.id === id) || {id, name, empty: 'Not set up in cameras.json', kind: 'file'};
+      return h('div', {cls: 'cam-slot' + (c.empty ? ' off' : '')},
+        c.empty ? h('div', {cls: 'tile-empty'}, cameraIcon(64), h('span', {}, why(c))) : view(c, true),
+        h('div', {cls: 'plate'}, h('b', {}, c.name || name), c.empty ? h('span', {cls: 'tag'}, 'off') : badge(c)));
+    })));
+    const rest = cams.filter(c => !PAIR.some(([id]) => id === c.id));
+    thumbs.classList.add('one');
+    put(thumbs, !any ? notConnected() : rest.map(c => h('div', {cls: 'thumb'}, view(c, false),
+      h('span', {cls: 'plate small'}, h('b', {}, c.name), badge(c), c.note ? h('span', {cls: 'plate-note'}, c.note) : null))));
   }
 
   // What is running in the sim: the job in training, the policy deployed, or nothing.
