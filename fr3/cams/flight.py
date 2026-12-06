@@ -74,6 +74,28 @@ class BrightFinder(Finder):
         return m
 
 
+def project(lens, p):
+    """lens = (f, cx, cy, k1, k2); p in the camera frame (OpenCV axes) -> distorted pixels (as fr3/cams/calibrate.py)."""
+    f, cx, cy, k1, k2 = lens
+    z = np.maximum(p[:, 2], 1e-6)
+    x, y = p[:, 0] / z, p[:, 1] / z
+    r2 = x * x + y * y
+    d = 1 + k1 * r2 + k2 * r2 * r2
+    return np.stack([f * x * d + cx, f * y * d + cy], 1)
+
+
+def undistort(lens, px):
+    """Distorted pixels -> pixels of the same lens with no distortion (a few fixed-point steps)."""
+    f, cx, cy, k1, k2 = lens
+    xd, yd = (px[:, 0] - cx) / f, (px[:, 1] - cy) / f
+    x, y = xd.copy(), yd.copy()
+    for _ in range(8):
+        r2 = x * x + y * y
+        d = 1 + k1 * r2 + k2 * r2 * r2
+        x, y = xd / d, yd / d
+    return np.stack([f * x + cx, f * y + cy], 1)
+
+
 MODEL = Path(__file__).resolve().parents[2] / "out" / "fr3" / "eye" / "rig" / "model" / "finder.onnx"
 
 
@@ -160,11 +182,9 @@ class Lens:
         return core.Camera(f, cx, cy, self.T_bc[:3, :3], self.T_bc[:3, 3])
 
     def undistort(self, px) -> np.ndarray:
-        from .calibrate import undistort
         return undistort(self.lens, np.atleast_2d(np.asarray(px, float)))
 
     def project(self, p_base) -> np.ndarray:
-        from .calibrate import project
         P = np.atleast_2d(p_base)
         Tcb = np.linalg.inv(self.T_bc)
         pc = (Tcb[:3, :3] @ P.T).T + Tcb[:3, 3]

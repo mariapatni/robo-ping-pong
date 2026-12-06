@@ -325,3 +325,7 @@ table.runs code { font-size: 12px; color: var(--ink-3); word-break: break-all; }
 .eye-vs h3 { font-size: 17px; margin-bottom: 8px; } .eye-vs h3 small { font-weight: 400; }
 .eye-bar { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr) 3.2em; gap: 8px; align-items: center; font-size: 14px; margin: 5px 0; }
 .eye-bar i { display: block; height: 12px; border-radius: 6px; } .eye-bar b { text-align: right; font-variant-numeric: tabular-nums; }
+.eye-versus { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin: 8px 0 12px; max-width: 760px; }
+.eye-vs h3 { font-size: 17px; margin-bottom: 8px; } .eye-vs h3 small { font-weight: 400; }
+.eye-bar { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr) 3.2em; gap: 8px; align-items: center; font-size: 14px; margin: 5px 0; }
+.eye-bar i { display: block; height: 12px; border-radius: 6px; } .eye-bar b { text-align: right; font-variant-numeric: tabular-nums; }
