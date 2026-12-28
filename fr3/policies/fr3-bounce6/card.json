@@ -1,0 +1,328 @@
+{
+ "id": "fr3-bounce6",
+ "name": "Bounce 6: trained where hitting itself or the table ends the try",
+ "task": "bounce",
+ "robot": "fr3",
+ "date": "2026-12-09",
+ "status": "deployable",
+ "parent": "fr3-bounce5",
+ "sample": false,
+ "one_line": "Bounce 5 retrained in a sim that stops any move toward the arm itself or the table.",
+ "eli5": "Same balancer and bouncing helper as Bounce 5. In training, any move that would bring the arm near itself or the table ends the try, so it learns to stay clear.",
+ "different": [
+  "The keep-out guard ends a try at any unsafe pose",
+  "Paddle path kept inside its reach",
+  "Started from Bounce 5"
+ ],
+ "glossary": {
+  "Kalman filter": "a guesser that blends each new picture with where the ball should be by now",
+  "apex": "the top of the ball's flight",
+  "residual": "a small correction to a hand-written plan",
+  "restitution": "how bouncy: the speed after a bounce divided by the speed before"
+ },
+ "inputs": [
+  {
+   "name": "Resting or tossing",
+   "size": 1,
+   "unit": "0 or 1",
+   "from": "planner"
+  },
+  {
+   "name": "Where it will land",
+   "size": 2,
+   "unit": "fraction of 10 cm",
+   "from": "Kalman filter"
+  },
+  {
+   "name": "How fast it will arrive",
+   "size": 3,
+   "unit": "fraction of 3 m/s",
+   "from": "Kalman filter"
+  },
+  {
+   "name": "Time until it lands",
+   "size": 1,
+   "unit": "fraction of 0.5 s",
+   "from": "Kalman filter"
+  },
+  {
+   "name": "How unsure the guess is",
+   "size": 3,
+   "unit": "fraction of 2 cm, 20 ms",
+   "from": "Kalman filter"
+  },
+  {
+   "name": "Ball height now",
+   "size": 1,
+   "unit": "fraction of 30 cm",
+   "from": "Kalman filter"
+  },
+  {
+   "name": "Last landing miss",
+   "size": 2,
+   "unit": "fraction of 2 cm",
+   "from": "Kalman filter"
+  },
+  {
+   "name": "Last height miss",
+   "size": 1,
+   "unit": "fraction of 10 cm",
+   "from": "Kalman filter"
+  },
+  {
+   "name": "Bounciness learnt",
+   "size": 1,
+   "unit": "minus 0.84, over 0.1",
+   "from": "Kalman filter"
+  },
+  {
+   "name": "Paddle place and lean",
+   "size": 4,
+   "unit": "fraction of 10 cm, 0.3 rad",
+   "from": "planner"
+  },
+  {
+   "name": "Bounces so far",
+   "size": 1,
+   "unit": "fraction of 20",
+   "from": "planner"
+  },
+  {
+   "name": "Resting ball place",
+   "size": 2,
+   "unit": "fraction of 5 cm",
+   "from": "camera"
+  },
+  {
+   "name": "Its last answer",
+   "size": 5,
+   "unit": "-1 to 1",
+   "from": "policy"
+  },
+  {
+   "name": "Paddle sideways speed",
+   "size": 2,
+   "unit": "fraction of 0.3 m/s",
+   "from": "planner"
+  },
+  {
+   "name": "Gravity's sideways pull learnt",
+   "size": 2,
+   "unit": "fraction of 0.5 m/s2",
+   "from": "Kalman filter"
+  },
+  {
+   "name": "Paddle angle error learnt",
+   "size": 2,
+   "unit": "fraction of 0.05 rad",
+   "from": "planner"
+  }
+ ],
+ "outputs": [
+  {
+   "name": "Aim height, pull to middle, lean x2, push speed",
+   "size": 5,
+   "unit": "-1 to 1",
+   "to": "hit planner"
+  }
+ ],
+ "flow": {
+  "nodes": [
+   {
+    "id": "cam",
+    "label": "Cameras",
+    "sub": "85 frames a second",
+    "kind": "sense"
+   },
+   {
+    "id": "kf",
+    "label": "Kalman filter",
+    "sub": "where and when it lands",
+    "kind": "sense"
+   },
+   {
+    "id": "bal",
+    "label": "Balance 3",
+    "sub": "centres, every 50 ms",
+    "kind": "think"
+   },
+   {
+    "id": "net",
+    "label": "Policy",
+    "sub": "once per bounce",
+    "kind": "think"
+   },
+   {
+    "id": "plan",
+    "label": "Hit planner",
+    "sub": "every 10 ms",
+    "kind": "think"
+   },
+   {
+    "id": "lim",
+    "label": "Limiter",
+    "sub": "180 deg/s at most",
+    "kind": "guard"
+   },
+   {
+    "id": "arm",
+    "label": "FR3 arm",
+    "sub": "balance home",
+    "kind": "act"
+   }
+  ],
+  "edges": [
+   {
+    "from": "cam",
+    "to": "kf",
+    "label": "ball pixel and size"
+   },
+   {
+    "from": "kf",
+    "to": "net",
+    "label": "landing guess"
+   },
+   {
+    "from": "kf",
+    "to": "plan",
+    "label": "landing guess"
+   },
+   {
+    "from": "net",
+    "to": "plan",
+    "label": "5 corrections"
+   },
+   {
+    "from": "plan",
+    "to": "lim",
+    "label": "joint targets"
+   },
+   {
+    "from": "lim",
+    "to": "arm",
+    "label": "safe targets"
+   },
+   {
+    "from": "arm",
+    "to": "kf",
+    "label": "paddle pose"
+   },
+   {
+    "from": "kf",
+    "to": "bal",
+    "label": "resting ball"
+   },
+   {
+    "from": "bal",
+    "to": "lim",
+    "label": "wrist tilt"
+   }
+  ]
+ },
+ "network": [
+  {
+   "label": "Input",
+   "size": 33
+  },
+  {
+   "label": "Hidden",
+   "size": 64,
+   "act": "tanh"
+  },
+  {
+   "label": "Hidden",
+   "size": 64,
+   "act": "tanh"
+  },
+  {
+   "label": "Output",
+   "size": 5
+  }
+ ],
+ "training": {
+  "algo": "PPO",
+  "steps": 401408,
+  "loss_label": "Training loss",
+  "score_label": "Mean hits per try, 48 unseen worlds: measured rig, off level, trouble"
+ },
+ "deploy": {
+  "entry": "deploy:make",
+  "weights": "weights.npz",
+  "rate_hz": 100,
+  "needs_calibration": true,
+  "needs_ball": true,
+  "max_joint_speed_deg_s": 180,
+  "targets": [
+   "sim",
+   "real"
+  ],
+  "home_deg": [
+   0.0,
+   -110.0,
+   -115.0,
+   45.0,
+   90.0,
+   90.0
+  ],
+  "mount_deg": -90.0,
+  "cameras": 2,
+  "room_deg": [
+   20.0,
+   [
+    22.0,
+    35.0
+   ],
+   35.0,
+   35.0,
+   30.0,
+   25.0
+  ],
+  "track_deg": 25.0,
+  "real_entry": "fr3.bounce.real",
+  "keepout": {
+   "passed": true,
+   "tries": 128,
+   "worlds": [
+    "REAL",
+    "R5",
+    "R5-OFF",
+    "R5-HARD"
+   ],
+   "seconds_each": 30.0,
+   "guard_ends": 0,
+   "first": [],
+   "deploy_sha256": "ea2ac2af47884b81b54ca5623b40f95ca6617bee05e133fa4af2489195b49cd4",
+   "hits_mean": 35.7,
+   "when": "2026-12-12 18:22",
+   "took_s": 104
+  }
+ },
+ "world": "balance-ramp",
+ "results": [
+  {
+   "label": "Hits per 30 s, rig as measured (sim, 48 tries)",
+   "value": 50.8,
+   "unit": "hits",
+   "kind": "sim"
+  },
+  {
+   "label": "Same, ball read 18% small as on the rig 12-12 (before the fix: 9.9)",
+   "value": 52.3,
+   "unit": "hits",
+   "kind": "sim"
+  },
+  {
+   "label": "Off level, sideways shoves, ball read small (sim)",
+   "value": 35.5,
+   "unit": "hits",
+   "kind": "sim"
+  },
+  {
+   "label": "Sim tries asking for a pose the keep-out guard refuses (gate, 128 tries)",
+   "value": 0,
+   "unit": "%",
+   "kind": "sim"
+  }
+ ],
+ "centre": "balance3"
+}

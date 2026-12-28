@@ -34,7 +34,7 @@ CALIB = ROOT / "fr3" / "calibration"
 COLOUR_FILE = ROOT / "out" / "fr3" / "cams" / "ball_colour.json"
 LIVE = ROOT / "out" / "fr3" / "cams" / "live"
 POLICY = ROOT / "fr3" / "policies" / "fr3-balance3-50ms" / "weights.npz"  # its face frame knows the turned racket
-CAM_ID = "0x21000032e45234"
+CAM = "elp-a"  # Camera A, by name: its unique id starts with its USB port, so the id changes when it is plugged elsewhere
 W, H = 1280, 720
 BALL_R = 0.020  # m
 BLADE_R = 0.0785  # m
@@ -139,10 +139,22 @@ def _T(p, q_xyzw):
     return M
 
 
+def cam_uid() -> str:
+    """Camera A's unique id now, in whichever USB port it is (2026-12-16: the id of its old port was written here, so
+    balancing waited 15 s for a camera that was not there)."""
+    from .stereo_calib import present_uids
+    uids = present_uids()
+    if CAM not in uids:
+        raise SystemExit("Camera A is not plugged in")
+    return uids[CAM]
+
+
 def newest_calibration() -> Path:
-    for f in sorted(CALIB.glob("*.json"), reverse=True):
+    """The newest passing real calibration of Camera A, whichever port it was made in. Chosen by the old port's id
+    before: after a port change that kept returning one from before the camera was moved (8 cm, 2026-12-16)."""
+    for f in sorted(CALIB.glob(f"*-{CAM}.json"), reverse=True):
         d = json.loads(f.read_text())
-        if d.get("kind") == "real" and (d.get("result") or {}).get("pass") and d.get("settings", {}).get("camera_id") == CAM_ID:
+        if d.get("kind") == "real" and (d.get("result") or {}).get("pass"):
             return f
     raise FileNotFoundError("no passing real calibration of Camera A in fr3/calibration/")
 
@@ -263,7 +275,7 @@ def _open(host):
 
     from .avcam import AvCam
     ports = {"xmlrpc": 20003, "cnde": 20005, "udp": 20007, "tcp": 8080}
-    cam = AvCam("id:" + CAM_ID, W, H, 80.0, label="elp-a").start()
+    cam = AvCam("id:" + cam_uid(), W, H, 80.0, label=CAM).start()
     end = time.monotonic() + 15
     while len(cam.recv) < 40:
         if time.monotonic() > end:

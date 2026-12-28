@@ -17,6 +17,7 @@ Files, one JSON object per line:
   hits.jsonl    every hit: predicted landing (place, time, speed, spread), the paddle commanded (place, lean, push),
                 and later what happened (landing seen, height reached, miss in mm); in the sim, the true landing too
   decisions.jsonl  every network call: its 27 inputs, its 5 numbers, what they meant
+  contacts.jsonl  every hit, real runs: when, where, and the velocity the filter expected of the ball after it (arcs.py)
   summary.json  how long, why it stopped, hits, misses, timing; dropped lines (the writer never makes the arm wait)
 
     .venv/bin/python -m fr3.bounce.debuglog out/fr3/bounce/sim/<run>            the report, and report.png
@@ -30,6 +31,7 @@ import json
 import queue
 import threading
 import time
+from array import array
 from pathlib import Path
 
 import numpy as np
@@ -54,10 +56,10 @@ class Recorder:
         self.dir.mkdir(parents=True, exist_ok=True)
         self.q = queue.Queue(max_queue)
         self.dropped = 0
-        self.files = {k: open(self.dir / f"{k}.jsonl", "w") for k in ("frames", "ticks", "hits", "decisions")}
+        self.files = {k: open(self.dir / f"{k}.jsonl", "w") for k in ("frames", "ticks", "hits", "decisions", "contacts")}
         self.n = {k: 0 for k in self.files}
         self.t0 = time.time()
-        self.think = []
+        self.think = array("d")  # 8 bytes each: a run may last hours
         self._w = threading.Thread(target=self._write, daemon=True)
         self._w.start()
         self.bot = None
@@ -113,7 +115,8 @@ class Recorder:
         e = b.est
         self._frame_i += 1
         T = e.face_at(t)
-        x = e.x[:3] if e.mode == "rest" else e.now(t)[:3]
+        # a ball not seen for half a second is not carried on: each look cost more than the last (24 ms, 2026-12-16 11:17)
+        x = e.x[:3] if e.mode == "rest" or t - e.last_seen > 0.5 else e.now(t)[:3]
         row = {"i": self._frame_i, "t": round(t, 4), "cam": cam, "seen": None if z is None else [round(float(v), 2) for v in z],
                "mode": e.mode, "ball_mm": _f(x), "ball_on_paddle_mm": _f(x - T[:3, 3]), "gated": e.gated}
         if self.truth:

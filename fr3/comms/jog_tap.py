@@ -1,6 +1,7 @@
 """Joint 3 jog taps toward -148, max 4 deg each, 4 % speed. Stops at once on anything odd."""
 import json, sys, time
 from fr3.comms.client import rpc_proxy
+from fr3.comms.guard import shared as guard  # StartJOG bypasses the client: each tap is checked here instead
 H = "192.168.57.2"; J = 2; GOAL = -148.0; V = 4.0
 r = rpc_proxy(H, 20003, 2); fast = rpc_proxy(H, 20003, 0.5)
 def joints():
@@ -12,6 +13,10 @@ q0 = joints(); print("start", [round(v,2) for v in q0], "err", r.GetRobotErrorCo
 for tap in range(3):
     q = joints()
     if q[J] >= GOAL - 0.3: break
+    g = guard(); g.begin(q)
+    reach = list(q); reach[J] += 4.0 + 1.0  # a tap moves at most 4 deg; check a degree past it
+    why = g.segment_why(q, reach)
+    if why: print(f"guard refuses the tap: {why}", flush=True); break
     rc = r.StartJOG(0, J + 1, 1, V, V, V)
     print(f"tap {tap+1}: StartJOG -> {rc}", flush=True)
     if rc != 0:

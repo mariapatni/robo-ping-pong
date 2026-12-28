@@ -294,3 +294,40 @@ def test_a_shell_that_launched_a_stream_is_not_a_second_stream():
     procs = H.processes(ps)
     assert [p["pid"] for p in procs if p["kind"] == "stream"] == [28851]
     assert H.camera_plan(["elp-a", "elp-b"], procs, {"elp-b"}, False)[:2] == ("stop", 28851)
+
+
+def test_a_stream_on_a_port_the_camera_left_is_replaced(watch, monkeypatch):
+    """2026-12-16: after a run the dashboard restarted streams by their old ids; one ignored Ctrl-C. Pictures froze."""
+    import signal
+    w, mac, started, _, _ = watch
+    sent = []
+    monkeypatch.setattr(H.os, "kill", lambda pid, sig: sent.append((pid, sig)))
+    mac.cams = [NEW_PORT]
+    mac.ps = f" 5 python -m fr3.cams.stream --only elp-a --uid=elp-a={A_UID}\n"
+    w.tick(0)
+    w.tick(2)  # still there: it ignores Ctrl-C
+    assert sent == [(5, signal.SIGINT), (5, signal.SIGTERM)] and started == []
+    mac.ps = ""
+    w.tick(4)
+    assert started == ["elp-a"]
+    mac.ps = f" 7 python -m fr3.cams.stream --only elp-a --uid=elp-a={NEW_PORT}\n 8 /x/avcap {NEW_PORT} 1280 720 80\n"
+    w.tick(6)
+    assert len(sent) == 2 and started == ["elp-a"]  # the right one is left alone
+
+
+def test_a_run_never_loses_the_camera_to_the_stale_stream_check():
+    stale = H.processes(f" 5 python -m fr3.cams.stream --only elp-a --uid=elp-a={A_UID}\n")
+    assert H.camera_plan(["elp-a"], stale, set(), True, uids={"elp-a": NEW_PORT})[0] == "none"
+
+
+def test_an_orphan_camera_helper_is_stopped_and_frees_its_camera(watch):
+    """2026-12-20: a calibration stopped on an error and left its Camera B helper running (parent launchd, ppid 1): the
+    page said "Camera B is held by another program" and the next calibration got no pictures. The watcher stops it."""
+    w, mac, started, killed, _ = watch
+    ps = H.processes(f"  5     1 /x/avcap {B_UID} 1280 720 80\n  6  4000 /x/avcap {A_UID} 1280 720 80\n 7 /x/avcap {A_UID} 1 2 3\n")
+    assert [(p["pid"], p["kind"]) for p in ps] == [(5, "orphan"), (6, "avcap"), (7, "avcap")]
+    mac.cams = ["elp-a", "elp-b"]
+    mac.ps = f" 96429     1 /x/avcap {B_UID} 1280 720 80\n"
+    w.tick(0)
+    assert killed == [96429] and started == ["elp-a elp-b"]  # freed, and the stream starts with both, not "held"
+    assert any(e["what"] == "camera freed" and "Camera B" in e["why"] for e in w.events)

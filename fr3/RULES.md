@@ -10,7 +10,7 @@ every person. `python -m fr3.dash.check` enforces it; nothing ships while it fai
    (`status: training`), not when it ends.
 2. **If it is trained, it can be deployed from the dropdown.** `status: deployable`
    needs a `deploy` block that loads and passes the sim check. Failed or old ideas
-   are `retired`: they stay visible, they leave the dropdown.
+   are `retired`: they stay visible, and are locked in the dropdown.
 3. **Picture first.** Every policy has two block diagrams: how data flows through
    it, and what is inside the network. Every other claim gets a chart, a photo or
    a clip. Text explains the picture, never replaces it.
@@ -164,13 +164,22 @@ while the first one's heartbeat is under 60 s old.
 
 ## Deploying
 
-The dropdown lists `deployable` policies only, and the button unlocks only when:
+The Deploy menu has two tabs: **Approved** (cards with an `approved` line saying what it did on the real arm; the user
+decides which) and **Drafts** (the rest). Each tab lists its `deployable` policies, and under them, locked, the other FR3 policies with a `deploy` block
+(2026-12-19; they cannot be run). A bounce policy's Sim run plays in its own sim, on the Live page's "Bounce (sim, on
+loop)". The button unlocks only when:
 
 - [ ] a calibration from **this setup session** passed (if `needs_calibration`)
 - [ ] the camera has not moved since
 - [ ] the policy passed its sim check for this robot
 - [ ] the robot is connected and reports no fault (real target)
 - [ ] someone is in the room at the e-stop, confirmed by a tick box (real target)
+
+**Longest bounce** (its own page, and a tab in the Deploy menu; 2026-12-20) runs the bounce policy the user picked
+(`POLICY` in fr3/dash/longest.py; Bounce 12 since 2026-12-21 19:40, a fair try with the fixed ball finder) with no time limit
+(`fr3.bounce.real --endless`): the same gates, plus both cameras, room on the disk and nothing heavy running on the Mac. Training
+and sim runs are refused while any real run is going. It records no camera pictures
+(the user's choice): the replay is drawn from the log, the flight the policy expected after each hit beside the one the ball took.
 
 Three optional fields in `deploy`, all checked:
 
@@ -182,6 +191,63 @@ Three optional fields in `deploy`, all checked:
 
 Streaming commands always go through the limiter on the robot-side computer:
 joint limits, speed cap, watchdog. A policy never talks to the arm directly.
+
+## Keep-out: the arm never meets itself or the table
+
+Non-negotiable (2026-12-09: a bounce run drove the arm into itself, fault 1-17).
+
+1. **Every motion goes through `fr3/comms/client.py`.** No tool, runner or policy sends
+   ServoJ, MoveJ, StartJOG or any other motion command itself. A test scans the code for it.
+2. **The client checks every point with the keep-out guard (`fr3/comms/guard.py`)
+   before sending it:** the point, the step to it, and the whole path the limiter would
+   brake along from it. Links and racket at least 10 mm from each other and from the
+   table, nothing lower than 30 mm over the table top, joints inside their limits. A
+   target that fails is refused and ends the run; a point that fails is not sent and the
+   arm brakes along the last checked path; if braking itself would fail, StopMotion.
+   Nothing turns the guard off: no flag, no config, no subclass.
+3. **The sims ask the same guard.** The bounce sim ends a try with cause `guard` (and
+   training punishes it twice as hard as a drop); every dashboard sim check fails a
+   policy whose command the guard would refuse.
+4. **A bounce policy goes to the real arm only with a passing keep-out gate**
+   (`python -m fr3.bounce.safety <id>`: 32 tries in each of its worlds, zero refused
+   targets), for the `deploy.py` it has now. `python -m fr3.dash.check` enforces it.
+5. **`fr3/tests/test_fr3_guard.py` passes** before anything moves the arm: tonight's
+   crash commands are stopped clear, random targets at full speed never touch, a run
+   left inside the margin may only move out.
+6. A change to the arm, racket, holder or table means a change to
+   `fr3/sim/models/scene.xml` (and `cams.calibrate.turn_racket`) **first**: the guard
+   is only as good as that model.
+
+## Making a new policy: the workflow
+
+Every new policy, and every new version of one, follows these steps in order (added
+2026-12-19, from Bounces 1 to 11). Move on only when the step's gate is met. The reasons
+are on the **Lessons** tab (http://localhost:8800/#lessons); read it before you start.
+
+| Step | Do | Move on when |
+|---|---|---|
+| 1. Set a real goal | Write the goal as a real-arm number. Agree the speed, force and space limits with the user first. | One sentence, one number, limits agreed |
+| 2. Start from what works | List the parts that already work on the real arm. Build on those; make only the missing part. | Every reused part has a real run behind it |
+| 3. Measure before building | Check **Results** and old recordings. Mark every number the sim uses as `real` or `guess`, and replace the guesses that matter. | Delay, limits, contact (such as bounciness) and camera timing are all `real` |
+| 4. Make one shared path | Sim and arm use the same limits, the same clock and the same guard. | Same input gives the same commands; zero refusals |
+| 5. Make the sim fail like the arm | Replay the last real run in the sim. If the sim does much better, fix the sim, not the policy. | Sim tries end the way real ones do |
+| 6. Build the simplest version | Try a planner first, with the real delay and limits from the start. Add a network only where the planner is stuck. | It works with the real delay before any training |
+| 7. Test honestly | Use 100 or more new tries. Report the typical try and the share that reach the goal. Watch a clip. | It beats the last version in most worlds |
+| 8. Go real early, in rungs | Shadow first, then the smallest real move, then one step more at a time (bouncing: toss, one hit, three hits, no limit). | Each rung looks right before the next |
+| 9. One failure, one fix | Read the recording, name the one thing that ended the run, fix only that, give it a new id. Go back to step 3. | The cause is seen in the recording, not guessed |
+
+A first version with no real run to replay meets step 5 by using measured numbers, and
+replays its first real run as soon as there is one.
+
+**Stop and rethink, and tell the user, if:**
+
+- two versions in a row have not been on the real arm
+- sim scores rise but real ones do not
+- we are training past something no training can fix, such as a limit or a delay
+- more than one thing changed, so we cannot say what helped
+
+This loosens no other rule here. Step 8 still needs the keep-out gate, the debug recorder
+and someone at the e-stop for every real run.
 
 ## Every policy ships with its debugger
 
@@ -243,7 +309,9 @@ rests for the settle time (`settle_s`, 0.5 s, 0 = off); changing that voids noth
 ```
 
 - [ ] the check passes
+- [ ] `.venv/bin/python -m pytest -q fr3/tests/test_fr3_guard.py` passes
 - [ ] a policy that targets `real` has its debug recorder and a shadow mode, both tested
+- [ ] a new policy followed the workflow above, and you can say which gate it is at
 - [ ] every real run is on its card and in its Runs list
 - [ ] you opened your page at http://localhost:8800 and looked at it
 - [ ] both diagrams fit without sideways scrolling

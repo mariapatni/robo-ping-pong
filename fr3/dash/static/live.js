@@ -228,13 +228,22 @@ export function livePage(root, alive, arg) {
   let lastActs = '';
   function drawActs() {
     const st = L.state, cal = st.calibration, real = L.mode === 'real';
-    const key = JSON.stringify([L.mode, cal.status, cal.views, st.policy && st.policy.id]);
+    const rc = st.real_calibration || {}, rr = rc.running;
+    const key = JSON.stringify([L.mode, cal.status, cal.views, st.policy && st.policy.id, rr && [rr.phase, rr.poses_done], rc.newest]);
     if (key === lastActs) return;
     lastActs = key;
-    const calText = real ? 'Waiting for the robot' : {uncalibrated: 'Find where the camera is', running: `View ${cal.views} of ${cal.total}`, passed: 'Done for this session', failed: 'Try again', void: 'Needed again'}[cal.status];
+    const calText = real ? realCalText(rc) : {uncalibrated: 'Find where the camera is', running: `View ${cal.views} of ${cal.total}`, passed: 'Done for this session', failed: 'Try again', void: 'Needed again'}[cal.status];
     const done = !real && cal.status === 'passed';
     put(acts, h('button', {cls: 'act' + (real || done || st.policy ? '' : ' primary'), onclick: () => open('calibrate')}, iconTarget(), h('span', {}, h('b', {}, 'Calibrate'), h('small', {}, calText)), done ? h('i', {cls: 'act-ok', 'aria-label': 'done'}, '✓') : null),
       !real && st.policy ? null : h('button', {cls: 'act' + (done ? ' primary' : ''), onclick: () => open('deploy')}, real && !st.robot.connected ? iconLock() : iconPlay(), h('span', {}, h('b', {}, 'Deploy a policy'), h('small', {}, real ? (st.robot.connected ? 'Robot connected: choose a policy' : 'Locked until the robot is here') : 'Choose what the arm does'))));
+  }
+  function realCalText(rc) {
+    const r = rc.running;
+    if (r) return r.poses_total ? `Pose ${r.poses_done} of ${r.poses_total}` : 'Calibrating…';
+    const n = rc.newest || {}, cams = Object.values(n);
+    if (!cams.length) return 'Not calibrated yet';
+    const when = cams.map(c => c.made || '').sort().pop().slice(5, 16).replace('-', '/');
+    return `${cams.every(c => c.pass) ? 'Passed' : 'Did not pass'} ${when}`;
   }
   function stopCard(st) {
     return h('div', {cls: 'running'}, h('div', {}, h('small', {}, `Running in ${st.policy.target}, ${Math.floor(st.policy.seconds)} s`), h('b', {}, st.policy.name)), beatLine(st.policy.beats), ballBox(st.policy), stopButton());
@@ -294,21 +303,22 @@ function shell(title, sub, close) {
 
 function calibrateDrawer(L, close) {
   const {el, body} = shell('Calibrate', 'Every session starts here: the camera may have moved.', close);
-  let target = L.mode, last = '', form = null;
+  let target = L.mode, last = '', form = null, person = false, find = false;
   const cal = () => L.state.calibration;
   const act = (fn) => async () => { try { await fn(); await L.refresh(); } catch (e) { toast(e.message); } };
 
   function update() {
     const c = cal();
     // While someone is typing in the form, leave it alone.
-    const key = JSON.stringify([target, c.status, c.step, c.views, c.skipped, c.result, c.why, c.settings, L.state.model]);
+    const key = JSON.stringify([target, c.status, c.step, c.views, c.skipped, c.result, c.why, c.settings, L.state.model,
+      target === 'real' ? [L.state.real_calibration, person, find] : null]);
     if (key === last) return;
     const typing = form && form.contains(document.activeElement) && document.activeElement.tagName === 'INPUT';
     if (typing && last && JSON.parse(last)[1] === c.status) return;
     last = key;
     const look = c.status === 'running' ? 'looking' : c.status === 'passed' ? 'found' : 'unknown';
     const stage = c.status === 'running' ? (c.step === 'solve' ? 2 : 1) : c.status === 'passed' ? 4 : c.status === 'failed' ? 3 : 0;
-    put(body, seg(), target === 'real' ? waiting() : [
+    put(body, seg(), target === 'real' ? realPanel(L.state.real_calibration || {}) : [
       h('div', {cls: 'chain-box'}, chainDiagram(look)),
       h('ol', {cls: 'steps'}, ['Marker', 'Look', 'Solve', 'Result'].map((t, i) => h('li', {cls: i < stage ? 'done' : i === stage ? 'now' : ''}, h('i', {}, i < stage ? '✓' : i + 1), t))),
       c.status === 'running' ? running(c) : c.status === 'passed' || c.status === 'failed' ? [result(c), settings(c)] : settings(c),
@@ -316,9 +326,43 @@ function calibrateDrawer(L, close) {
   }
   const seg = () => h('div', {cls: 'seg wide'}, h('button', {cls: target === 'sim' ? 'on' : '', onclick: () => { target = 'sim'; update(); }}, 'Sim'),
     h('button', {cls: target === 'real' ? 'on' : '', onclick: () => { target = 'real'; update(); }}, lock(), 'Real robot'));
-  const waiting = () => h('div', {cls: 'waiting'}, h('div', {cls: 'chain-box'}, chainDiagram('unknown')), h('h3', {}, 'Waiting for the robot'),
-    h('p', {}, 'When the FR3 and its camera are plugged in, the same steps run here.'),
-    h('ul', {cls: 'check-list'}, ['Robot connected', 'Camera connected', 'Marker in place'].map(t => h('li', {cls: 'wait'}, h('i', {cls: 'mark-i'}), h('b', {}, t)))));
+
+  // The real arm: fr3.cams.stereo_calib (both cameras) or fr3.cams.calibrate (one), started and watched by the server.
+  function realPanel(rc) {
+    const r = rc.running, rows = rc.checklist || [];
+    const n = rc.newest || {}, names = {'elp-a': 'Camera A', 'elp-b': 'Camera B'};
+    const camLine = ([lab, c]) => h('li', {cls: c.pass ? 'ok' : 'bad'}, h('i', {cls: 'mark-i', 'aria-label': c.pass ? 'passed' : 'did not pass'}),
+      h('div', {}, h('b', {}, names[lab] || lab), h('small', {}, `${c.pass ? 'Passed' : 'Did not pass'} ${(c.made || '').slice(5, 16)}`
+        + (c.px != null ? ` · ${c.px.toFixed(2)} px, ${c.mm.toFixed(1)} mm on poses it had not seen` : ''))));
+    const gap = Object.values(n).map(c => c.gap_mm).find(g => g != null);
+    const now = h('div', {}, h('h3', {}, 'Now'), h('ul', {cls: 'check-list'}, Object.entries(n).map(camLine)),
+      gap != null ? h('p', {cls: 'quiet'}, `The two cameras' lines of sight to the same tag pass ${gap.toFixed(1)} mm apart (limit 5 mm).`) : null);
+    if (r) {
+      const of = r.poses_total || 25, pct = Math.min(100, 100 * r.poses_done / of);
+      return h('div', {cls: 'progress'}, h('p', {cls: 'big-line'}, r.mine ? (r.poses_total ? `Pose ${r.poses_done} of ${r.poses_total}` : 'Starting…') : 'Calibrating'),
+        h('div', {cls: 'gauge-bar'}, h('i', {cls: 'good', style: {width: pct + '%'}})),
+        h('p', {cls: 'quiet'}, `${r.phase[0].toUpperCase() + r.phase.slice(1)}.` + (r.cameras_used ? ` ${r.cameras_used.join(' and ')}, on auto exposure until it ends.` : '')),
+        r.tail && r.tail.length ? h('pre', {cls: 'log-tail'}, r.tail.join('\n')) : null,
+        h('button', {cls: 'stop', onclick: act(() => post('/api/calibrate/stop'))}, h('i', {}), 'Stop'));
+    }
+    const allOk = rows.every(x => x.key === 'person' ? person : x.ok);
+    const last = rc.last;
+    return [
+      last ? h('div', {cls: 'verdict ' + (last.pass ? 'good' : 'bad')}, h('i', {}, last.pass ? '✓' : '×'),
+        h('div', {}, h('b', {}, last.pass ? 'Passed' : 'Did not pass'), h('small', {}, `${last.why} · ${Math.round(last.seconds / 60)} min`)), h('span', {cls: 'tag tag-real'}, 'real')) : null,
+      Object.keys(n).length ? now : h('p', {cls: 'quiet'}, 'No real calibration yet.'),
+      h('h3', {}, 'Before the arm moves'),
+      h('ul', {cls: 'check-list big'}, rows.map(x => {
+        if (x.key === 'person') return h('li', {cls: person ? 'ok' : 'bad'}, h('label', {cls: 'tick'}, h('input', {type: 'checkbox', checked: person, onchange: ev => { person = ev.target.checked; update(); }}), h('b', {}, x.text)));
+        return h('li', {cls: x.ok ? 'ok' : 'bad'}, h('i', {cls: 'mark-i', 'aria-label': x.ok ? 'yes' : 'no'}), h('div', {}, h('b', {}, x.text), h('small', {}, x.why)));
+      })),
+      h('label', {cls: 'tick'}, h('input', {type: 'checkbox', checked: find, onchange: ev => { find = ev.target.checked; update(); }}),
+        h('span', {}, 'A camera was moved or turned a lot: search for it first')),
+      h('button', {cls: 'btn primary huge', disabled: !allOk, onclick: act(async () => { await post('/api/calibrate', {target: 'real', person, find}); person = false; })},
+        allOk ? null : lock(), 'Calibrate on the robot'),
+      h('p', {cls: 'quiet'}, 'The arm shows the paddle tags to every camera plugged in, about 25 poses at 45°/s, about 5 minutes. '
+        + 'The cameras use auto exposure while it runs and go back to their own setting after. Stop halts the arm at once.')];
+  }
 
   function settings(c) {
     const st = c.settings, passed = c.status === 'passed' || c.status === 'failed';
@@ -366,12 +410,20 @@ function calibrateDrawer(L, close) {
 
 function deployDrawer(L, close, wanted, stopButton) {
   const {el, body} = shell('Deploy a policy', 'Pick one, check the list, run it.', close);
-  let list = null, id = wanted, target = L.mode, person = false, check = null, last = '', asked = 0;
+  let list = null, id = wanted, tab = 'approved', target = L.mode, person = false, check = null, last = '', asked = 0;
   get('/api/policies').then(all => {
-    list = all.filter(p => p.status === 'deployable');
-    if (!list.some(p => p.id === id)) id = (list[0] || {}).id;
+    // every FR3 policy that has a deploy block is listed; only "deployable" ones can run (the server refuses the rest)
+    const num = x => x.id.split(/(\d+)/).map(t => /^\d+$/.test(t) ? t.padStart(6, '0') : t).join('');
+    const rest = all.filter(p => p.status !== 'deployable' && p.robot === 'fr3' && p.deploy && p.deploy.targets)
+      .sort((a, b) => num(a) < num(b) ? 1 : -1);
+    list = [...all.filter(p => p.status === 'deployable'), ...rest];
+    // "approved" on a card: it did its job on the real arm (2026-12-19). Everything else is a draft.
+    const pick = list.find(p => p.id === ((L.state.policy || {}).id || id)) || inTab('approved')[0] || list[0];
+    if (pick) { id = pick.id; tab = pick.approved ? 'approved' : 'drafts'; }
     ask();
   }).catch(e => toast(e.message));
+  const inTab = t => list.filter(p => !!p.approved === (t === 'approved'));
+  const show = t => { if (t === tab || !inTab(t).length) return; tab = t; id = inTab(t)[0].id; check = null; ask(); };
   async function ask() {
     if (!id) return update(true);
     const want = id + target;
@@ -387,19 +439,26 @@ function deployDrawer(L, close, wanted, stopButton) {
     if (!fromAsk && Date.now() - asked > 900) return ask();
     const st = L.state, p = list.find(x => x.id === id);
     const run = st.policy;
-    const key = JSON.stringify([id, target, person, check, run && [run.id, Math.floor(run.seconds)], st.last_run, st.calibration.status]);
+    const key = JSON.stringify([id, tab, target, person, check, run && [run.id, Math.floor(run.seconds)], st.last_run, st.calibration.status]);
     if (key === last) return;
     last = key;
     if (!p) return put(body, h('div', {cls: 'empty'}, h('p', {}, 'Nothing is ready to run yet.')));
     const dep = p.deploy;
     put(body,
-      h('label', {cls: 'field'}, h('span', {}, 'Policy'), h('select', {cls: 'large', disabled: !!run, onchange: ev => { id = ev.target.value; check = null; ask(); }}, list.map(x => h('option', {value: x.id, selected: x.id === id}, x.name + (x.sample ? '  (sample)' : ''))))),
+      h('div', {cls: 'seg wide', role: 'group', 'aria-label': 'Approved or drafts'}, [['approved', 'Approved'], ['drafts', 'Drafts']].map(([t, label]) =>
+        h('button', {cls: tab === t ? 'on' : '', 'aria-pressed': String(tab === t), disabled: !!run, onclick: () => show(t)}, `${label} (${inTab(t).length})`)),
+        h('button', {onclick: () => { close(); location.hash = '#longest'; }}, 'Longest bounce')),
+      h('p', {cls: 'quiet'}, tab === 'approved' ? 'These have worked on the real arm.' : 'Older versions and experiments. Not proven on the real arm.'),
+      h('label', {cls: 'field'}, h('span', {}, 'Policy'), h('select', {cls: 'large', disabled: !!run, onchange: ev => { id = ev.target.value; check = null; ask(); }}, [['Ready to run', x => x.status === 'deployable'], ['Locked: not cleared to run from here', x => x.status !== 'deployable']].map(([label, f]) => inTab(tab).some(f) ?
+        h('optgroup', {label}, inTab(tab).filter(f).map(x => h('option', {value: x.id, selected: x.id === id}, x.name + (x.sample ? '  (sample)' : '')))) : null))),
+      p.status !== 'deployable' ? h('p', {cls: 'flag warn'}, `Locked: this one is marked "${p.status}", so it cannot run from here yet.`) : null,
       h('p', {cls: 'one-line'}, p.one_line, p.sample ? h('span', {cls: 'tag tag-sample'}, 'sample') : null),
       h('div', {cls: 'mini-box'}, flowDiagram(p.flow, {mini: true})),
       h('div', {cls: 'seg wide'}, h('button', {cls: target === 'sim' ? 'on' : '', onclick: () => { target = 'sim'; ask(); }}, 'Sim'),
         h('button', {cls: target === 'real' ? 'on' + (p.deploy.targets.includes('real') ? '' : ' locked') : (p.deploy.targets.includes('real') ? '' : 'locked'), onclick: () => { target = 'real'; ask(); }}, p.deploy.targets.includes('real') ? null : lock(), 'Real robot')),
       target === 'real' && check && !check.allowed ? h('p', {cls: 'flag warn'}, 'Locked until every line below is ticked.') : null,
-      target === 'real' && check && check.allowed ? h('p', {cls: 'flag'}, 'The arm goes home, waits for you to drop the ball, then balances until it falls off or 2 minutes pass. Stop eases it back to level.') : null,
+      target === 'real' && check && check.allowed ? h('p', {cls: 'flag'}, p.task === 'bounce' ? 'The arm goes home, rolls the ball to the middle, tosses it and bounces it until it drops or 2 minutes pass. Put the ball on the paddle first. Stop eases it back to level.'
+        : 'The arm goes home, waits for you to drop the ball, then balances until it falls off or 2 minutes pass. Stop eases it back to level.') : null,
       h('ul', {cls: 'check-list big'}, (check ? check.rows : []).filter(r => r.needed || r.key === 'calibrated' || r.key === 'still').map(r => {
         const cls = !r.needed ? 'skip' : r.ok ? 'ok' : r.state === 'running' ? 'busy' : 'bad';
         if (r.key === 'person' && r.needed) return h('li', {cls}, h('label', {cls: 'tick'}, h('input', {type: 'checkbox', checked: person, onchange: ev => { person = ev.target.checked; ask(); }}), h('b', {}, r.text)));

@@ -5,6 +5,7 @@
 //   out/fr3/cams/bin/uvcctl <locationID hex, e.g. 0x00210000> get
 //   out/fr3/cams/bin/uvcctl 0x00210000 auto                 # auto exposure (aperture priority)
 //   out/fr3/cams/bin/uvcctl 0x00210000 manual <exposure in 100 us units> [gain]
+//   out/fr3/cams/bin/uvcctl 0x00210000 wb [auto | <kelvin>] # white balance: read it, let the camera choose, or hold it
 //   out/fr3/cams/bin/uvcctl 0x00210000 serve                # stdin lines "e <n>" / "auto" / "get"; answers "ok <ms>"
 //
 // The camera is picked by USB location (the same number as the end of its AVFoundation unique id), so the two ELPs
@@ -61,7 +62,7 @@ while p + 2 <= total {
 }
 if terminal == 0 { fail("no camera terminal in the descriptors") }
 
-let PU_GAIN: UInt16 = 0x04
+let PU_GAIN: UInt16 = 0x04, PU_WB: UInt16 = 0x0A, PU_WB_AUTO: UInt16 = 0x0B
 
 func request(_ req: UInt8, _ sel: UInt16, _ n: Int, _ value: Int = 0, unit: UInt8? = nil) -> Int? {
   var r = IOUSBDeviceRequest()
@@ -100,6 +101,17 @@ case "manual":
   if request(SET_CUR, CT_EXPOSURE_ABS, 4, e) == nil { fail("camera refused exposure \(e)") }
   if args.count >= 5, let g = Int(args[4]), request(SET_CUR, PU_GAIN, 2, g, unit: procUnit) == nil { fail("camera refused gain \(g)") }
   show()
+case "wb":
+  if args.count >= 4 {
+    if args[3] == "auto" { if request(SET_CUR, PU_WB_AUTO, 1, 1, unit: procUnit) == nil { fail("camera refused auto white balance") } }
+    else {
+      guard let k = Int(args[3]) else { fail("wb needs auto or a colour temperature") }
+      if request(SET_CUR, PU_WB_AUTO, 1, 0, unit: procUnit) == nil { fail("camera refused manual white balance") }
+      if request(SET_CUR, PU_WB, 2, k, unit: procUnit) == nil { fail("camera refused white balance \(k)") }
+    }
+  }
+  print("{\"wb_auto\": \(request(GET_CUR, PU_WB_AUTO, 1, unit: procUnit) ?? -1), \"wb\": \(request(GET_CUR, PU_WB, 2, unit: procUnit) ?? -1), " +
+        "\"wb_min\": \(request(GET_MIN, PU_WB, 2, unit: procUnit) ?? -1), \"wb_max\": \(request(GET_MAX, PU_WB, 2, unit: procUnit) ?? -1), \"wb_res\": \(request(GET_RES, PU_WB, 2, unit: procUnit) ?? -1)}")
 case "serve":  // one process, many changes: for switching exposure frame by frame
   if request(SET_CUR, CT_AE_MODE, 1, 1) == nil { fail("camera refused manual mode") }
   setvbuf(stdout, nil, _IOLBF, 0)
@@ -112,5 +124,5 @@ case "serve":  // one process, many changes: for switching exposure frame by fra
     else if w.first == "get" { show(); continue }
     print("\(ok ? "ok" : "fail") \(Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e6)")
   }
-default: fail("get | auto | manual <n> | serve")
+default: fail("get | auto | manual <n> | wb [auto | <kelvin>] | serve")
 }

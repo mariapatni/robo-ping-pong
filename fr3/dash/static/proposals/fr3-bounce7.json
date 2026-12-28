@@ -1,0 +1,1739 @@
+{
+ "id": "fr3-bounce7",
+ "name": "Bounce 7 (proposal): gentle, base locked, clamped",
+ "status": "proposal",
+ "date": "2026-12-13",
+ "one_line": "Bounce the ball 16-24 in high, smoothly: wrist joints do the work, the arm stays compact near home, the base is locked, and a clamper never lets it whip, near the table, or into itself.",
+ "eli5": "Today's bouncer swings hard and lets the whole arm twist. The next one keeps the base still. Everything it asks for goes through a clamper that limits how fast and how hard each joint moves and keeps the paddle 10 in above the table. It trains with the clamper in the loop, so it learns to bounce inside those limits.",
+ "glossary": {
+  "clamper": "the last step before the arm: it cuts any request that is too fast, too hard or too low",
+  "acceleration": "how quickly a joint speeds up or slows down, in degrees per second per second",
+  "PPO": "the training method: try, score each bounce, nudge the network toward what scored well"
+ },
+ "flow": {
+  "nodes": [
+   {
+    "id": "cam",
+    "label": "Cameras",
+    "sub": "2 x 85 frames a second",
+    "kind": "sense"
+   },
+   {
+    "id": "kf",
+    "label": "Ball pose",
+    "sub": "Kalman filter",
+    "kind": "sense"
+   },
+   {
+    "id": "joints",
+    "label": "Joint positions",
+    "sub": "every 10 ms",
+    "kind": "sense"
+   },
+   {
+    "id": "net",
+    "label": "Policy (PPO)",
+    "sub": "once per bounce",
+    "kind": "think"
+   },
+   {
+    "id": "plan",
+    "label": "Hit planner",
+    "sub": "wrist-first IK, base locked",
+    "kind": "think"
+   },
+   {
+    "id": "clamp",
+    "label": "Clamper",
+    "sub": "6 rules, every 10 ms",
+    "kind": "guard"
+   },
+   {
+    "id": "guard",
+    "label": "Keep-out guard",
+    "sub": "exact distances, 10 mm",
+    "kind": "guard"
+   },
+   {
+    "id": "arm",
+    "label": "FR3 arm",
+    "sub": "balance home",
+    "kind": "act"
+   },
+   {
+    "id": "reward",
+    "label": "Reward",
+    "sub": "training only",
+    "kind": "think"
+   }
+  ],
+  "edges": [
+   {
+    "from": "cam",
+    "to": "kf",
+    "label": "ball pixel and size"
+   },
+   {
+    "from": "kf",
+    "to": "net",
+    "label": "where it lands"
+   },
+   {
+    "from": "joints",
+    "to": "net",
+    "label": "pose, home"
+   },
+   {
+    "from": "net",
+    "to": "plan",
+    "label": "5 corrections"
+   },
+   {
+    "from": "plan",
+    "to": "clamp",
+    "label": "joint targets"
+   },
+   {
+    "from": "clamp",
+    "to": "guard",
+    "label": "clamped targets"
+   },
+   {
+    "from": "guard",
+    "to": "arm",
+    "label": "safe targets"
+   },
+   {
+    "from": "arm",
+    "to": "joints",
+    "label": "where it is"
+   },
+   {
+    "from": "arm",
+    "to": "reward",
+    "label": "bounce, moves"
+   },
+   {
+    "from": "reward",
+    "to": "net",
+    "label": "learns"
+   }
+  ]
+ },
+ "clamper": {
+  "file": "fr3/bounce/clamp.py",
+  "rules": [
+   {
+    "n": 1,
+    "title": "The base stays home",
+    "text": "Joint 1 is held at 0 deg. The hit planner solves with the other 5 joints and lets the round paddle spin about its own face, which it never needed.",
+    "number": "0",
+    "unit": "deg of base swing",
+    "kind": "sim"
+   },
+   {
+    "n": 2,
+    "title": "Joint speed",
+    "text": "No joint faster than 120 deg/s (the arm's own limit is 180). Each joint brakes early enough to stop at its target.",
+    "number": "120",
+    "unit": "deg/s",
+    "kind": "sim"
+   },
+   {
+    "n": 3,
+    "title": "Joint acceleration",
+    "text": "No joint speeds up or slows down faster than 1500 deg/s2. That is about the least that can still toss the ball from rest.",
+    "number": "1500",
+    "unit": "deg/s2",
+    "kind": "sim"
+   },
+   {
+    "n": 4,
+    "title": "10 in from the table (a flat plane)",
+    "text": "The paddle and both outer wrist links stay at least 25.4 cm above the table top. The forearm and first wrist link stay at least 15 cm up: at home they already sit at 18-19 cm. It also checks where the arm would stop if it braked now, so it always stops short.",
+    "number": "25.4",
+    "unit": "cm",
+    "kind": "sim"
+   },
+   {
+    "n": 5,
+    "title": "Never into itself, even at speed",
+    "text": "Checks where the arm will REALLY be: it runs 60-75 ms late and smooths, so at speed it cuts corners. Every 10 ms it predicts that path (commands already sent, this one, then a full brake) and keeps parts 3+ links apart 20 mm apart, nearer ones 12 mm. A move is cut back until it passes; backing away is always allowed. Checked live: a fold into the forearm stopped at 19.6 mm at 120 deg/s.",
+    "number": "20",
+    "unit": "mm",
+    "kind": "real"
+   },
+   {
+    "n": 6,
+    "title": "Soft walls (planned)",
+    "text": "Your energy idea: near the edge of the space it may use (each joint's room around home, and how far the paddle may go from home), the speed allowed OUTWARD shrinks to zero at the edge; inward is never slowed. So a fast move toward an edge is slowed early, and it can always stop before the wall. Not built yet.",
+    "number": "0",
+    "unit": "deg/s at the edge",
+    "kind": "guess"
+   }
+  ],
+  "order": "In this order: base, speed and acceleration, table, self, (soft walls). If the table and the acceleration limit disagree, the table wins: the clamper holds still for that one tick. The keep-out guard checks whatever comes out, with exact distances (2026-12-13: MuJoCo's contact search had missed capsule-cylinder pairs until 4 mm).",
+  "check": {
+   "label": "The check: Bounce 6's controller in sim, 16 tries of 30 s, world R5, aim 20 cm (python -m fr3.bounce.clampcheck)",
+   "cols": [
+    "",
+    "Hits (mean / median)",
+    "Base swing",
+    "Fastest joint",
+    "Hardest acceleration",
+    "Tries within 10 in of the table"
+   ],
+   "rows": [
+    [
+     "As now",
+     "43.8 / 68.5",
+     "27 deg",
+     "170 deg/s",
+     "4200 deg/s2",
+     "14 of 16"
+    ],
+    [
+     "Base locked",
+     "51.2 / 70",
+     "0 deg",
+     "170 deg/s",
+     "4190 deg/s2",
+     "14 of 16"
+    ],
+    [
+     "Base locked + clamper",
+     "8.8 / 6.5",
+     "0 deg",
+     "116 deg/s",
+     "1680 deg/s2",
+     "0 of 16"
+    ]
+   ],
+   "note": "Measured where the arm really goes, after its lag. Locking the base costs no hits. The clamper holds every limit, but Bounce 6 never learned to bounce inside them, so it drops the ball. Training inside the clamper is the point of Bounce 7. The arm's lag adds about 10% over the clamper's 1500 deg/s2.",
+   "kind": "sim"
+  }
+ },
+ "accel": {
+  "physics": [
+   {
+    "label": "Paddle speed at contact for a steady 15 cm (6 in) bounce",
+    "value": "0.09-0.21",
+    "unit": "m/s",
+    "kind": "guess"
+   },
+   {
+    "label": "... for 30 cm (12 in)",
+    "value": "0.13-0.30",
+    "unit": "m/s",
+    "kind": "guess"
+   },
+   {
+    "label": "Braking needed to toss a resting ball",
+    "value": "> 9.8",
+    "unit": "m/s2 (1 g)",
+    "kind": "spec"
+   }
+  ],
+  "physics_note": "A ball that comes down at speed v goes back up at e times v, plus what the paddle adds. To keep the same height the paddle only has to make up what the bounce loses: (1 - e)/(1 + e) of v, with e 0.78-0.90 (not measured yet). That is about 0.15-0.3 m/s, slower than walking. The hard part is the toss: the ball leaves the paddle only if the paddle slows down faster than gravity.",
+  "sweep": {
+   "label": "Hits in 30 s when today's controller (Bounce 6, not retrained) is capped. Sim, 16 tries each",
+   "unit": "hits",
+   "bars": [
+    {
+     "label": "4000 deg/s2, 170 deg/s (sim today)",
+     "value": 60.2
+    },
+    {
+     "label": "2000, 150",
+     "value": 19.6
+    },
+    {
+     "label": "1500, 120",
+     "value": 12.4
+    },
+    {
+     "label": "1200, 120",
+     "value": 5.6
+    },
+    {
+     "label": "800, 120",
+     "value": 6.4
+    },
+    {
+     "label": "500, 90",
+     "value": 0.0
+    }
+   ],
+   "note": "Below about 1200 deg/s2 the paddle cannot brake faster than gravity, so the toss fails and the ball rolls off. 1500, 120 is the mean of 15 cm and 25 cm aims (16.5 and 8.3). Hits fall because this controller was built for a fast arm, not because the limits are too low: it asks for up to 984 deg/s and 17,000 deg/s2 and lets the arm cut it down.",
+   "kind": "sim"
+  },
+  "real": {
+   "label": "What the real arm did in the toss (measured, live runs 2026-12-06 to 12-12, 99th percentile)",
+   "cols": [
+    "",
+    "Joints 2 and 4, measured",
+    "Asked for",
+    "Paddle"
+   ],
+   "rows": [
+    [
+     "Toss (Bounce 1, 6 Dec)",
+     "1400-1600 deg/s2, 110 deg/s",
+     "3500-3800 deg/s2",
+     "0.9 m/s, 1.1-1.3 g"
+    ],
+    [
+     "Toss (Bounce 5/6, 9-12 Dec)",
+     "1750-2110 deg/s2, 140-170 deg/s",
+     "3450-5290 deg/s2",
+     "1.0-1.25 m/s, 2.2-2.6 g"
+    ],
+    [
+     "Best rally, 8 hits (6 Dec)",
+     "2000 deg/s2, 96 deg/s",
+     "4220 deg/s2",
+     "0.7 m/s, 1.8 g"
+    ]
+   ],
+   "kind": "real"
+  },
+  "height": {
+   "label": "Aim height vs hits and paddle acceleration (Bounce 6, sim, 16 tries, no caps)",
+   "cols": [
+    "Aim",
+    "Hits (mean / median)",
+    "Ball went (median)",
+    "Paddle acceleration (99%)"
+   ],
+   "rows": [
+    [
+     "15 cm (6 in)",
+     "57.8 / 76",
+     "14 cm",
+     "20.8 m/s2"
+    ],
+    [
+     "20 cm (8 in)",
+     "56.9 / 68",
+     "19 cm",
+     "18.4 m/s2"
+    ],
+    [
+     "25 cm (10 in)",
+     "48.5 / 60",
+     "24 cm",
+     "20.8 m/s2"
+    ],
+    [
+     "30 cm (12 in)",
+     "39.1 / 50",
+     "29 cm",
+     "25.8 m/s2"
+    ],
+    [
+     "Its own choice (18-42 cm)",
+     "58.9 / 72",
+     "17 cm",
+     "19.5 m/s2"
+    ]
+   ],
+   "note": "Lower is not worse: Bounce 6 already picks about 17 cm on its own. Capping the height at 6-12 in costs nothing.",
+   "kind": "sim"
+  },
+  "answer": [
+   "Joint speed 120 deg/s and joint acceleration 1500 deg/s2: the least that still tosses from rest, about a quarter below what the real arm already did, and a third of what we asked for.",
+   "A steady rally needs far less (paddle about 0.2 m/s). The toss is the only hard move: it needs the paddle to brake at just over 1 g.",
+   "Aim 25-30 cm (10-12 in), see 'How much time does each bounce give us?'. In sim 15-20 cm bounces as well, but it leaves only 60-110 ms to spare on the real arm.",
+   "The manual's 360 deg/s2 setting cannot toss at all. Untested: whether 1500 feels calm on the real arm."
+  ],
+  "speedrun": {
+   "label": "The clamper on the real arm, 2026-12-13 (measured joints; hit, chases, tilts and a fold into itself; base locked)",
+   "kind": "real",
+   "cols": [
+    "Level (cap)",
+    "Top joint speed",
+    "Top joint acceleration",
+    "Fold stopped at (line 20 mm)",
+    "Base moved",
+    "Paddle lowest (line 25.4 cm)"
+   ],
+   "rows": [
+    [
+     "1 (30 deg/s, 375)",
+     "32-34 deg/s",
+     "450-600 deg/s2",
+     "19.9 mm",
+     "0.005 deg",
+     "25.4 cm"
+    ],
+    [
+     "2 (60, 750)",
+     "57-67",
+     "865-1150",
+     "19.8 mm",
+     "0.019 deg",
+     "25.4 cm"
+    ],
+    [
+     "3 (90, 1125)",
+     "77-97",
+     "995-1610",
+     "19.7 mm",
+     "0.031 deg",
+     "25.4 cm"
+    ],
+    [
+     "4 (120, 1500)",
+     "92-127",
+     "1190-2200",
+     "19.6 mm",
+     "0.044 deg",
+     "25.4 cm"
+    ]
+   ],
+   "note": "The arm overshoots the clamper's acceleration cap by up to 1.5x (its own controller), most on joint 5; at level 4 that is about what the real toss already did. It follows 60-70 ms late with 60 ms of smoothing at every level. Before this, the low-point tour (24 stops, 20 deg/s) put the paddle no lower than 25.34 cm. The guard now measures every pair of parts exactly (MuJoCo's contact search had missed capsule-cylinder pairs until 4 mm)."
+  }
+ },
+ "reward_now": {
+  "algo": "PPO, one step per bounce (gamma 0.95: it looks about 20 bounces ahead)",
+  "inputs": "33 numbers from the Kalman filter and planner, not joint angles: where and when the ball will land, how fast it arrives, how sure the guess is, ball height, paddle sideways speed, and the learned gravity pull and paddle tilt error.",
+  "outputs": "5 corrections, once per bounce: aim height (18-42 cm), how hard to pull back to the middle, two extra leans (up to 4 deg) and push speed (0.8-1.2x). The hand-written planner turns them into joint targets every 10 ms.",
+  "flow": {
+   "nodes": [
+    {
+     "id": "b",
+     "label": "One bounce",
+     "sub": "measured in sim",
+     "kind": "sense"
+    },
+    {
+     "id": "pts",
+     "label": "Points",
+     "sub": "if at least 8 cm high",
+     "kind": "think"
+    },
+    {
+     "id": "flaw",
+     "label": "Flaws",
+     "sub": "shrink the points, up to 80%",
+     "kind": "guard"
+    },
+    {
+     "id": "r",
+     "label": "Reward",
+     "sub": "never below 0",
+     "kind": "act"
+    },
+    {
+     "id": "end",
+     "label": "Drop: -5",
+     "sub": "lies down: -3",
+     "kind": "guard"
+    }
+   ],
+   "edges": [
+    {
+     "from": "b",
+     "to": "pts",
+     "label": "height, airtime"
+    },
+    {
+     "from": "b",
+     "to": "flaw",
+     "label": "landing, sideways, slide"
+    },
+    {
+     "from": "pts",
+     "to": "r",
+     "label": "points"
+    },
+    {
+     "from": "flaw",
+     "to": "r",
+     "label": "x (1 - 0.8 flaws)"
+    },
+    {
+     "from": "end",
+     "to": "r",
+     "label": "ends the try"
+    }
+   ]
+  },
+  "parts": [
+   {
+    "what": "Height",
+    "weight": "points",
+    "says": "1 point for any bounce at least 8 cm high, plus up to 1.2 more for airtime. The bonus grows until 0.6 s in the air (44 cm) and fades out above 55 cm.",
+    "you": "You thought it maximises height. Partly true: it pays more up to 44 cm. That is why the aim sits at 30 cm before corrections."
+   },
+   {
+    "what": "Lands back in the middle",
+    "weight": "40%",
+    "says": "The next landing should be at least halfway back to the centre. 4 cm beyond that is the full flaw.",
+    "you": "Your 'lands straight on the paddle'."
+   },
+   {
+    "what": "Goes straight up",
+    "weight": "20%",
+    "says": "The ball's sideways speed off the paddle, beyond what bringing it home needs.",
+    "you": "Also part of 'straight'."
+   },
+   {
+    "what": "No sliding at contact",
+    "weight": "15%",
+    "says": "The paddle sliding sideways in its own face when it meets the ball (0.1 m/s is the full flaw).",
+    "you": ""
+   },
+   {
+    "what": "Predicts its next landing",
+    "weight": "15%",
+    "says": "Predicted vs real landing (2 cm is the full flaw).",
+    "you": "Your 'next hit flat too', roughly."
+   },
+   {
+    "what": "Lands where the last one did",
+    "weight": "5%",
+    "says": "This landing vs the last (4 cm is the full flaw).",
+    "you": ""
+   },
+   {
+    "what": "Effort",
+    "weight": "5%",
+    "says": "The size of the network's 5 corrections. Not the arm's speed or acceleration.",
+    "you": ""
+   },
+   {
+    "what": "Paddle level to the ground",
+    "weight": "not in it",
+    "says": "Nothing scores the paddle's tilt. Leaning is a tool it uses to steer.",
+    "you": "You thought this was in it. It is not."
+   }
+  ],
+  "breaks": [
+   {
+    "title": "Sim says 40-70 hits; the real arm got 0-9",
+    "text": "Over 12 live runs since 6 Dec, the most was 9 hits (Bounce 5, which then hit itself). Each time the ball walked toward the edge (contacts 9 then 73 then 79 mm off centre; the blade is 78.5) and the cameras' calibration drifted.",
+    "kind": "real"
+   },
+   {
+    "title": "Nothing in the reward counts arm effort",
+    "text": "The controller asks for up to 984 deg/s and 17,000 deg/s2 (sim, 99th percentile) and lets the arm's limiter cut it down. On the real arm the toss hit 2.6 g and joint 2 measured 172 deg/s.",
+    "kind": "sim"
+   },
+   {
+    "title": "Height pays, so it aims high",
+    "text": "The airtime bonus pays more up to 44 cm, so the plan aims at 30 cm. Higher means faster strokes, more time for the ball to drift, and more chance B loses it (B loses the ball above 20-25 cm).",
+    "kind": "sim"
+   },
+   {
+    "title": "Rewards have been gamed before",
+    "text": "Bounce 2 learned to drop the ball sooner (penalties made bounces worth less than nothing). Bounces 1 and 2 learned to dribble (pay per bounce). Bounce 3 trained on too much tracking noise and learned nothing.",
+    "kind": "sim"
+   },
+   {
+    "title": "The base twisted on every sideways move",
+    "text": "The planner held the paddle's spin fixed, so the base and joint 5 fought each other. On 12 Dec the 'give up' step swung the base 10-11 deg at about 200 deg/s.",
+    "kind": "real"
+   }
+  ]
+ },
+ "reward_next": [
+  {
+   "what": "Still PPO, one decision per bounce",
+   "text": "Same algorithm and inputs, plus how far the arm is from home. Trained inside the clamper from Bounce 6's weights, so it only ever learns what the arm is allowed to do."
+  },
+  {
+   "what": "Points for a good bounce, scaled down by flaws, never below zero",
+   "text": "Each bounce: points x (1 - weighted flaws). Penalties shrink the points instead of going negative: negative rewards taught earlier policies to drop the ball on purpose. A drop is still -5."
+  },
+  {
+   "what": "Dynamic weights (a curriculum)",
+   "text": "Stage 1 learns to keep the ball (landing, straight up, height). Smoothness and staying near home are added in stages 2-3, 0 -> full weight. With full smoothness weight from the start the cheapest answer is to not move and drop the ball."
+  },
+  {
+   "what": "Wrist-first planner, not only a reward",
+   "text": "The reward sees only the result of each bounce; the joint moves come from the planner. So the planner's IK is weighted too: it moves joint 6 freely, joint 2 as little as it can. The reward then pays for choosing corrections that need less motion."
+  }
+ ],
+ "decisions": [
+  {
+   "q": "How should the toss get the ball up?",
+   "text": "Tested in sim: a faster wrist (joint 4 at 2000-3000 deg/s2) helps only a little (1.5 -> 2.9 bounces per 20 s with the real lag). The real cap is joint 4's speed: lifting a level paddle straight up turns joint 4 248 deg per metre, so at 120 deg/s it rises at most 0.48 m/s (0.73 m/s even at the FR3's own 180 deg/s), which tosses a ball ~1 cm. Options: (a) an elbow-swing toss: the face pitches on the way up and is level only at release; inside 120/1500 that reaches ~0.8 m/s, a toss of ~3 cm and a ~0.16 s hop (corrected 14 Dec: the earlier 8-9 cm left out the arm's smoothing; 15 Dec, tried with a simulated ball: 0.95 m/s, 3.3 cm clear of the paddle, tipping at most 3 deg), and works the elbow, which you wanted spared after the shoulder; (b) skip big tosses: small hops pumped up by a steady rhythm (needs only ~0.1-0.3 m/s of paddle speed), which I'd have to get working, and which needs (a) or (d) to start: with a level face inside the limits the ball never leaves the paddle in sim; (c) both; (d) you drop the ball onto the paddle while it bobs: in sim, inside 120/1500, a median of 12 hits with no cameras and 20 with ideal centring (24 drops; bounciness is a guess until measured)."
+  },
+  {
+   "q": "Phase 4 is blocked by the real arm's lag: which fix?",
+   "text": "Training is stopped (best network kept). With the real arm's ~65 ms delay + ~60 ms smoothing, the hand-written controller alone gets 4.2 hits per 20 s at best and 0.4 with phase 4's noise; the ball mostly rolls off at the toss. Options: (a) I rebuild the controller's stroke and toss for the lag (predict further ahead, slower, earlier strokes, a gentler toss), then retrain from the kept network; (b) measure whether the FR3's own command filter can be made quicker (on the real arm, robot on, you at the e-stop); (c) both."
+  },
+  {
+   "q": "10 in from the table: decided",
+   "text": "The whole paddle stays 10 in above the table, the table taken as a flat plane everywhere; the balance home stays. Being checked on the real arm by the low-point tour (fr3/bounce/lowtour.py)."
+  },
+  {
+   "q": "Forearm and first wrist link at 15 cm?",
+   "text": "They already sit at 18-19 cm at home, so a 10 in rule for them would mean a new home pose. I set 15 cm; shoulder and upper arm sit by the base and keep the guard's 3 cm."
+  },
+  {
+   "q": "120 deg/s and 1500 deg/s2: decided",
+   "text": "Accepted by the user 2026-12-13 after watching all four speed levels on the real arm (level 4: fold stopped at 19.6 mm, base 0.044 deg, paddle 25.4 cm, no fault). The arm itself reaches up to ~2200 deg/s2 on joint 5 at this cap."
+  },
+  {
+   "q": "Bounce height: 16-24 in band?",
+   "text": "You said 24 in might be fine, but not as high as possible. Proposed: full points for 40-60 cm (16-24 in), nothing past 75 cm. Higher = more time, but faster landings, worse tracking and more drift per bounce."
+  },
+  {
+   "q": "Reward weights and stages?",
+   "text": "Proposed weights in the table above; smoothness and home terms ramp in after the ball is kept. Base-heavy joint weights 1.0 / 0.6 / 0.3 / 0.15 / 0.05 for joints 2-6."
+  }
+ ],
+ "steps": [
+  {
+   "t": "Base lock in the planner",
+   "state": "done",
+   "text": "fr3/bounce/core.py: Geometry.lock = 0 solves with 5 joints."
+  },
+  {
+   "t": "Clamper: speed, acceleration, table, self",
+   "state": "done",
+   "text": "fr3/bounce/clamp.py. Real arm: low-point tour (paddle >= 25.34 cm) and speed levels 1-4 (fold stopped at 19.6 mm, base 0.044 deg)."
+  },
+  {
+   "t": "Limits 120 deg/s, 1500 deg/s2",
+   "state": "done",
+   "text": "Accepted by you after watching all four levels."
+  },
+  {
+   "t": "Fast self check",
+   "state": "in progress",
+   "text": "1.8 ms a tick typical (was 8); ticks that cut a move still ~40 ms: must stay under 10 ms live."
+  },
+  {
+   "t": "Soft walls, wrist-first IK, new reward",
+   "state": "next",
+   "text": "Build, check in sim, show you."
+  },
+  {
+   "t": "Train Bounce 7",
+   "state": "next",
+   "text": "Card first; stages; inside the clamper."
+  },
+  {
+   "t": "Keep-out gate, shadow run, first live run",
+   "state": "next",
+   "text": "You at the e-stop."
+  }
+ ],
+ "timing": {
+  "lead": "Every bounce is a race: from the moment the ball leaves the paddle until it comes back, we must see it, work out where and when it lands, and get the paddle there. Higher bounces give more time; the delays below do not shrink.",
+  "budget": [
+   {
+    "label": "Camera to Mac, filter, network",
+    "value": "~40",
+    "unit": "ms",
+    "kind": "real"
+   },
+   {
+    "label": "Command to the arm really moving",
+    "value": "~100",
+    "unit": "ms",
+    "kind": "real"
+   },
+   {
+    "label": "Watching the ball until the landing time is known to < 8 ms",
+    "value": "130-200",
+    "unit": "ms",
+    "kind": "sim"
+   },
+   {
+    "label": "The hit itself: speed up to 0.1-0.3 m/s at contact",
+    "value": "35-50",
+    "unit": "ms",
+    "kind": "sim"
+   }
+  ],
+  "budget_note": "Fixed cost about 290 ms before any sideways correction can start (the planner does begin moving on early guesses, so this is the cautious count). The hit needs no big whip: a steady rally only makes up what the bounce loses, (1 - e)/(1 + e) of the ball's speed. The whip is only for the toss from rest and for climbing higher.",
+  "table": {
+   "label": "Time to spare per bounce, by height above the paddle (physics, our measured delays, 1500 deg/s2 cap)",
+   "kind": "sim",
+   "cols": [
+    "Bounce height",
+    "Ball in the air",
+    "Spare after 290 ms",
+    "Sideways the paddle can still move",
+    "Drift from a 1 deg tilt error"
+   ],
+   "rows": [
+    [
+     "15 cm (6 in)",
+     "350 ms",
+     "60 ms",
+     "0.7 cm",
+     "2.1 cm"
+    ],
+    [
+     "20 cm (8 in)",
+     "404 ms",
+     "114 ms",
+     "2.6 cm",
+     "2.8 cm"
+    ],
+    [
+     "25 cm (10 in)",
+     "452 ms",
+     "162 ms",
+     "5.2 cm",
+     "3.5 cm"
+    ],
+    [
+     "30 cm (12 in)",
+     "495 ms",
+     "205 ms",
+     "8.4 cm",
+     "4.2 cm"
+    ],
+    [
+     "40 cm (16 in)",
+     "571 ms",
+     "281 ms",
+     "15.8 cm",
+     "5.6 cm"
+    ],
+    [
+     "61 cm (24 in)",
+     "705 ms",
+     "415 ms",
+     "34 cm",
+     "8.5 cm"
+    ]
+   ]
+  },
+  "table_note": "Sideways = what the paddle can travel and stop in the spare time at about 8 m/s2. That is the sideways acceleration 1500 deg/s2 gives with the base locked: the base was the strong sideways joint, now only joint 5 moves the paddle left-right. Drift = how far one bounce walks the ball if the face is 1 deg off (8 x tilt x height). Where the paddle can travel further than the ball drifts, it can catch up; at 20 cm it barely can, at 25-30 cm it can with room. Tilting the face (joint 6, fast) corrects without travelling, which is why the sim still copes at 15-20 cm.",
+  "answer": [
+   "24 in (61 cm), as you asked: about 705 ms in the air, 415 ms to spare, the paddle can chase 34 cm sideways. Cameras see up to 108 cm above the paddle, so it stays in view. But the ball lands at 3.5 m/s (4 cm per camera frame), and a 1 deg tilt error walks it 8.5 cm per bounce. One toss from rest reaches at most ~36 cm at 120 deg/s; 61 cm takes 2-3 climbing hits (paddle 0.65 m/s), then holding it needs only 0.2-0.4 m/s.",
+   "Aim 25-30 cm (10-12 in) above the paddle, not 15-20: about 160-200 ms to spare each bounce instead of 60-110.",
+   "Sim alone said lower is fine (it hits as often at 15 cm), but sim has been far kinder than the real arm (40-70 hits vs 0-9), and the arm's own 100 ms is two thirds of our delay.",
+   "The speed limits barely matter for the hit itself; they decide how far the paddle can chase a ball that drifted. That is the number to watch in the speed round."
+  ]
+ },
+ "reward_next_parts": {
+  "label": "Bounce 7's reward, per bounce (proposed weights)",
+  "kind": "guess",
+  "cols": [
+   "Part",
+   "Weight",
+   "What it scores",
+   "Your words"
+  ],
+  "rows": [
+   [
+    "Land in the middle",
+    "0.30 of flaws",
+    "How far the ball lands from the paddle's centre",
+    "Most important"
+   ],
+   [
+    "Straight up",
+    "0.20",
+    "Sideways speed of the ball after the hit",
+    "Go straight up"
+   ],
+   [
+    "Height",
+    "points",
+    "Full points for 40-60 cm (16-24 in), rising from 8 cm, falling to zero by 75 cm",
+    "Height matters, but not as high as possible"
+   ],
+   [
+    "Joint motion, base-heavy",
+    "0.20 (stages 2-3)",
+    "Sum over ticks of each joint's move squared, weighted j2 1.0, j3 0.6, j4 0.3, j5 0.15, j6 0.05 (j1 locked)",
+    "Minimise the delta, base joints least"
+   ],
+   [
+    "Stay near home",
+    "0.15 (stages 2-3)",
+    "Weighted distance of the joints from home, same weights; grows fast near the edges",
+    "Keep the arm compact and centred"
+   ],
+   [
+    "Clamper cuts",
+    "0.10",
+    "How much the clamper had to cut (asked vs sent)",
+    "Ask only for what is allowed"
+   ],
+   [
+    "Predict / drift / slide",
+    "0.05",
+    "Kept small from today's reward",
+    "-"
+   ]
+  ]
+ },
+ "training_log": {
+  "policy": "fr3-bounce7",
+  "entries": [
+   {
+    "when": "12-13 16:51",
+    "what": "Started Bounce 7 from Bounce 6's network, 400k bounces, five stages",
+    "why": "Bounce 6 already bounces well without limits (51 hits / 30 s with the base locked); inside the clamper it falls to 9, so training starts from what it knows and relearns gentle hits. Stage 1 is easiest (ball put down in the middle, clean cameras, quick arm) so the first thing learnt is just to keep bouncing inside the limits. PPO as for Bounce 6: 10 epochs, batches of 512, 256 bounces per worker per update, learning rate 3e-4 falling to 5e-5. I change these only if a stage stalls.",
+    "state": "done",
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 16:51",
+    "what": "Finish line: 60, better 100, bounces in a row in stage 5",
+    "why": "Your target. Training's own checks are 30 s tries (at most ~50 bounces), so a separate test (fr3/bounce/longrun.py) plays 2-minute tries in the hardest world and counts the longest streak; a drop, a ball left lying or a guard stop ends a streak.",
+    "state": "done",
+    "kind": "spec",
+    "phase": 4
+   },
+   {
+    "when": "12-13 16:51",
+    "what": "Sim vs real arm: what is measured, what is not",
+    "why": "MEASURED: every joint follows commands with a delay then a smooth lag, the same on all six and no overshoot, so it is the controller's filter, not the paddle's weight (2026-12-03: 36 + 47 ms; sim fitted within 0.02-0.10 deg). At speed with the bounce streamer: 60-70 ms + ~60 ms (speed run today, all 4 levels); the arm overshoots the 1500 deg/s2 cap by 1.2-1.5x. Camera noise, camera delay (21 ms) and the loop's timing: measured. NOT MEASURED: how bouncy the racket rubber is (the sim guesses 0.78-0.90 and the filter learns it live); spin and grip on the rubber; how much the table shakes the cameras (stage 5 guesses 3 mm). The rubber and the shake can both be measured with the cameras alone, robot off: drop the ball onto the paddle from 30-60 cm, and film a still ball while the arm runs the speed run.",
+    "state": "done",
+    "kind": "real"
+   },
+   {
+    "when": "12-13 16:53",
+    "what": "Queued: stage 6, worse than our best guess",
+    "why": "Your ask: after Bounce 7 converges, if you have not checked in, keep going in a world worse than the rig's expected best case: frames late 10% of the time by up to 200 ms (measured: 4%, up to 130), the ball lost for stretches on one camera or both and found again, wrong blobs, one camera blind for a whole try 5% of the time, controller stalls up to 200 ms, the arm up to 110 ms late and the cameras up to 50 ms. It starts from Bounce 7's best network, so what it learnt is kept.",
+    "state": "next",
+    "kind": "sim",
+    "phase": 5
+   },
+   {
+    "when": "12-13 17:02",
+    "what": "First check (14k bounces): 21.4 hits, passes the gate already",
+    "why": "The planner alone does 5.4 in this world; after 4 updates the network does 21.4, and its own practice tries climb 4.4 -> 7.9 hits with the reward turning positive (-1.1 -> 2.6). Learning is going the right way, so no change. The loss (10-12.5) is mostly the fresh value network catching up and is expected to wobble early. Phase 2 opens once phase 1 has had its minimum 48k bounces, if it still passes then.",
+    "state": "done",
+    "phase": 0,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 17:13",
+    "what": "Check 2 (29k): phase 1 16.1, phase 2 18.1, phase 3 6.0; no change",
+    "why": "Phase 1 dipped from 21.4 to 16.1, but each phase gets only 9 tries per check, so a swing of +-5 is within noise; phases 2 and 3 rose (10.3 -> 18.1, 2.2 -> 6.0), which says it is learning to chase the ball, not just one fixed hit. The loss rose 11 -> 15.5: in PPO that is mostly the value network's error growing as the rewards it must predict grow, not a sign of breaking. Watching: if phase 1 is under 20 at the 48k mark, phase 2 waits (it opens by 100k at the latest).",
+    "state": "done",
+    "phase": 0,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 17:22",
+    "what": "Check 3 (43k): phase 1 fell to 12 while practice rose to 11-13 hits; waiting one more check",
+    "why": "Three checks in a row phase 1 went 21 -> 16 -> 12, but practice tries (same world, the network plus exploration) kept rising, 7 -> 11-13 hits per try, reward 2 -> 6-9. With 9 tries per phase per check the scores swing a lot. Tries end early, ~7.5 s of 30, and 13% never get past the first toss. Decision: no change yet. If check 4 is still falling I will run a bigger test (21+ tries) of the newest network against the start, to tell noise from real decline, before touching the learning rate.",
+    "state": "done",
+    "phase": 0,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 17:32",
+    "what": "Check 4 (57k): phase 1 back to 21.8, passes; phase 2 opens next",
+    "why": "The dip to 12 was noise: phase 1 is 21.8 (planner 5.4), phase 2 16.0 (planner 5.8), phase 3 5.6. It has had phase 1's minimum 48k bounces and beats both the gate (20) and the planner, so phase 2 opens at the next update, well before its 100k deadline. No settings changed; the bigger test was not needed.",
+    "state": "done",
+    "phase": 0,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 17:34",
+    "what": "Phase 2 opened at 61k bounces",
+    "why": "Phase 1 passed its gate (21.8 hits / 30 s against the planner's 5.4) after its 48k minimum. Practice in phase 1 had reached 15 hits per try and reward 10.8 just before. Smoothness and stay-home now count half.",
+    "state": "done",
+    "phase": 1,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 17:43",
+    "what": "Check 5 (72k): phase 2 at 13.3, the expected dip after a switch",
+    "why": "Practice dropped from 15 to 9-10 hits per try when the ball started being put down off-centre and shoved, and is climbing again (10.6). Phase 2 must reach 20 by 100k or open phase 3 anyway. Watching phases 4-5: still ~0.5 hits, the slow arm and late ticks have not been practised yet. Half the check tries end 'rolled off' (the ball rolls off the paddle, often before or just after the first toss): if that is still true when phase 2 stalls, it is the first thing to look at.",
+    "state": "done",
+    "phase": 1,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 17:59",
+    "what": "Stopped run 1 at 86k and restarted (run 2): the reward paid for dribbling",
+    "why": "Diagnosis of 16 tries of the newest network in phase 2: bounce heights shrank (20 -> 10 -> 5 -> 1 cm) until the ball dribbled and rolled off. Cause: the reward paid per BOUNCE, so per second low hops paid best (5.9 points/s at 8 cm, 3.7 at 44 cm): the policy did what it was paid for, the opposite of your 16-24 in. Fix: each bounce is now paid by its airtime times a height band, so 40-60 cm pays most per second (3.85/s; 20 cm 2.2/s, 8 cm 1.2/s). Also the network's aim knob now spans 25-55 cm around 40 (was 18-42 around 30); the planner alone kept the ball longest aiming 40. Run 2 starts from run 1's best network, back at phase 1 so it re-passes under the new reward. Run 1's log and weights are kept in out/fr3/bounce/b7-run1. The loss curve restarts.",
+    "state": "done",
+    "phase": 1,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 17:59",
+    "what": "Fixed: phase 2 put the ball down past the paddle's edge",
+    "why": "Phase 2 put the ball down up to 8 cm from the middle, but the blade's radius is 7.85 cm: 5 of 16 diagnosis tries rolled off within 0.5 s, before any toss. Now within 5 cm (the margin earlier policies used). Training redrew those tries, so this wasted time rather than teaching anything wrong.",
+    "state": "done",
+    "phase": 2,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 18:11",
+    "what": "Stopped run 2 at ~30k and restarted (run 3): the planner asked for strokes the clamper would not allow",
+    "why": "Run 2's network passed phase 1's gate (25.2 hits), but its bounces were still low and uneven: median 12 cm, none in 40-60 cm, 62% under 15 cm. Not the reward this time: the hand-written planner under the network plans strokes for the unclamped arm (paddle acceleration up to 14 m/s2, pushes up to 0.95 m/s, braking 1.4 g). Inside the clamper the paddle gets ~8-13 m/s2, so the arm lags the plan and hits land late and uneven. Planner fitted to the limits (9 m/s2, 0.75 m/s, 1.15 g), tested alone in phase 1 (6 tries each): hits per 20 s 1.7 -> 6, bounces under 15 cm 33% -> 19%, 30 cm and up 11% -> 25%. A slower variant (longer strokes) was no better. Run 3 starts from run 2's best network, at phase 1. Run 2's log is kept in out/fr3/bounce/b7-run2.",
+    "state": "done",
+    "phase": 1,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 18:25",
+    "what": "Stopped run 3 at ~45k and restarted (run 4): run 3's planner could not reach your band",
+    "why": "Run 3's network: bounces median 14 cm, none at 40+. Testing the height knob with the planner alone showed why: aiming 25, 40 or 55 cm all gave ~8-17 cm. Each stroke must wind down below the hit point before pushing up, and the clamper keeps the paddle 10 in off the table, only ~9 cm below home; with run 3's gentle limits (9 m/s2, 0.75 m/s) a low bounce left too little time and room, so each push was weaker than the last. Compared on 12 tries per setting, aiming 55 cm: run 3's planner got 40 cm+ on 7% of bounces; 11 m/s2, pushes up to 1.0 m/s and meeting the ball up to 10 cm higher got 72% (median 46 cm), and the knob works (aim 40 -> 32 cm, 55 -> 46). It still drops within ~3 s; keeping it is the network's job. My earlier 9 m/s2 came from the sideways limit (j5 alone); up and down, j2-j4 together give more. Run 4 starts from run 3's best network. Run 3's log is in out/fr3/bounce/b7-run3.",
+    "state": "done",
+    "phase": 1,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 18:36",
+    "what": "Run 4, check 1 (14k): phase 1 15.4 hits (planner 4.0); bounces still mostly low, median 18 cm",
+    "why": "The network quadruples the planner's hits, but in 8 tries its bounces had median 18 cm, 11% at 30 cm+, 2% in 40-60. It starts from run 3's network, which learnt to aim low, and keeping the ball still pays more than height for now: the new reward pays most per second at 40-60 cm, but only while the ball stays up. Decision: no change; height is measured again at the next checks. If it is still under ~25 cm median by 60k, I will raise the height band's floor so low hops earn nothing.",
+    "state": "done",
+    "phase": 0,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 18:45",
+    "what": "Run 4, check 2 (29k): phase 1 11.9, phase 2 14.1; height not rising yet (median 17 cm)",
+    "why": "Practice is slowly improving (8 -> 10 hits per try, reward turning positive), but in 8 tries the bounces' median stayed at 17 cm (9% at 30 cm+). Still inside the window I set: if the median is under ~25 cm at 60k, the height band's floor goes up so hops under 20 cm earn nothing.",
+    "state": "done",
+    "phase": 0,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 18:57",
+    "what": "Stopped run 4 at 43k and restarted (run 5): it kept the ball with low hops",
+    "why": "Run 4 kept the ball longer and longer (phase 1 28.8 hits / 30 s, against the planner's 4.0), but its bounces got lower: median 18 -> 17 -> 14 cm over three checks, 1% in your 40-60 band. Low hops still earned something (30% of full points at 8 cm), and they almost never drop, so keeping the ball low beat going high. Acted before the 60k line I had set because the trend was clearly down. Now a hop under 20 cm earns nothing; 20-40 cm earns 20-100%; 40-60 cm full. Run 5 starts from run 4's network, which keeps the ball well; now it is paid only for keeping it high. Run 4's log is in out/fr3/bounce/b7-run4.",
+    "state": "done",
+    "phase": 0,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 19:08",
+    "what": "Stopped run 5 after one check and restarted (run 6): the height knob was stuck at its lowest",
+    "why": "Run 5's bounces were still low (median 16 cm). Reading the network's own answers showed why: it held its aim-height knob at -0.92 of its range (asking for 25 cm, the lowest it can) and turned its push down (x0.84), habits from runs 3-4 when low hops paid. Aiming higher drops the ball more until its other corrections adapt, so it was stuck at a local best. Run 6 starts from run 4's network with only those two knobs reset to neutral (aim 40 cm, push x1.0): everything else it learnt about keeping the ball is kept, and it must explore from 40 cm. Run 5's log is in out/fr3/bounce/b7-run5.",
+    "state": "done",
+    "phase": 0,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 19:20",
+    "what": "Run 6, check 1 (14k): aiming high now, but drops after ~3 hits",
+    "why": "With its knobs reset it aims at ~38 cm and pushes at x1.0. Bounces are higher (15% in 40-60 cm, 30% at 30 cm+, against 1% and 9% in run 4) but it drops after ~3 hits, as the planner alone does at that aim; practice reward is about -4.6 a try (mostly the drop). This is now the real problem: keeping a high ball. Decision: no change; give it until ~60k. Watching that the aim knob does not slide back down (now -0.1, i.e. 38 cm).",
+    "state": "done",
+    "phase": 0,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 19:43",
+    "what": "Stopped run 6 and restarted (run 7): a bug of mine, the controller led its strokes for a lag phases 1-3 do not have",
+    "why": "Run 6 aimed high (median 32 cm) but dropped after 2-3 hits: the ball drifted out a few cm per hit until it landed past the paddle's 7.85 cm radius. Traced at the moment of contact: the paddle was tilted ~2 deg off plan and moving up at less than half the planned speed, because its push peaked 50 ms before the ball arrived. Cause: this afternoon I set the controller's arm model to the real arm's lag (65 ms + 60 ms), but phases 1-3 simulate a quick arm (15-20 ms), so the controller led every stroke by ~50 ms too much. Planner alone, quick arm: with the matching lag hits go 3.9 -> 11.9 per 20 s, time alive 3.3 -> 6.7 s. Each phase now tells the controller the lag of the arm it simulates (phases 1-3 quick, 4-6 the real arm's). Two settings I tried that did not help were dropped: slowing all joints together when a limit bites, and longer strokes. Run 7 starts from run 6's network; run 6's log is in out/fr3/bounce/b7-run6.",
+    "state": "done",
+    "phase": 1,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 19:43",
+    "what": "NEEDS YOU: with the real arm's lag, 1500 deg/s2 holds the bounce near 16 cm",
+    "why": "Planner alone, real arm lag (60-70 ms + ~60 ms), 8 tries each, median bounce: 120 deg/s + 1500 deg/s2 (your limits) 16 cm, 27% of bounces 30 cm+; 120 + 2500: 32 cm; 150 + 2500: 36 cm, 65%; 180 + 4000 (the arm's own): 41 cm, 91%, and 3x the hits. Longer strokes, harder pushes or higher planner acceleration did not help inside 1500. So 16-24 in on the real arm needs ~2500 deg/s2 (and a speed run at that level first), or a smarter planner that pre-shapes strokes for the arm's lag, or a lower target. I have NOT changed your limits: training continues at 120/1500; phases 4-5 (real arm) will show the ceiling.",
+    "state": "done",
+    "phase": 4,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 19:56",
+    "what": "Run 7, check 1 (14k): phase 1 15.9 hits (planner 7.0); heights mixed",
+    "why": "With the matching controller the planner alone scores 7.0 in phase 1 (run 6's mismatched one: 4.1), and the network 15.9. In 8 tries its bounces were mixed (median 9 cm but 22% at 30 cm+, 11% in 40-60); it aims at 38 cm. Its corrections were learnt against the mismatched controller and need relearning, so no change yet.",
+    "state": "done",
+    "phase": 0,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 20:08",
+    "what": "Run 7, check 2 (29k): check fell to 6.9, practice rising",
+    "why": "Phase 1's check dropped 15.9 -> 6.9 while practice rose (hits per try 4.0 -> 6.4, reward -4.3 -> -1.8). With 9 tries per phase a check swings a lot (run 1 had the same dip and recovered); the practice trend is the steadier signal. No change.",
+    "state": "done",
+    "phase": 0,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 20:20",
+    "what": "Run 7, check 3 (43k): phase 1 back up to 13.1, practice flat",
+    "why": "Phase 1 check 6.9 -> 13.1 (planner 7.0; the gate needs 20). Practice has levelled at ~5.5-6 hits a try, reward ~-2.5. In 8 tries: median bounce 17 cm, 37% at 30 cm+, 13% in 40-60; one try kept it up for 20 hits. The aim knob is drifting down slowly (38 -> 35 cm). Decision: no change; phase 2 opens by force at 90k if the gate isn't met. If the aim keeps sliding below ~30 cm I will cap the aim knob's lower end.",
+    "state": "done",
+    "phase": 0,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 20:33",
+    "what": "Run 7, check 4 (57k): bounces higher, one try of 57 hits",
+    "why": "Phase 1 check 11.8 (planner 7.0). Practice creeping up (6.3 hits, reward -2.7 -> -1.7). In 8 tries: median bounce 33 cm (was 17), 63% at 30 cm+, one try kept the ball up for 57 hits in 20 s. Aim knob 34 cm, still above my 30 cm line. No change.",
+    "state": "done",
+    "phase": 0,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 20:45",
+    "what": "Run 7, check 5 (72k): phase 1 17.8, close to the gate",
+    "why": "Phase 1 check 17.8 (gate 20). Practice 7-8 hits, reward up to about 0. In 8 tries: two kept the ball up for 53 hits, median bounce 31 cm, 56% at 30 cm+. The loss number is rising, which is the value head catching up with larger returns, not a problem. Aim 33 cm. No change.",
+    "state": "done",
+    "phase": 0,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 20:56",
+    "what": "Run 7, check 6 (86k): phase 1 16.3; phase 2 opens by deadline at 90k",
+    "why": "Phase 1 check 16.3 (gate 20), practice 7.7-9.1 hits. It will not reach the gate before the 90k deadline, so phase 2 (random starts, small kicks) opens by force. Its phase 1 skill (2x the planner, tries of 50+ hits) is a fair base; phase 1 keeps being trained alongside. No change.",
+    "state": "done",
+    "phase": 0,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 21:01",
+    "what": "Phase 2 opened at 93k (by deadline)",
+    "why": "Random start spots within 5 cm, small kicks, a tilted table, and the smoothness cost at half. Planner alone here: 3.2 hits per 30 s; run 7 had 2.3-6.8 in this world before training on it. Gate: 20 hits and at least the planner. Deadline 144k.",
+    "state": "done",
+    "phase": 1,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 21:09",
+    "what": "Run 7, check 7 (100k): phase 2 at 10.7 (planner 3.2)",
+    "why": "First check in phase 2: 10.7 hits (planner 3.2), phase 1 kept at 14.7. Practice dropped to ~5 hits a try as expected, since tries now mix in random starts and kicks. No change.",
+    "state": "done",
+    "phase": 1,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 21:23",
+    "what": "Run 7, check 8 (115k): phase 1 passes 20 (21.1); phase 2 at 7.6",
+    "why": "Phase 1's check reached 21.1 hits for the first time (gate 20). Phase 2 at 7.6 (planner 3.2), down from 10.7: with 9 tries a check swings this much. Practice is rising again (4.9 -> 6.7 hits). No change; phase 3 opens by 144k.",
+    "state": "done",
+    "phase": 1,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 21:36",
+    "what": "Run 7, check 9 (129k): best yet, phase 1 31.4, phase 2 13.3",
+    "why": "Phase 1 31.4 hits per 30 s, phase 2 13.3 (planner 7.0 and 3.2). Saved as the best network so far. Practice 6-9 hits. No change; phase 3 (camera noise) opens by 144k.",
+    "state": "done",
+    "phase": 1,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 21:48",
+    "what": "YOU DECIDED: keep 1500 deg/s2; ~16 cm bounces on the real arm are fine for now",
+    "why": "Your answer 2026-12-13: 16 cm is acceptable and not a blocker. Limits stay 120 deg/s, 1500 deg/s2.",
+    "state": "done",
+    "phase": 4,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 21:50",
+    "what": "Run 7, check 10 (143k): phase 1 30.9, phase 2 8.7, phase 3 7.0 untrained",
+    "why": "Phase 1 holds at 30.9, phase 2 8.7 (planner 3.2), and phase 3 (camera noise) already 7.0 before training on it (planner 1.7). Phase 3 opens by deadline at ~144k. No change.",
+    "state": "done",
+    "phase": 1,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 21:54",
+    "what": "Phase 3 opened at 147k (by deadline)",
+    "why": "Camera noise as measured on the rig: pixel noise, misses, calibration error up to 6 mm, frame gaps. Before training on it the network scored 7.0 here (planner 1.7). Asked you whether to jump straight to phase 4 (real arm lag) instead.",
+    "state": "done",
+    "phase": 2,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 22:14",
+    "what": "Run 7, check 11 (158k): phase 1 41.6, phase 2 13.1, phase 3 6.0; real-lag phases still under 1",
+    "why": "Best yet in phases 1-2 (planner 7.0, 3.2); phase 3 6.0 (planner 1.7). Phases 4-5 (real arm lag) still 0.9 and 0.3. Waiting for your answer on restarting at phase 4.",
+    "state": "done",
+    "phase": 2,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 22:39",
+    "what": "Correction: each phase trains ONLY its own world, not the earlier phases alongside",
+    "why": "I wrote earlier that phase 1 keeps being trained alongside later phases. That was wrong: when a phase opens, all 14 workers switch to its world (env.set_world). Phases 1-2 have held up anyway because the later worlds contain them, but nothing guarantees it.",
+    "state": "done",
+    "phase": 3,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 22:39",
+    "what": "Run 7, check 12 (172k): phase 3 is not being learnt",
+    "why": "Since phase 3 opened (camera noise, smoothness cost at full), practice fell from ~8 to ~3.5 hits a try and has stayed flat for 7 updates (reward ~-5). Phase 3's check went 7.0 -> 6.0 -> 3.9. Phases 1-2 still hold (33.6, 14.6). Phase 4 opens by deadline at ~200k. Waiting for your answer on the restart; if none, I let it run to phase 4 and look at why noisy cameras break it.",
+    "state": "done",
+    "phase": 3,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 23:04",
+    "what": "Run 7, check 13 (186k): phase 3 back up to 8.7; best overall",
+    "why": "Phase 1 47.9, phase 2 14.6, phase 3 8.7 (planner 7.0 / 3.2 / 1.7): best check of the run, saved. Practice in phase 3 still low (3-5 hits a try) but edging up. Real-lag phases still ~1. Phase 4 opens at ~200k.",
+    "state": "done",
+    "phase": 2,
+    "kind": "sim"
+   },
+   {
+    "when": "12-13 23:29",
+    "what": "Run 7, check 14 (201k): phase 3 4.3 again; phase 4 opening",
+    "why": "Phases 1-2 39.9 / 17.9; phase 3 swung back to 4.3 and practice stayed at ~3.5-4 hits: it never really learnt noisy cameras in 54k bounces. Phase 4 (real arm lag) opens now by deadline. Best saved network is still check 13 (186k).",
+    "state": "done",
+    "phase": 2,
+    "kind": "sim"
+   },
+   {
+    "when": "12-14 00:35",
+    "what": "Stopped run 7 at 215k: phase 4 can't be learnt on top of this planner",
+    "why": "In phase 4 practice fell to 1.1 hits a try (reward -6.7) and phases 1 and 3 started slipping (47.9 -> 23.3). Why, planner alone, 10 tries of 20 s each, adding phase 4's parts one at a time: quick-arm phase 1 ~12 hits; real arm lag only 4.2; + the lag spread phase 4 draws (55-85 ms, 45-140 ms) 2.4; + camera noise 2.1; + late ticks, stalls and joint bias 1.2; all of phase 4 0.4, 9 of 10 ending with the ball rolled off before or at the toss. The network only adjusts 5 knobs once per bounce; it cannot fix strokes that arrive late within a bounce, and with ~1 hit a try there is almost nothing to learn from. Best network kept (out/fr3/bounce/b7-run7/best-before-phase4.npz, the same as the policy's weights). Next needs the controller itself to cope with the real lag, see Decisions.",
+    "state": "done",
+    "phase": 4,
+    "kind": "sim"
+   },
+   {
+    "when": "12-14 17:07",
+    "what": "How phase 4 breaks, traced try by try (planner alone, 10 tries)",
+    "why": "It mostly never gets to bouncing. 4 of 10 rolled the ball off while centring it (tilting the paddle to roll it to the middle) and never tossed: the tilt arrives ~100+ ms late, overshoots, and the ball runs off. 5 tossed, but the toss lifted the ball only ~3 cm (lands 0.13-0.16 s later), it chattered on the paddle, went back to centring and rolled off. 1 got one real hop (~9 cm) and then dropped it. So the first fixes are the centring loop (too slow a loop for the lag) and the toss (the arm's smoothing eats the short push), before the rally strokes.",
+    "state": "done",
+    "phase": 3,
+    "kind": "sim"
+   },
+   {
+    "when": "12-14 17:16",
+    "what": "Real arm lag, fitted from 10 real bounce runs (Dec 6-12)",
+    "why": "Fitting delay + smoothing to the commanded vs measured joints of every real live run: while centring (small tilts) 45-60 ms delay and 40-55 ms smoothing in all 10 runs; in tosses and rallies (bigger, faster moves) 70-85 ms and 40-45 ms. Phase 4 drew smoothing up to 140 ms, from the low tour where the client's own 20 deg/s limit looked like smoothing: that is about 3x too pessimistic. Phase 4's ranges will be corrected (delay 45-85 ms, smoothing 40-60 ms). With the measured centring lag the hand-written centring finishes 12 of 16 tries (best gains 14 of 16), so centring is weak but not the whole story; the toss is the bigger failure.",
+    "state": "done",
+    "phase": 4,
+    "kind": "sim"
+   },
+   {
+    "when": "12-14 17:33",
+    "what": "Balance 3 now centres the ball; centring starts at once",
+    "why": "Plugged the real-proven Balance 3 (fr3-balance3-50ms) into Bounce 7's centring step: every 50 ms beat, joints 4 and 6, its answer used from the next beat, 25 deg/s. Also start centring after 0.05 s instead of waiting 0.6 s: 5 of 16 balls rolled off a slightly tilted paddle before centring began. Centred, 16 tries each, at the measured real lag with camera noise: old loop 11/16, old loop started at once 15/16, Balance 3 started at once 16/16. On the quick arm both 16/16. Bounce heights on the quick arm are unchanged (aim 25 cm: 24 cm; aim 55 cm: 42 cm, more hits than with the old loop). 29 tests pass.",
+    "state": "done",
+    "phase": 4,
+    "kind": "sim"
+   },
+   {
+    "when": "12-14 17:33",
+    "what": "Phase 4 corrected to the measured lag; the toss is now the blocker",
+    "why": "Phase 4 now draws 45-85 ms delay + 40-60 ms smoothing and cameras 25-35 ms old (phase 3 too). Planner alone there, 12 tries of 20 s: still ~1.2 hits. The toss only ever reaches ~3 cm whatever height is asked: at 120 deg/s the paddle can't go much over 1 m/s, which launches a ball ~5 cm, and the arm's smoothing rounds the braking off. A 3-5 cm hop is back in ~0.2 s, about as long as the real arm takes to respond, so the next hit is late and the ball chatters, drops or rolls off. Longer pushes and a stronger lag lead didn't help. Next: a first-hits design that doesn't depend on reacting inside one short hop.",
+    "state": "done",
+    "phase": 4,
+    "kind": "sim"
+   },
+   {
+    "when": "12-14 18:02",
+    "what": "Correction: the toss is capped by my planner, not by your 120 deg/s",
+    "why": "At home, joints 2-4 all lift the paddle: at 120 deg/s each it could rise at ~2.7 m/s. The cap was the planner's own top push (S_MAX 1.0 m/s). A hop the real arm can follow needs 0.30-0.35 s of flight: the ball must leave at 1.5-1.7 m/s, i.e. joints at ~66-77 deg/s and ~500-660 deg/s2 over a 10 cm push, inside your limits. But the paddle only has ~22 cm of vertical room at home (8.8 cm down to the 10 in floor, ~13 cm up before joint 4 leaves its box), and the planner's stroke shape needs ~28 cm for 1.5 m/s, so it gives up ('unsafe path'). Needs a toss profile that fits the room: push up from the floor at constant acceleration, brake hard above.",
+    "state": "done",
+    "phase": 4,
+    "kind": "sim"
+   },
+   {
+    "when": "12-14 18:02",
+    "what": "Rhythm, first version: worse than the hit planner so far (off by default)",
+    "why": "The paddle bobs in a sine the ball should lock into (lag only shifts its phase). First try: 2.7 bounces per 20 s on the quick arm vs 7.6 for the hit planner; 1.6 vs 0.9 with the real lag. Traces show the ball walking 3-6 cm off centre within a few bounces and the impacts not yet at the locking phase. Not given up: next the sideways steering and the phase need tuning, and it needs a higher first toss to lock into.",
+    "state": "done",
+    "phase": 4,
+    "kind": "sim"
+   },
+   {
+    "when": "12-14 18:13",
+    "what": "ROOT CAUSE: at 1500 deg/s2 a level paddle can't brake harder than gravity",
+    "why": "To lift the paddle straight up with its face level, joint 4 turns 247 deg per metre (joints 2 and 3: 160 and 88). At 1500 deg/s2 on joint 4 the paddle's vertical acceleration tops out at 6.1 m/s2, less than gravity (9.8). A ball only leaves the paddle when the paddle slows faster than gravity, so at these limits the arm can't throw it off a level paddle; it only floats off (every toss 3-8 cm). Joint 4 at 2000 deg/s2 gives 8.1 m/s2, at 2500 gives 10.1, at 3000 gives 12.1. Letting the face pitch instead (joint 3 does the lifting) gives 16.1 m/s2 but turns the face 1.26 deg per cm. Also: the clamper's table floor stops the paddle sinking more than ~3.2 cm at home, not 8.8. The reshaped toss is built (core.TOSS2) but off until this is decided.",
+    "state": "done",
+    "phase": 4,
+    "kind": "sim"
+   },
+   {
+    "when": "12-14 18:25",
+    "what": "Tested a faster wrist in sim: not enough; the real cap is joint 4's SPEED with the face level",
+    "why": "Joint 4 at 2000-3000 deg/s2 (others 1500), real lag, 12 tries each: 1.5 -> 2.9 bounces per 20 s, tosses still 5-6 cm. Joint 2 raised too (2000-2500): no better. Reason: to lift a level face straight up, joint 4 turns 248 deg per metre, so at 120 deg/s the paddle rises at most 0.48 m/s (0.73 at the FR3's own 180 deg/s); no pose inside the room box beats 0.66 m/s. A ball leaving at 0.48 m/s rises ~1 cm. My earlier '2.7 m/s at 120 deg/s' ignored keeping the face level: wrong. A toss that reaches 1.2-1.3 m/s inside 120/1500 must let the face pitch on the way up (the elbow lifts, the face is level only at release).",
+    "state": "done",
+    "phase": 4,
+    "kind": "sim"
+   }
+  ],
+  "intro": "Trained in sim while the robot is off. Newest first. Each check plays 48 unseen 30 s tries.",
+  "phases": [
+   {
+    "n": 1,
+    "name": "S1 fixed",
+    "state": "done",
+    "opens": "start",
+    "aim": "Bounce at all inside the clamper",
+    "planner": 7.0,
+    "last": 23.3,
+    "best": 47.9,
+    "decisions": [
+     {
+      "when": "12-13 17:02",
+      "what": "First check (14k bounces): 21.4 hits, passes the gate already",
+      "why": "The planner alone does 5.4 in this world; after 4 updates the network does 21.4, and its own practice tries climb 4.4 -> 7.9 hits with the reward turning positive (-1.1 -> 2.6). Learning is going the right way, so no change. The loss (10-12.5) is mostly the fresh value network catching up and is expected to wobble early. Phase 2 opens once phase 1 has had its minimum 48k bounces, if it still passes then.",
+      "state": "done",
+      "phase": 0,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 17:13",
+      "what": "Check 2 (29k): phase 1 16.1, phase 2 18.1, phase 3 6.0; no change",
+      "why": "Phase 1 dipped from 21.4 to 16.1, but each phase gets only 9 tries per check, so a swing of +-5 is within noise; phases 2 and 3 rose (10.3 -> 18.1, 2.2 -> 6.0), which says it is learning to chase the ball, not just one fixed hit. The loss rose 11 -> 15.5: in PPO that is mostly the value network's error growing as the rewards it must predict grow, not a sign of breaking. Watching: if phase 1 is under 20 at the 48k mark, phase 2 waits (it opens by 100k at the latest).",
+      "state": "done",
+      "phase": 0,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 17:22",
+      "what": "Check 3 (43k): phase 1 fell to 12 while practice rose to 11-13 hits; waiting one more check",
+      "why": "Three checks in a row phase 1 went 21 -> 16 -> 12, but practice tries (same world, the network plus exploration) kept rising, 7 -> 11-13 hits per try, reward 2 -> 6-9. With 9 tries per phase per check the scores swing a lot. Tries end early, ~7.5 s of 30, and 13% never get past the first toss. Decision: no change yet. If check 4 is still falling I will run a bigger test (21+ tries) of the newest network against the start, to tell noise from real decline, before touching the learning rate.",
+      "state": "done",
+      "phase": 0,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 17:32",
+      "what": "Check 4 (57k): phase 1 back to 21.8, passes; phase 2 opens next",
+      "why": "The dip to 12 was noise: phase 1 is 21.8 (planner 5.4), phase 2 16.0 (planner 5.8), phase 3 5.6. It has had phase 1's minimum 48k bounces and beats both the gate (20) and the planner, so phase 2 opens at the next update, well before its 100k deadline. No settings changed; the bigger test was not needed.",
+      "state": "done",
+      "phase": 0,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 18:36",
+      "what": "Run 4, check 1 (14k): phase 1 15.4 hits (planner 4.0); bounces still mostly low, median 18 cm",
+      "why": "The network quadruples the planner's hits, but in 8 tries its bounces had median 18 cm, 11% at 30 cm+, 2% in 40-60. It starts from run 3's network, which learnt to aim low, and keeping the ball still pays more than height for now: the new reward pays most per second at 40-60 cm, but only while the ball stays up. Decision: no change; height is measured again at the next checks. If it is still under ~25 cm median by 60k, I will raise the height band's floor so low hops earn nothing.",
+      "state": "done",
+      "phase": 0,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 18:45",
+      "what": "Run 4, check 2 (29k): phase 1 11.9, phase 2 14.1; height not rising yet (median 17 cm)",
+      "why": "Practice is slowly improving (8 -> 10 hits per try, reward turning positive), but in 8 tries the bounces' median stayed at 17 cm (9% at 30 cm+). Still inside the window I set: if the median is under ~25 cm at 60k, the height band's floor goes up so hops under 20 cm earn nothing.",
+      "state": "done",
+      "phase": 0,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 18:57",
+      "what": "Stopped run 4 at 43k and restarted (run 5): it kept the ball with low hops",
+      "why": "Run 4 kept the ball longer and longer (phase 1 28.8 hits / 30 s, against the planner's 4.0), but its bounces got lower: median 18 -> 17 -> 14 cm over three checks, 1% in your 40-60 band. Low hops still earned something (30% of full points at 8 cm), and they almost never drop, so keeping the ball low beat going high. Acted before the 60k line I had set because the trend was clearly down. Now a hop under 20 cm earns nothing; 20-40 cm earns 20-100%; 40-60 cm full. Run 5 starts from run 4's network, which keeps the ball well; now it is paid only for keeping it high. Run 4's log is in out/fr3/bounce/b7-run4.",
+      "state": "done",
+      "phase": 0,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 19:08",
+      "what": "Stopped run 5 after one check and restarted (run 6): the height knob was stuck at its lowest",
+      "why": "Run 5's bounces were still low (median 16 cm). Reading the network's own answers showed why: it held its aim-height knob at -0.92 of its range (asking for 25 cm, the lowest it can) and turned its push down (x0.84), habits from runs 3-4 when low hops paid. Aiming higher drops the ball more until its other corrections adapt, so it was stuck at a local best. Run 6 starts from run 4's network with only those two knobs reset to neutral (aim 40 cm, push x1.0): everything else it learnt about keeping the ball is kept, and it must explore from 40 cm. Run 5's log is in out/fr3/bounce/b7-run5.",
+      "state": "done",
+      "phase": 0,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 19:20",
+      "what": "Run 6, check 1 (14k): aiming high now, but drops after ~3 hits",
+      "why": "With its knobs reset it aims at ~38 cm and pushes at x1.0. Bounces are higher (15% in 40-60 cm, 30% at 30 cm+, against 1% and 9% in run 4) but it drops after ~3 hits, as the planner alone does at that aim; practice reward is about -4.6 a try (mostly the drop). This is now the real problem: keeping a high ball. Decision: no change; give it until ~60k. Watching that the aim knob does not slide back down (now -0.1, i.e. 38 cm).",
+      "state": "done",
+      "phase": 0,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 19:56",
+      "what": "Run 7, check 1 (14k): phase 1 15.9 hits (planner 7.0); heights mixed",
+      "why": "With the matching controller the planner alone scores 7.0 in phase 1 (run 6's mismatched one: 4.1), and the network 15.9. In 8 tries its bounces were mixed (median 9 cm but 22% at 30 cm+, 11% in 40-60); it aims at 38 cm. Its corrections were learnt against the mismatched controller and need relearning, so no change yet.",
+      "state": "done",
+      "phase": 0,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 20:08",
+      "what": "Run 7, check 2 (29k): check fell to 6.9, practice rising",
+      "why": "Phase 1's check dropped 15.9 -> 6.9 while practice rose (hits per try 4.0 -> 6.4, reward -4.3 -> -1.8). With 9 tries per phase a check swings a lot (run 1 had the same dip and recovered); the practice trend is the steadier signal. No change.",
+      "state": "done",
+      "phase": 0,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 20:20",
+      "what": "Run 7, check 3 (43k): phase 1 back up to 13.1, practice flat",
+      "why": "Phase 1 check 6.9 -> 13.1 (planner 7.0; the gate needs 20). Practice has levelled at ~5.5-6 hits a try, reward ~-2.5. In 8 tries: median bounce 17 cm, 37% at 30 cm+, 13% in 40-60; one try kept it up for 20 hits. The aim knob is drifting down slowly (38 -> 35 cm). Decision: no change; phase 2 opens by force at 90k if the gate isn't met. If the aim keeps sliding below ~30 cm I will cap the aim knob's lower end.",
+      "state": "done",
+      "phase": 0,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 20:33",
+      "what": "Run 7, check 4 (57k): bounces higher, one try of 57 hits",
+      "why": "Phase 1 check 11.8 (planner 7.0). Practice creeping up (6.3 hits, reward -2.7 -> -1.7). In 8 tries: median bounce 33 cm (was 17), 63% at 30 cm+, one try kept the ball up for 57 hits in 20 s. Aim knob 34 cm, still above my 30 cm line. No change.",
+      "state": "done",
+      "phase": 0,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 20:45",
+      "what": "Run 7, check 5 (72k): phase 1 17.8, close to the gate",
+      "why": "Phase 1 check 17.8 (gate 20). Practice 7-8 hits, reward up to about 0. In 8 tries: two kept the ball up for 53 hits, median bounce 31 cm, 56% at 30 cm+. The loss number is rising, which is the value head catching up with larger returns, not a problem. Aim 33 cm. No change.",
+      "state": "done",
+      "phase": 0,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 20:56",
+      "what": "Run 7, check 6 (86k): phase 1 16.3; phase 2 opens by deadline at 90k",
+      "why": "Phase 1 check 16.3 (gate 20), practice 7.7-9.1 hits. It will not reach the gate before the 90k deadline, so phase 2 (random starts, small kicks) opens by force. Its phase 1 skill (2x the planner, tries of 50+ hits) is a fair base; phase 1 keeps being trained alongside. No change.",
+      "state": "done",
+      "phase": 0,
+      "kind": "sim"
+     }
+    ]
+   },
+   {
+    "n": 2,
+    "name": "S2 move",
+    "state": "done",
+    "opens": "by 100k",
+    "aim": "Get under the ball, bring it back to the middle",
+    "planner": 3.2,
+    "last": 13.3,
+    "best": 17.9,
+    "decisions": [
+     {
+      "when": "12-13 17:34",
+      "what": "Phase 2 opened at 61k bounces",
+      "why": "Phase 1 passed its gate (21.8 hits / 30 s against the planner's 5.4) after its 48k minimum. Practice in phase 1 had reached 15 hits per try and reward 10.8 just before. Smoothness and stay-home now count half.",
+      "state": "done",
+      "phase": 1,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 17:43",
+      "what": "Check 5 (72k): phase 2 at 13.3, the expected dip after a switch",
+      "why": "Practice dropped from 15 to 9-10 hits per try when the ball started being put down off-centre and shoved, and is climbing again (10.6). Phase 2 must reach 20 by 100k or open phase 3 anyway. Watching phases 4-5: still ~0.5 hits, the slow arm and late ticks have not been practised yet. Half the check tries end 'rolled off' (the ball rolls off the paddle, often before or just after the first toss): if that is still true when phase 2 stalls, it is the first thing to look at.",
+      "state": "done",
+      "phase": 1,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 17:59",
+      "what": "Stopped run 1 at 86k and restarted (run 2): the reward paid for dribbling",
+      "why": "Diagnosis of 16 tries of the newest network in phase 2: bounce heights shrank (20 -> 10 -> 5 -> 1 cm) until the ball dribbled and rolled off. Cause: the reward paid per BOUNCE, so per second low hops paid best (5.9 points/s at 8 cm, 3.7 at 44 cm): the policy did what it was paid for, the opposite of your 16-24 in. Fix: each bounce is now paid by its airtime times a height band, so 40-60 cm pays most per second (3.85/s; 20 cm 2.2/s, 8 cm 1.2/s). Also the network's aim knob now spans 25-55 cm around 40 (was 18-42 around 30); the planner alone kept the ball longest aiming 40. Run 2 starts from run 1's best network, back at phase 1 so it re-passes under the new reward. Run 1's log and weights are kept in out/fr3/bounce/b7-run1. The loss curve restarts.",
+      "state": "done",
+      "phase": 1,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 18:11",
+      "what": "Stopped run 2 at ~30k and restarted (run 3): the planner asked for strokes the clamper would not allow",
+      "why": "Run 2's network passed phase 1's gate (25.2 hits), but its bounces were still low and uneven: median 12 cm, none in 40-60 cm, 62% under 15 cm. Not the reward this time: the hand-written planner under the network plans strokes for the unclamped arm (paddle acceleration up to 14 m/s2, pushes up to 0.95 m/s, braking 1.4 g). Inside the clamper the paddle gets ~8-13 m/s2, so the arm lags the plan and hits land late and uneven. Planner fitted to the limits (9 m/s2, 0.75 m/s, 1.15 g), tested alone in phase 1 (6 tries each): hits per 20 s 1.7 -> 6, bounces under 15 cm 33% -> 19%, 30 cm and up 11% -> 25%. A slower variant (longer strokes) was no better. Run 3 starts from run 2's best network, at phase 1. Run 2's log is kept in out/fr3/bounce/b7-run2.",
+      "state": "done",
+      "phase": 1,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 18:25",
+      "what": "Stopped run 3 at ~45k and restarted (run 4): run 3's planner could not reach your band",
+      "why": "Run 3's network: bounces median 14 cm, none at 40+. Testing the height knob with the planner alone showed why: aiming 25, 40 or 55 cm all gave ~8-17 cm. Each stroke must wind down below the hit point before pushing up, and the clamper keeps the paddle 10 in off the table, only ~9 cm below home; with run 3's gentle limits (9 m/s2, 0.75 m/s) a low bounce left too little time and room, so each push was weaker than the last. Compared on 12 tries per setting, aiming 55 cm: run 3's planner got 40 cm+ on 7% of bounces; 11 m/s2, pushes up to 1.0 m/s and meeting the ball up to 10 cm higher got 72% (median 46 cm), and the knob works (aim 40 -> 32 cm, 55 -> 46). It still drops within ~3 s; keeping it is the network's job. My earlier 9 m/s2 came from the sideways limit (j5 alone); up and down, j2-j4 together give more. Run 4 starts from run 3's best network. Run 3's log is in out/fr3/bounce/b7-run3.",
+      "state": "done",
+      "phase": 1,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 19:43",
+      "what": "Stopped run 6 and restarted (run 7): a bug of mine, the controller led its strokes for a lag phases 1-3 do not have",
+      "why": "Run 6 aimed high (median 32 cm) but dropped after 2-3 hits: the ball drifted out a few cm per hit until it landed past the paddle's 7.85 cm radius. Traced at the moment of contact: the paddle was tilted ~2 deg off plan and moving up at less than half the planned speed, because its push peaked 50 ms before the ball arrived. Cause: this afternoon I set the controller's arm model to the real arm's lag (65 ms + 60 ms), but phases 1-3 simulate a quick arm (15-20 ms), so the controller led every stroke by ~50 ms too much. Planner alone, quick arm: with the matching lag hits go 3.9 -> 11.9 per 20 s, time alive 3.3 -> 6.7 s. Each phase now tells the controller the lag of the arm it simulates (phases 1-3 quick, 4-6 the real arm's). Two settings I tried that did not help were dropped: slowing all joints together when a limit bites, and longer strokes. Run 7 starts from run 6's network; run 6's log is in out/fr3/bounce/b7-run6.",
+      "state": "done",
+      "phase": 1,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 21:01",
+      "what": "Phase 2 opened at 93k (by deadline)",
+      "why": "Random start spots within 5 cm, small kicks, a tilted table, and the smoothness cost at half. Planner alone here: 3.2 hits per 30 s; run 7 had 2.3-6.8 in this world before training on it. Gate: 20 hits and at least the planner. Deadline 144k.",
+      "state": "done",
+      "phase": 1,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 21:09",
+      "what": "Run 7, check 7 (100k): phase 2 at 10.7 (planner 3.2)",
+      "why": "First check in phase 2: 10.7 hits (planner 3.2), phase 1 kept at 14.7. Practice dropped to ~5 hits a try as expected, since tries now mix in random starts and kicks. No change.",
+      "state": "done",
+      "phase": 1,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 21:23",
+      "what": "Run 7, check 8 (115k): phase 1 passes 20 (21.1); phase 2 at 7.6",
+      "why": "Phase 1's check reached 21.1 hits for the first time (gate 20). Phase 2 at 7.6 (planner 3.2), down from 10.7: with 9 tries a check swings this much. Practice is rising again (4.9 -> 6.7 hits). No change; phase 3 opens by 144k.",
+      "state": "done",
+      "phase": 1,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 21:36",
+      "what": "Run 7, check 9 (129k): best yet, phase 1 31.4, phase 2 13.3",
+      "why": "Phase 1 31.4 hits per 30 s, phase 2 13.3 (planner 7.0 and 3.2). Saved as the best network so far. Practice 6-9 hits. No change; phase 3 (camera noise) opens by 144k.",
+      "state": "done",
+      "phase": 1,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 21:50",
+      "what": "Run 7, check 10 (143k): phase 1 30.9, phase 2 8.7, phase 3 7.0 untrained",
+      "why": "Phase 1 holds at 30.9, phase 2 8.7 (planner 3.2), and phase 3 (camera noise) already 7.0 before training on it (planner 1.7). Phase 3 opens by deadline at ~144k. No change.",
+      "state": "done",
+      "phase": 1,
+      "kind": "sim"
+     }
+    ]
+   },
+   {
+    "n": 3,
+    "name": "S3 see",
+    "state": "done",
+    "opens": "by 160k",
+    "aim": "Same hits with eyes as noisy as the real cameras",
+    "planner": 2.1,
+    "last": 1.3,
+    "best": 8.7,
+    "decisions": [
+     {
+      "when": "12-13 17:59",
+      "what": "Fixed: phase 2 put the ball down past the paddle's edge",
+      "why": "Phase 2 put the ball down up to 8 cm from the middle, but the blade's radius is 7.85 cm: 5 of 16 diagnosis tries rolled off within 0.5 s, before any toss. Now within 5 cm (the margin earlier policies used). Training redrew those tries, so this wasted time rather than teaching anything wrong.",
+      "state": "done",
+      "phase": 2,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 21:54",
+      "what": "Phase 3 opened at 147k (by deadline)",
+      "why": "Camera noise as measured on the rig: pixel noise, misses, calibration error up to 6 mm, frame gaps. Before training on it the network scored 7.0 here (planner 1.7). Asked you whether to jump straight to phase 4 (real arm lag) instead.",
+      "state": "done",
+      "phase": 2,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 22:14",
+      "what": "Run 7, check 11 (158k): phase 1 41.6, phase 2 13.1, phase 3 6.0; real-lag phases still under 1",
+      "why": "Best yet in phases 1-2 (planner 7.0, 3.2); phase 3 6.0 (planner 1.7). Phases 4-5 (real arm lag) still 0.9 and 0.3. Waiting for your answer on restarting at phase 4.",
+      "state": "done",
+      "phase": 2,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 23:04",
+      "what": "Run 7, check 13 (186k): phase 3 back up to 8.7; best overall",
+      "why": "Phase 1 47.9, phase 2 14.6, phase 3 8.7 (planner 7.0 / 3.2 / 1.7): best check of the run, saved. Practice in phase 3 still low (3-5 hits a try) but edging up. Real-lag phases still ~1. Phase 4 opens at ~200k.",
+      "state": "done",
+      "phase": 2,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 23:29",
+      "what": "Run 7, check 14 (201k): phase 3 4.3 again; phase 4 opening",
+      "why": "Phases 1-2 39.9 / 17.9; phase 3 swung back to 4.3 and practice stayed at ~3.5-4 hits: it never really learnt noisy cameras in 54k bounces. Phase 4 (real arm lag) opens now by deadline. Best saved network is still check 13 (186k).",
+      "state": "done",
+      "phase": 2,
+      "kind": "sim"
+     }
+    ]
+   },
+   {
+    "n": 4,
+    "name": "S4 real",
+    "state": "now",
+    "opens": "by 220k",
+    "aim": "Same hits with the real arm's timing",
+    "planner": 0.6,
+    "last": 0.8,
+    "best": 1.1,
+    "decisions": [
+     {
+      "when": "12-13 22:39",
+      "what": "Correction: each phase trains ONLY its own world, not the earlier phases alongside",
+      "why": "I wrote earlier that phase 1 keeps being trained alongside later phases. That was wrong: when a phase opens, all 14 workers switch to its world (env.set_world). Phases 1-2 have held up anyway because the later worlds contain them, but nothing guarantees it.",
+      "state": "done",
+      "phase": 3,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 22:39",
+      "what": "Run 7, check 12 (172k): phase 3 is not being learnt",
+      "why": "Since phase 3 opened (camera noise, smoothness cost at full), practice fell from ~8 to ~3.5 hits a try and has stayed flat for 7 updates (reward ~-5). Phase 3's check went 7.0 -> 6.0 -> 3.9. Phases 1-2 still hold (33.6, 14.6). Phase 4 opens by deadline at ~200k. Waiting for your answer on the restart; if none, I let it run to phase 4 and look at why noisy cameras break it.",
+      "state": "done",
+      "phase": 3,
+      "kind": "sim"
+     },
+     {
+      "when": "12-14 17:07",
+      "what": "How phase 4 breaks, traced try by try (planner alone, 10 tries)",
+      "why": "It mostly never gets to bouncing. 4 of 10 rolled the ball off while centring it (tilting the paddle to roll it to the middle) and never tossed: the tilt arrives ~100+ ms late, overshoots, and the ball runs off. 5 tossed, but the toss lifted the ball only ~3 cm (lands 0.13-0.16 s later), it chattered on the paddle, went back to centring and rolled off. 1 got one real hop (~9 cm) and then dropped it. So the first fixes are the centring loop (too slow a loop for the lag) and the toss (the arm's smoothing eats the short push), before the rally strokes.",
+      "state": "done",
+      "phase": 3,
+      "kind": "sim"
+     }
+    ]
+   },
+   {
+    "n": 5,
+    "name": "S5 drift",
+    "state": "waiting",
+    "opens": "by 280k",
+    "aim": "Pull a drifting ball back; 60-100 in a row",
+    "planner": 0.4,
+    "last": 0.3,
+    "best": 0.7,
+    "decisions": [
+     {
+      "when": "12-13 16:51",
+      "what": "Finish line: 60, better 100, bounces in a row in stage 5",
+      "why": "Your target. Training's own checks are 30 s tries (at most ~50 bounces), so a separate test (fr3/bounce/longrun.py) plays 2-minute tries in the hardest world and counts the longest streak; a drop, a ball left lying or a guard stop ends a streak.",
+      "state": "done",
+      "kind": "spec",
+      "phase": 4
+     },
+     {
+      "when": "12-13 19:43",
+      "what": "NEEDS YOU: with the real arm's lag, 1500 deg/s2 holds the bounce near 16 cm",
+      "why": "Planner alone, real arm lag (60-70 ms + ~60 ms), 8 tries each, median bounce: 120 deg/s + 1500 deg/s2 (your limits) 16 cm, 27% of bounces 30 cm+; 120 + 2500: 32 cm; 150 + 2500: 36 cm, 65%; 180 + 4000 (the arm's own): 41 cm, 91%, and 3x the hits. Longer strokes, harder pushes or higher planner acceleration did not help inside 1500. So 16-24 in on the real arm needs ~2500 deg/s2 (and a speed run at that level first), or a smarter planner that pre-shapes strokes for the arm's lag, or a lower target. I have NOT changed your limits: training continues at 120/1500; phases 4-5 (real arm) will show the ceiling.",
+      "state": "done",
+      "phase": 4,
+      "kind": "sim"
+     },
+     {
+      "when": "12-13 21:48",
+      "what": "YOU DECIDED: keep 1500 deg/s2; ~16 cm bounces on the real arm are fine for now",
+      "why": "Your answer 2026-12-13: 16 cm is acceptable and not a blocker. Limits stay 120 deg/s, 1500 deg/s2.",
+      "state": "done",
+      "phase": 4,
+      "kind": "sim"
+     },
+     {
+      "when": "12-14 00:35",
+      "what": "Stopped run 7 at 215k: phase 4 can't be learnt on top of this planner",
+      "why": "In phase 4 practice fell to 1.1 hits a try (reward -6.7) and phases 1 and 3 started slipping (47.9 -> 23.3). Why, planner alone, 10 tries of 20 s each, adding phase 4's parts one at a time: quick-arm phase 1 ~12 hits; real arm lag only 4.2; + the lag spread phase 4 draws (55-85 ms, 45-140 ms) 2.4; + camera noise 2.1; + late ticks, stalls and joint bias 1.2; all of phase 4 0.4, 9 of 10 ending with the ball rolled off before or at the toss. The network only adjusts 5 knobs once per bounce; it cannot fix strokes that arrive late within a bounce, and with ~1 hit a try there is almost nothing to learn from. Best network kept (out/fr3/bounce/b7-run7/best-before-phase4.npz, the same as the policy's weights). Next needs the controller itself to cope with the real lag, see Decisions.",
+      "state": "done",
+      "phase": 4,
+      "kind": "sim"
+     },
+     {
+      "when": "12-14 17:16",
+      "what": "Real arm lag, fitted from 10 real bounce runs (Dec 6-12)",
+      "why": "Fitting delay + smoothing to the commanded vs measured joints of every real live run: while centring (small tilts) 45-60 ms delay and 40-55 ms smoothing in all 10 runs; in tosses and rallies (bigger, faster moves) 70-85 ms and 40-45 ms. Phase 4 drew smoothing up to 140 ms, from the low tour where the client's own 20 deg/s limit looked like smoothing: that is about 3x too pessimistic. Phase 4's ranges will be corrected (delay 45-85 ms, smoothing 40-60 ms). With the measured centring lag the hand-written centring finishes 12 of 16 tries (best gains 14 of 16), so centring is weak but not the whole story; the toss is the bigger failure.",
+      "state": "done",
+      "phase": 4,
+      "kind": "sim"
+     },
+     {
+      "when": "12-14 17:33",
+      "what": "Balance 3 now centres the ball; centring starts at once",
+      "why": "Plugged the real-proven Balance 3 (fr3-balance3-50ms) into Bounce 7's centring step: every 50 ms beat, joints 4 and 6, its answer used from the next beat, 25 deg/s. Also start centring after 0.05 s instead of waiting 0.6 s: 5 of 16 balls rolled off a slightly tilted paddle before centring began. Centred, 16 tries each, at the measured real lag with camera noise: old loop 11/16, old loop started at once 15/16, Balance 3 started at once 16/16. On the quick arm both 16/16. Bounce heights on the quick arm are unchanged (aim 25 cm: 24 cm; aim 55 cm: 42 cm, more hits than with the old loop). 29 tests pass.",
+      "state": "done",
+      "phase": 4,
+      "kind": "sim"
+     },
+     {
+      "when": "12-14 17:33",
+      "what": "Phase 4 corrected to the measured lag; the toss is now the blocker",
+      "why": "Phase 4 now draws 45-85 ms delay + 40-60 ms smoothing and cameras 25-35 ms old (phase 3 too). Planner alone there, 12 tries of 20 s: still ~1.2 hits. The toss only ever reaches ~3 cm whatever height is asked: at 120 deg/s the paddle can't go much over 1 m/s, which launches a ball ~5 cm, and the arm's smoothing rounds the braking off. A 3-5 cm hop is back in ~0.2 s, about as long as the real arm takes to respond, so the next hit is late and the ball chatters, drops or rolls off. Longer pushes and a stronger lag lead didn't help. Next: a first-hits design that doesn't depend on reacting inside one short hop.",
+      "state": "done",
+      "phase": 4,
+      "kind": "sim"
+     },
+     {
+      "when": "12-14 18:02",
+      "what": "Correction: the toss is capped by my planner, not by your 120 deg/s",
+      "why": "At home, joints 2-4 all lift the paddle: at 120 deg/s each it could rise at ~2.7 m/s. The cap was the planner's own top push (S_MAX 1.0 m/s). A hop the real arm can follow needs 0.30-0.35 s of flight: the ball must leave at 1.5-1.7 m/s, i.e. joints at ~66-77 deg/s and ~500-660 deg/s2 over a 10 cm push, inside your limits. But the paddle only has ~22 cm of vertical room at home (8.8 cm down to the 10 in floor, ~13 cm up before joint 4 leaves its box), and the planner's stroke shape needs ~28 cm for 1.5 m/s, so it gives up ('unsafe path'). Needs a toss profile that fits the room: push up from the floor at constant acceleration, brake hard above.",
+      "state": "done",
+      "phase": 4,
+      "kind": "sim"
+     },
+     {
+      "when": "12-14 18:02",
+      "what": "Rhythm, first version: worse than the hit planner so far (off by default)",
+      "why": "The paddle bobs in a sine the ball should lock into (lag only shifts its phase). First try: 2.7 bounces per 20 s on the quick arm vs 7.6 for the hit planner; 1.6 vs 0.9 with the real lag. Traces show the ball walking 3-6 cm off centre within a few bounces and the impacts not yet at the locking phase. Not given up: next the sideways steering and the phase need tuning, and it needs a higher first toss to lock into.",
+      "state": "done",
+      "phase": 4,
+      "kind": "sim"
+     },
+     {
+      "when": "12-14 18:13",
+      "what": "ROOT CAUSE: at 1500 deg/s2 a level paddle can't brake harder than gravity",
+      "why": "To lift the paddle straight up with its face level, joint 4 turns 247 deg per metre (joints 2 and 3: 160 and 88). At 1500 deg/s2 on joint 4 the paddle's vertical acceleration tops out at 6.1 m/s2, less than gravity (9.8). A ball only leaves the paddle when the paddle slows faster than gravity, so at these limits the arm can't throw it off a level paddle; it only floats off (every toss 3-8 cm). Joint 4 at 2000 deg/s2 gives 8.1 m/s2, at 2500 gives 10.1, at 3000 gives 12.1. Letting the face pitch instead (joint 3 does the lifting) gives 16.1 m/s2 but turns the face 1.26 deg per cm. Also: the clamper's table floor stops the paddle sinking more than ~3.2 cm at home, not 8.8. The reshaped toss is built (core.TOSS2) but off until this is decided.",
+      "state": "done",
+      "phase": 4,
+      "kind": "sim"
+     },
+     {
+      "when": "12-14 18:25",
+      "what": "Tested a faster wrist in sim: not enough; the real cap is joint 4's SPEED with the face level",
+      "why": "Joint 4 at 2000-3000 deg/s2 (others 1500), real lag, 12 tries each: 1.5 -> 2.9 bounces per 20 s, tosses still 5-6 cm. Joint 2 raised too (2000-2500): no better. Reason: to lift a level face straight up, joint 4 turns 248 deg per metre, so at 120 deg/s the paddle rises at most 0.48 m/s (0.73 at the FR3's own 180 deg/s); no pose inside the room box beats 0.66 m/s. A ball leaving at 0.48 m/s rises ~1 cm. My earlier '2.7 m/s at 120 deg/s' ignored keeping the face level: wrong. A toss that reaches 1.2-1.3 m/s inside 120/1500 must let the face pitch on the way up (the elbow lifts, the face is level only at release).",
+      "state": "done",
+      "phase": 4,
+      "kind": "sim"
+     }
+    ]
+   },
+   {
+    "n": 6,
+    "name": "S6 worse",
+    "state": "queued",
+    "opens": "follow-on run",
+    "aim": "Hold up when everything is worse than expected",
+    "planner": null,
+    "last": null,
+    "best": null,
+    "decisions": [
+     {
+      "when": "12-13 16:53",
+      "what": "Queued: stage 6, worse than our best guess",
+      "why": "Your ask: after Bounce 7 converges, if you have not checked in, keep going in a world worse than the rig's expected best case: frames late 10% of the time by up to 200 ms (measured: 4%, up to 130), the ball lost for stretches on one camera or both and found again, wrong blobs, one camera blind for a whole try 5% of the time, controller stalls up to 200 ms, the arm up to 110 ms late and the cameras up to 50 ms. It starts from Bounce 7's best network, so what it learnt is kept.",
+      "state": "next",
+      "kind": "sim",
+      "phase": 5
+     }
+    ]
+   }
+  ],
+  "status": {
+   "label": "Now: stage 4 (S4 real), step 215,040",
+   "kind": "sim",
+   "cols": [
+    "Stage",
+    "Planner alone (hits / 30 s)",
+    "Network, last check",
+    "Network, best check"
+   ],
+   "rows": [
+    [
+     "S1 fixed",
+     "7.0",
+     "23.3",
+     "47.9"
+    ],
+    [
+     "S2 move",
+     "3.2",
+     "13.3",
+     "17.9"
+    ],
+    [
+     "S3 see",
+     "2.1",
+     "1.3",
+     "8.7"
+    ],
+    [
+     "S4 real",
+     "0.6",
+     "0.8",
+     "1.1"
+    ],
+    [
+     "S5 drift",
+     "0.4",
+     "0.3",
+     "0.7"
+    ]
+   ]
+  },
+  "progress": {
+   "step": 215040,
+   "total": 400000,
+   "updated": "11:30",
+   "eta": "16:10",
+   "gate": "20 hits / 30 s and better than the planner"
+  }
+ },
+ "where": {
+  "title": "Where we are (14 Dec): what we did, what failed, why, and the new plan",
+  "updated": "Updated 14 Dec, ~03:45. Training is stopped. The best network is kept (out/fr3/bounce/b7-run7/best-before-phase4.npz).",
+  "parts": [
+   {
+    "label": "What we did",
+    "items": [
+     "Trained Bounce 7 in sim through a ladder of worlds: 1 fixed start, 2 random starts and kicks, 3 camera noise, 4 the real arm's lag, 5 drift and table shake. Base locked, clamper at your 120 deg/s and 1500 deg/s2.",
+     "Seven runs. Runs 1-6 each fixed one problem: the reward paid for dribbling, the planner asked for moves the clamper cut, bounces stayed low, the network learnt to aim as low as it could, and my bug: the controller assumed the real arm's lag in phases where the sim arm is quick, so every stroke went off ~50 ms early.",
+     "Run 7 worked on the quick sim arm: phase 1 up to 47.9 hits per 30 s (planner alone 7.0), phase 2 17.9 (3.2), tries of 50-77 hits in a row, median bounce ~31 cm."
+    ]
+   },
+   {
+    "label": "What failed",
+    "items": [
+     "Phase 3 (camera noise) was never really learnt: its check swung 3.9-8.7 and practice sat at 3-5 hits a try.",
+     "Phase 4 (the real arm's lag) collapsed: practice fell to ~1 hit a try and phases 1 and 3 started slipping. Stopped at 215k of 360k bounces.",
+     "The big Sim picture on the Live page always played phase 5 (the hardest world), so it never rallied there. Fixed for the next run: it will show the phase being trained."
+    ],
+    "table": {
+     "cols": [
+      "Planner alone, 10 tries of 20 s",
+      "Hits"
+     ],
+     "rows": [
+      [
+       "Quick sim arm (phases 1-3)",
+       "~12"
+      ],
+      [
+       "Real arm's lag only",
+       "4.2"
+      ],
+      [
+       "+ the lag varying as phase 4 drew it",
+       "2.4"
+      ],
+      [
+       "+ camera noise",
+       "2.1"
+      ],
+      [
+       "+ late ticks, stalls, joint offset",
+       "1.2"
+      ],
+      [
+       "All of phase 4",
+       "0.4"
+      ]
+     ]
+    }
+   },
+   {
+    "label": "Why we think it failed",
+    "items": [
+     "It mostly never got to bouncing. Traced 10 phase-4 tries: 4 rolled the ball off while centring it and never tossed; 5 tossed so weakly (~3 cm) that the ball chattered and rolled off; 1 got one ~9 cm hop.",
+     "Centring was a hand-written loop tuned on the quick sim arm, with no idea of the commands still on their way to the arm. With the real lag its tilts land late and overshoot. The network has no say in it, so training could not fix it.",
+     "The toss is one short sharp push; the arm's smoothing rounds it into a gentle lift.",
+     "Phase 4 was also too pessimistic: fitted from your 10 real bounce runs the arm is 45-60 ms late + 40-55 ms smoothing while centring (70-85 + 40-45 in rallies). Phase 4 drew smoothing up to 140 ms, from the low tour where the client's own 20 deg/s limit looked like lag.",
+     "The cameras were modelled ~5 ms too quick: the 5-7.5 ms to find the ball in each picture was left out (picture to tracker is ~28-31 ms, the sim drew 20-30)."
+    ]
+   },
+   {
+    "label": "Why we didn't reuse the balancer, and what changes",
+    "text": "Balance 3 balanced a real ball for 113 s: the network itself tilts the wrist every 50 ms, remembers its last 8 answers (so it knows what is still on its way to the arm), moves gently (20 deg/s, at most 6 deg) and was trained on lag. The bounce line was built around flights, and centring a resting ball was a small hand-written add-on; nobody went back to reuse the balancer. It should have been the backbone of the start."
+   },
+   {
+    "label": "The new plan (starting now, all in sim, robot off)",
+    "items": [
+     "1. Centring: Balance 3 runs the centring step: every 50 ms, joints 4 and 6 only, its own home is the bounce home. The hand-written loop is kept only to compare.",
+     "2. Phase 4 uses the measured lag (45-85 ms delay, 40-60 ms smoothing) and cameras 25-35 ms old.",
+     "3. Toss: a longer push started earlier, so the smoothing doesn't flatten it.",
+     "4. Test the controller alone in the corrected phase 4: does it centre, toss and get a few hits? Only then retrain from the kept network, with every phase also practising the earlier worlds so earlier skills don't fade.",
+     "5. Only after it works in sim with the real lag: the real-arm checklist (clamper and base lock in the real runner, keep-out gate, shadow run, you at the e-stop)."
+    ]
+   },
+   {
+    "label": "Progress tonight on the new plan",
+    "items": [
+     "Done: Balance 3 centres the ball (every 50 ms, wrist joints only), and centring starts at once instead of after 0.6 s. With the measured real lag and camera noise it centred 16 of 16 tries (the old loop 11 of 16).",
+     "Done: phase 3 and 4 use the measured lag (45-85 ms delay, 40-60 ms smoothing) and cameras 25-35 ms old.",
+     "Correction: the toss was capped by my planner's own top push speed (1.0 m/s), not by your 120 deg/s. A toss the real arm can follow (hop 0.30-0.35 s, ball 11-15 cm) needs the ball to leave at 1.5-1.7 m/s: joints ~66-77 deg/s, ~500-660 deg/s2, inside your limits.",
+     "But the paddle only has ~22 cm of up-down room at home (8.8 cm to the 10 in floor, ~13 cm up before joint 4 leaves its box); the planner's stroke shape needs ~28 cm for 1.5 m/s, so it gives up. Next: a toss shaped to fit that room (constant push up from the floor, hard brake above).",
+     "Rhythm (bobbing the paddle so the ball locks in): first version worse than the hit planner (2.7 vs 7.6 bounces per 20 s on the quick arm), turned off by default while I tune it.",
+     "Tested: a faster wrist alone isn't enough. The real cap is joint 4's speed: lifting a level paddle straight up, joint 4 turns 248 deg per metre, so at 120 deg/s the paddle rises at most 0.48 m/s (0.73 at the FR3's own 180 deg/s). A toss needs the face to pitch on the way up (elbow swing), or small hops pumped up by a rhythm. Needs your decision."
+    ]
+   }
+  ]
+ }
+}

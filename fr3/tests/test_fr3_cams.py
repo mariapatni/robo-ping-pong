@@ -194,3 +194,18 @@ def test_cli_refuses_without_names():
         C.main([])
     with pytest.raises(ValueError):
         C.main(["--cams", "0", "--tests", "fps"])
+
+
+def test_delay_sums_find_each_cameras_known_delay():
+    """fr3.cams.delay: made-up arm packets and two cameras 27.3 and 31.8 ms late, clocks off and drifting."""
+    from fr3.cams.delay import sim_proof
+    for seed in range(3):
+        assert sim_proof(seed)["pass"]
+
+
+def test_delay_rock_starts_and_ends_still_and_stays_small():
+    from fr3.cams import delay as D
+    t = np.linspace(0, D.SECONDS, 4001)
+    x = np.array([D.rock(s) for s in t])
+    assert abs(x[0]) < 1e-9 and abs(x[-1]) < 1e-9 and np.abs(x).max() <= sum(a for a, _ in D.TONES)
+    assert np.abs(np.diff(x) / np.diff(t)).max() < 45.0  # deg/s

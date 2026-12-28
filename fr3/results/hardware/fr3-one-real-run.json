@@ -1,0 +1,40 @@
+{
+  "id": "fr3-one-real-run",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "One real run at a time; a glimpse is not a ball",
+  "why": "Two Deploy clicks started two runners; the page kept the crashed one and lost the live run and its Stop. Now one start at a time, outside runners block and get Stop, and a ball must stay 0.3 s seen.",
+  "status": "current",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Lock the start, find runners by process, 0.3 s ball rule",
+      "verdict": "best",
+      "note": "pgrep python -m fr3.* --go; afterwards kept 18.7 s and 108 s from the UI"
+    },
+    {
+      "label": "Trust the one process the page started",
+      "verdict": "no",
+      "note": "lost live pid 86055 after a double click at 11:21"
+    },
+    {
+      "label": "Ball counts on first sighting",
+      "verdict": "no",
+      "note": "6 frames, then 1 frame of a passing ball ended runs as 'fell off'"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/dash/realrun.py",
+    "fr3/balance/real.py",
+    "fr3/tests/test_fr3_dash.py",
+    "fr3/tests/test_fr3_balance_real.py",
+    "out/fr3/dash/real-runs/20261206-112121-fr3-balance3-50ms.log",
+    "out/fr3/dash/real-runs/20261206-112132-fr3-balance3-50ms.log",
+    "out/fr3/balance/real/20261206-112104-live/summary.json",
+    "out/fr3/balance/real/20261206-113126-live/summary.json"
+  ],
+  "replaces": null
+}

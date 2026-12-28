@@ -1,0 +1,18 @@
+{
+  "id": "fr3-ball-two-camera-gap-2",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "A fully visible ball: the two cameras agree within 3 mm",
+  "why": "Ball resting on the paddle, seen whole by both. Lines of sight pass 2.8 mm apart, each camera 1 px from the fused point. The 15 mm before came from the ring cup hiding part of the ball.",
+  "status": "replaced",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {"label": "Ball on the paddle, seen whole", "verdict": "best", "note": "ray gap 2.8 mm median (3.5 worst, 187 pairs); 14.8 mm above the face by the joints, 20 expected"},
+    {"label": "Ball half hidden in the ring cup", "verdict": "no", "note": "ray gap 15 mm: each camera centres on a different visible part"}
+  ],
+  "picture": null,
+  "evidence": ["fr3/cams/ball_agree.py", "out/fr3/cams/ball_agree/20261206-135248/result.json", "fr3/calibration/20261206-131503-elp-a.json", "fr3/calibration/20261206-131503-elp-b.json"],
+  "replaces": "fr3-ball-two-camera-gap"
+}

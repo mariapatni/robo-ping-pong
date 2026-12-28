@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1b4332">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1b4332"/></marker></defs>
+  <rect width="960" height="430" rx="14" fill="#f6f2e9"/>
+  <text x="30" y="38" font-size="18" font-weight="bold">Where things stand (from above)</text>
+  <text x="560" y="38" font-size="18" font-weight="bold">What plugs into what</text>
+  <line x1="530" y1="24" x2="530" y2="406" stroke="#1b4332" stroke-opacity=".25"/>
+  <!-- 1 m = 200 px; base at (150, 310); x right, y up -->
+  <path d="M354 108L259 330L275 334z M212 80L255 332L271 328z" fill="#1b4332" fill-opacity=".10"/>
+  <circle cx="150" cy="310" r="80" fill="#e4d9c0" stroke="#1b4332" stroke-width="2"/>
+  <text x="133" y="372" font-size="13">table</text>
+  <path d="M150 310L205 318L234 328" fill="none" stroke="#1b4332" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="150" cy="310" r="13" fill="#1b4332"/>
+  <circle cx="259" cy="330" r="16" fill="#b3262b"/><circle cx="259" cy="330" r="5" fill="#f28c28"/>
+  <text x="128" y="290">arm</text><text x="284" y="336">racket + ball</text>
+  <g fill="#1b4332"><rect x="340" y="92" width="28" height="20" rx="4"/><rect x="198" y="64" width="28" height="20" rx="4"/></g>
+  <text x="376" y="101">Camera A</text><text x="376" y="119" font-size="13">1.0 m right, 1.0 m out</text>
+  <text x="190" y="73" text-anchor="end">Camera B</text><text x="190" y="91" font-size="13" text-anchor="end">0.3 m right, 1.15 m out</text>
+  <text x="30" y="410" font-size="13">Measured from the arm's base. Both cameras 1.1 m above the table top.</text>
+  <!-- wiring -->
+  <g fill="#fff" stroke="#1b4332" stroke-width="2">
+    <rect x="560" y="75" width="100" height="46" rx="8"/><rect x="560" y="165" width="100" height="46" rx="8"/><rect x="560" y="290" width="100" height="46" rx="8"/>
+    <rect x="715" y="75" width="100" height="136" rx="8"/><rect x="715" y="290" width="100" height="46" rx="8"/>
+    <rect x="870" y="75" width="64" height="261" rx="8"/></g>
+  <g text-anchor="middle"><text x="610" y="103">Camera A</text><text x="610" y="193">Arm box</text><text x="610" y="318">Camera B</text>
+    <text x="765" y="133">USB-C hub</text><text x="765" y="152" font-size="13">with Ethernet</text><text x="765" y="318">USB4 dock</text><text x="902" y="211" font-weight="bold">Mac</text></g>
+  <g stroke="#1b4332" stroke-width="2" marker-end="url(#a)"><path d="M660 98H713"/><path d="M660 188H713"/><path d="M660 313H713"/><path d="M815 143H868"/><path d="M815 313H868"/></g>
+  <g font-size="12" text-anchor="middle"><text x="686" y="90">USB 3</text><text x="686" y="180">Cat6</text><text x="686" y="305">USB 3</text><text x="840" y="305">USB4</text></g>
+  <text x="560" y="385" font-size="13">Arm 192.168.57.2, Mac 192.168.57.10</text>
+  <text x="560" y="405" font-size="13">Never put both cameras on one hub.</text>
+</svg>

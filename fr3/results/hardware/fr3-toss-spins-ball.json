@@ -1,0 +1,29 @@
+{
+  "id": "fr3-toss-spins-ball",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-17",
+  "title": "The toss spins the ball, so hits throw it outward",
+  "status": "current",
+  "kind": "real",
+  "carries_over": "yes",
+  "why": "In 5 real runs the ball left all 11 hits 3 to 12 degrees off the plan. First hits always went away from the robot. The spin from the toss (about 23 rad/s) explains that; a sideways part is unexplained.",
+  "options": [
+    {
+      "label": "Same push each first hit",
+      "verdict": "best",
+      "note": "+0.20 m/s outward, spread 0.04"
+    },
+    {
+      "label": "Purely random angle",
+      "verdict": "no",
+      "note": "only about 2 to 2.5 degrees of it is random"
+    }
+  ],
+  "evidence": [
+    "out/fr3/bounce/pushfix/video/table.py",
+    "out/fr3/bounce/pushfix/spin2.py",
+    "out/fr3/bounce/pushfix/video/expected-vs-real-215110.png"
+  ],
+  "replaces": null
+}

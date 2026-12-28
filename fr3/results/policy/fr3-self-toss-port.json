@@ -1,0 +1,31 @@
+{
+  "id": "fr3-self-toss-port",
+  "area": "policy",
+  "robot": "fr3",
+  "date": "2026-12-15",
+  "title": "Bounce 8 runs in the real-arm code, not yet on the arm",
+  "status": "open",
+  "kind": "sim",
+  "carries_over": "unknown",
+  "why": "200 fresh tries: 80% reach 10 hits, the same as the overnight script. In real time, through the real client and guard to a fake controller, it made up to 53 hits with no refused target.",
+  "options": [
+    {
+      "label": "Toss only, 1 hit, 3 hits",
+      "verdict": "ok",
+      "note": "always ends at level home, 180 stops"
+    },
+    {
+      "label": "Mac frozen 90 ms mid-toss",
+      "verdict": "ok",
+      "note": "no fault, no jerk; fake arm only"
+    }
+  ],
+  "evidence": [
+    "out/fr3/bounce/exam-fr3-bounce8.json",
+    "out/fr3/bounce/overnight/hil.py",
+    "out/fr3/bounce/overnight/settle.py",
+    "out/fr3/bounce/overnight/stall.py",
+    "out/fr3/bounce/overnight/abort.py"
+  ],
+  "replaces": null
+}

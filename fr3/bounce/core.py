@@ -32,24 +32,119 @@ TICK = 0.010  # s, how often a joint target is sent
 DRAG = 0.13  # 1/m, nominal quadratic drag of a 40 mm 2.7 g ball (0.5 rho Cd A / m)
 E0 = 0.84  # nominal bounce (restitution) before it is measured online
 MU0 = 0.4  # nominal grip of the rubber
-ARM_DELAY, ARM_TAU = 0.0155, 0.045  # s, the measured arm (fr3-sim-servo-fitted)
-S_MAX = 0.95  # m/s, the fastest push along the face normal we plan (1.16 at the joints' 180 deg/s, bounce home)
+ARM_DELAY, ARM_TAU = 0.065, 0.060  # s (Bounce 7 on: speed run 2026-12-13, 60-70 ms + ~60 ms at speed; was 0.060, 0.040), the arm as the bounce runner streams it (live run 2026-12-06 22:14, joints 2 and 4,
+# the sim's own Arm model fitted to 0.13 deg rms); fr3-sim-servo-fitted had 0.0155 + 0.045, which planned every hit 45 ms early
+S_MAX = 1.0  # m/s, the fastest push along the face normal we plan (0.95 until Bounce 7 run 3, 0.75 in run 3: too weak to
+# lift the ball to 40-60 cm)
 TILT_MAX = math.radians(20.0)  # the most the face may lean for a hit
 CENTER_TILT = math.radians(6.0)  # the most it leans to roll a resting ball home
-REACH = 0.0  # m, sideways reach to meet the ball. 0: moving the paddle sideways lags and drags the ball (it halved the rallies); lean instead
+REACH = 0.08  # m, sideways reach to meet the ball, up to the blade's radius (user, 2026-12-06: on the real arm the ball
+# walked 8 cm a bounce and leaning alone could not follow). Was 0: with a network trained to lean, reach halved the rallies.
+REACH_DEAD = 0.02  # m (gate 2026-12-07: 2 cm beat 0 and 4): a landing this close to home is met where the paddle already is (only the excess is reached for)
+REACH_EARLY = True  # sideways and lean arrive before the push starts and hold, so the face is not sliding at contact
+RETIME_HOLD_XY = True
+OOS, OOS_MAX = True, 0.030  # use frames dated up to 30 ms before the filter's time (0: drop them, as before)
+FACE_LEARN = 0.15  # each hit moves the face's mount-error guess this fraction toward what that hit showed (0 = never learn)
+G_LEARN = True  # the flight filter also learns which way gravity really pulls in the cameras' frame (a tilted table,
+# or a calibration a little off level): two slow states it keeps from flight to flight
+G_SIGMA0, G_WALK = 0.35, 0.02  # m/s^2: first doubt (~2 deg of tilt), and how fast it may drift (per sqrt s)
+FACE_MAX = math.radians(5.0)  # the guess stays within this; a single hit may teach at most 3 deg  # once the push has started, only the hit time follows the ball, not the place
+# (2026-12-07: with reach 8 cm the paddle met the ball sliding 0.09-0.33 m/s sideways; the grip kicked it off, it ran away)
+
+
+def reach_to(c0, p):
+    """Where the paddle meets a ball landing at p (xy), from home c0 (xy): up to REACH, minus the dead zone."""
+    d = np.asarray(p[:2], float) - c0[:2]
+    r = float(np.linalg.norm(d))
+    if r <= REACH_DEAD or REACH <= 0:
+        return c0[:2].copy()
+    return c0[:2] + d / r * min(r - REACH_DEAD, REACH)
+
+
+# The paddle's path is kept inside what the arm can reach (2026-12-09 19:53, real arm: a hit planned with one tick left gave
+# a 3.6 m/s sideways path that then coasted; the joint solver diverged and the box clamp drove every joint to its limit,
+# into the arm itself). Beyond these, the path is clamped and the rally is given up (the paddle glides home).
+SAFE_XY = REACH + 0.05  # m from home, sideways
+SAFE_Z = (-0.16, 0.12)  # m from home, down and up
+SAFE_V = (3.0, 3.0)  # m/s, sideways and up/down (a normal stroke reaches 1.7 sideways; the runaway 3.6)
+SAFE_LEAN = math.radians(25.0)
+STEREO_RAD_PX = 6.0  # px: the size's doubt with two cameras (see Estimator)
+OTHER_OK_S = 0.06  # s: a frame far from the estimate while another camera agrees with it is a wrong blob, never "lost"
+SAFE_STEP = 0.25  # rad: the most any joint target may move in one tick (180 deg/s is 0.03)
+# The lag lead (tau x planned joint speed) once stepped 12-14 deg on a joint in one tick and folded wrist 2 into the
+# forearm (Bounce 6's three keep-out gate failures, 2026-12-11). Now it is capped at what the arm could use at its top
+# speed, may change only a little per tick, and the controller checks its own command against the keep-out shapes with
+# a wider margin than the client's guard (fr3/comms/guard.py, 10 mm), so it never asks for what the guard refuses.
+LEAD_SPEED = math.radians(180.0)  # rad/s: the arm's top joint speed; a lead for faster motion is never followed
+LEAD_SLEW = math.radians(1.0)  # rad per tick: the most the lead may change
+SELF_MARGIN = 0.011  # m: the controller's own keep-out margin, 1 mm over the client's guard (0.010); normal strokes pass at 12
+_SELF_GUARD = None
+
+
+def self_guard():
+    """The keep-out shapes for the controller's own check, one per process (None where the model cannot load)."""
+    global _SELF_GUARD
+    if _SELF_GUARD is None:
+        try:
+            from fr3.comms.guard import Guard
+            _SELF_GUARD = Guard(margin=SELF_MARGIN)
+        except Exception:  # noqa: BLE001  (the client's guard still checks every target)
+            _SELF_GUARD = False
+    return _SELF_GUARD or None
+
 T_UP = 0.12  # s, how long the paddle accelerates into a hit
+STROKE_T_MIN = 0.04  # s: the shortest stroke into a hit
 T_DOWN = 0.12  # s, how long it brakes after a hit
-LAUNCH_BRAKE = 1.4 * G  # m/s^2: braking harder than gravity is what lets the resting ball fly
-HIT_BRAKE = 1.4 * G  # m/s^2 after a hit: stop soon, so the next hit has room
-A_MAX = 14.0  # m/s^2, the most paddle acceleration a plan may ask for (the joints' caps, with a margin)
-Z_GRID = (-0.08, -0.06, -0.04, -0.02, 0.0, 0.02, 0.04)  # m about home: heights the paddle may meet the ball at
+LAUNCH_BRAKE = 1.15 * G  # m/s^2: braking harder than gravity is what lets the resting ball fly (1.4 g until Bounce 7 run 3)
+HIT_BRAKE = 1.15 * G  # m/s^2 after a hit: stop soon, so the next hit has room (1.4 g until Bounce 7 run 3)
+A_MAX = 11.0  # m/s^2, the most paddle acceleration a plan may ask for (14 until Bounce 7 run 3, 9 in run 3). Inside the
+# clamper (1500 deg/s2) the paddle gets ~8 m/s2 sideways (j5 alone) but more up and down (j2-j4 together).
+# Planner alone in phase 1, 12 tries each, aiming 55 cm: run 3's 9 m/s2 + 0.75 m/s reached 40 cm+ on 7% of bounces;
+# 11 m/s2 + 1.0 m/s + meeting the ball up to 10 cm higher, on 72% (median 46 cm). Both drop within ~3 s: the network
+# must learn to keep it.
+Z_GRID = (-0.04, -0.02, 0.0, 0.02, 0.04, 0.06, 0.08, 0.10)  # m about home: heights the paddle may meet the ball at
+# (-0.08 .. +0.04 until Bounce 7 run 4: the clamper keeps the paddle 10 in off the table, ~9 cm under home, so a hit
+# low down had no room to wind up; meeting it higher leaves room for the stroke)
 CENTER_R, CENTER_V, CENTER_HOLD = 0.020, 0.03, 0.4  # m, m/s, s: "near the middle and still" before a toss
-H_TARGET = 0.30  # m above the face: the aim height before the network's correction
+# Who centres the resting ball (2026-12-14, user: "yes, try Balance 3"). "balance3": the real-proven balancer (fr3-balance3-50ms,
+# 113 s on the real arm) tilts joints 4 and 6 once per 50 ms beat, its answer used from the next beat, at most BAL_SPEED;
+# "pid": the hand-written loop (tuned on a quick sim arm, overshoots with the real lag). Same home: (0,-110,-115,45,90,90).
+CENTER_BY = "balance3"
+SETTLE_S = 0.05  # (0.6 until 2026-12-14: 5 of 16 balls rolled off before centring began) s held still at the start before centring (a ball put down on a paddle 2 deg off level is gone in ~1 s)
+BAL_ID = "fr3-balance3-50ms"
+BAL_SPEED = math.radians(25.0)  # rad/s per joint: Balance 3 trained at 20-40 deg/s and ran on the arm at 20
+H_TARGET = 0.40  # m above the face: the aim height before the network's correction (0.30 until Bounce 7 run 2: the
+# user's band is 40-60 cm; in sim, inside the clamper, the planner alone kept the ball longest aiming 0.40)
+H_SPAN = 0.15  # m: the network moves the aim this far either way (0.12 until Bounce 7 run 2)
 H_LAUNCH = 0.04  # m: the first toss is small; height is pumped up over the next bounces
 
 N_ACT = 5
-N_OBS = 27
+N_OBS = 33  # 27 until Bounce 3: + paddle sideways speed, learnt gravity pull, learnt face error (2 each)
 SETTLE, CENTER, LAUNCH, RALLY, DONE = "settle", "center", "launch", "rally", "done"
+PUMP = "pump"
+# The rhythm (2026-12-14, user: "yes, try the rhythm"). After the toss the paddle bobs up and down in a steady sine and the
+# ball locks into it, as a ball does on a vibrating plate: a bounce every period T, apex g T^2 / 8. Nothing reacts inside
+# a hop, so the arm's lag only shifts the sine's phase (known, and led) and shrinks it (known, and made up). It stays
+# locked if the paddle is rising but slowing when the ball lands: then a ball that lands late meets a slower paddle and
+# goes lower, and catches up (stable while the plate's deceleration at impact is under 2 g (1+e^2)/(1+e)^2).
+# Sideways, each bounce leans the face a little to send the ball back to the middle.
+# The toss, reshaped to the room (2026-12-14, user: "yes, build the toss"). At home the paddle has ~22 cm up and down (8.8 cm
+# to the 10 in floor, ~13 cm up before joint 4 leaves its box). The old stroke (gentle, still at full speed at the ball)
+# needs ~28 cm for 1.5 m/s and gave up. This one: sink slowly to TOSS_LOW (slower than the ball falls, so it stays on),
+# push up at constant acceleration over TOSS_PUSH, then hand over at speed: the planner's next command is "stop", which
+# the arm can only follow at its own deceleration, harder than gravity, so the ball flies on. The command is the wanted
+# paddle path at the arm's own time (now + delay) plus smoothing x its speed (the inverse of the arm's first-order lag).
+# A ball leaving at 1.5-1.7 m/s rises 11-15 cm: a 0.30-0.35 s hop, enough for the real arm to get under it again.
+TOSS2 = False  # off: at 1500 deg/s2 on joint 4 the level paddle brakes at 6.1 m/s2, softer than gravity (2026-12-14)
+TOSS_LOW, TOSS_PUSH = 0.070, 0.090  # m: sink this far below the hit height, then push up over this much
+TOSS_DOWN_S, TOSS_HOLD_S = 0.40, 0.05  # s: the slow sink, and a still moment at the bottom
+TOSS_V, TOSS_VMAX = 1.6, 1.9  # m/s: the ball's speed off the paddle (at the network's middle aim), and the most
+RHYTHM = False  # off until it beats the hit planner in sim (first version 2026-12-14: 2.7 bounces per 20 s vs 7.6)
+R_T0, R_T1 = 0.26, 0.45  # s: bounce period at the start (apex 8 cm) and at most (apex 25 cm)
+R_GROW = 0.02  # s of period added per second while it holds
+R_MARGIN = 1.8  # paddle top speed / the speed it must have at impact (sets the impact phase, acos(1/1.8) = 56 deg)
+R_KX, R_KV = 0.6, 0.8  # sideways: share of the offset taken back per bounce, and of the sideways speed cancelled
+R_LEAN = math.radians(4.0)  # the most the rhythm leans the face
 
 
 # -- small rotations -----------------------------------------------------------------------------------------------
@@ -128,8 +223,12 @@ class Geometry:
             J[:, i] = self._err(T0, self.face_T(dq)) / h
         return J
 
+    lock = None  # a joint index held at home (0 = the base, user 2026-12-13); None: all six move (every policy before)
+
     def ik(self, Td, q0, iters: int = 2) -> np.ndarray:
         """Damped Newton from q0. The Jacobian is reused while the joints stay close (it barely changes)."""
+        if self.lock is not None:
+            return self._ik_locked(Td, q0, iters)
         q = np.array(q0, float)
         if self._J is None or self._Jn > 8 or np.abs(q - self._Jq).max() > 0.05:
             J = self.jac(q)
@@ -141,6 +240,35 @@ class Geometry:
             if np.abs(e).max() < 2e-5:
                 break
             q = q + self._Jinv @ e
+        return q
+
+    def _ik_locked(self, Td, q0, iters: int) -> np.ndarray:
+        """Five joints, five things that matter: the face's centre (3) and its two tilts. A round paddle's spin about
+        its own normal is left free, so the locked joint is never needed (the base and j5 both spin the face; without
+        the lock every sideways move swung the base and j5 undid the spin: measured, real runs 2026-12-12).
+        _Jinv stays a 6x6 map from (centre, turn) error to joint change, with the locked row zero, for the lag lead."""
+        k = int(self.lock)
+        q = np.array(q0, float)
+        q[k] = self.home[k]
+        cols = [i for i in range(6) if i != k]
+        n = Td[:3, 2]
+        B = np.linalg.svd(np.eye(3) - np.outer(n, n))[0][:, :2]  # the two turns that tilt the face
+        P = np.zeros((5, 6))
+        P[:3, :3], P[3:, 3:] = np.eye(3), B.T
+        for i in range(max(iters, 2)):
+            e = self._err(self.face_T(q), Td)
+            r = P @ e
+            if i and np.abs(r).max() < 2e-5:
+                break
+            if self._J is None or self._Jn > 8 or np.abs(q - self._Jq).max() > 0.05:
+                self._J, self._Jq, self._Jn = self.jac(q), q.copy(), 0
+            self._Jn += 1
+            Jt = (P @ self._J)[:, cols]
+            M = np.linalg.solve(Jt.T @ Jt + 1e-6 * np.eye(5), Jt.T)
+            Ji = np.zeros((6, 6))
+            Ji[cols] = M @ P
+            self._Jinv = Ji
+            q[cols] += M @ r
         return q
 
 
@@ -173,21 +301,21 @@ class Camera:
 
 # -- ball flight (nominal model: gravity + drag; the true sim adds spin) ----------------------------------------------
 
-def fly(p, v, dt, drag=DRAG):
-    """One semi-implicit step, plain floats for speed."""
+def fly(p, v, dt, drag=DRAG, g=(0.0, 0.0)):
+    """One semi-implicit step, plain floats for speed. g: gravity's sideways pull (x, y), m/s^2, if it is not straight down."""
     sp = math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
     k = drag * sp
-    vx, vy, vz = v[0] - k * v[0] * dt, v[1] - k * v[1] * dt, v[2] + (-G - k * v[2]) * dt
+    vx, vy, vz = v[0] + (g[0] - k * v[0]) * dt, v[1] + (g[1] - k * v[1]) * dt, v[2] + (-G - k * v[2]) * dt
     return (p[0] + vx * dt, p[1] + vy * dt, p[2] + vz * dt), (vx, vy, vz)
 
 
-def to_height(p, v, z, drag=DRAG, t_max=2.0, dt=0.004):
+def to_height(p, v, z, drag=DRAG, t_max=2.0, dt=0.004, g=(0.0, 0.0)):
     """Fly until the centre comes DOWN through height z. (t, p, v) or None if it never does."""
     p, v, t = tuple(p), tuple(v), 0.0
     if p[2] < z and v[2] <= 0:
         return None
     while t < t_max:
-        p1, v1 = fly(p, v, dt, drag)
+        p1, v1 = fly(p, v, dt, drag, g)
         if v1[2] < 0 and p1[2] <= z < p[2] + 1e-12:
             f = (p[2] - z) / max(p[2] - p1[2], 1e-12)
             return t + f * dt, tuple(a + f * (b - a) for a, b in zip(p, p1)), tuple(a + f * (b - a) for a, b in zip(v, v1))
@@ -230,20 +358,31 @@ class Estimator:
 
     def __init__(self, geo: Geometry, cams: list, px=1.0, rad_px=0.7, acc_sigma=1.0, drag=DRAG):
         self.geo, self.cams = geo, cams
+        # With two cameras, depth comes from where their rays cross; the ball's size only matters with one. On the rig the
+        # finder reads the ball 2.7 px (18%) small, spread 1.6-2.8 px (2026-12-12, dim room): trusted at 0.7 px, it pulled
+        # the estimate 10 cm along Camera A's ray in flight, Camera B's frames were all rejected and the rally given up.
+        if len(cams) >= 2:
+            rad_px = max(rad_px, STEREO_RAD_PX)
         self.Rm = np.diag([px * px, px * px, rad_px * rad_px])
         self.qa, self.drag = acc_sigma, drag
         self.e_hat, self.mu = E0, MU0
+        self.push = np.zeros(2)  # m/s a hit adds sideways beyond the model (base x, y); learnt by whoever plans the hits
         self.q_hist = []  # (t, q) joint readings, newest last
         self._faces = {}
+        self.face_err = np.zeros(2)  # learnt: the real face is the model's turned by this (wx, wy); kept across tosses
+        self.R_err = np.eye(3)
+        self.g = np.zeros(2)  # learnt sideways gravity, kept across tosses
+        self.Pg = np.eye(2) * G_SIGMA0 ** 2
         self.reset()
 
     def reset(self):
         self.mode, self.t = "rest", None
-        self.x, self.P = np.zeros(6), np.eye(6)
+        self.x, self.P = np.zeros(6), self._P8(np.eye(6))
         self.w = np.zeros(3)  # spin, predicted by the impact model (no camera sees it)
         self.xy, self.vxy, self.rest_t = None, np.zeros(2), None
         self.bounces = []  # (t, p, v_in, v_out) as the filter believed at the time
         self.rejects, self.frames, self.gated = 0, 0, 0
+        self.ok_t = {}  # camera -> time of its last frame the filter took
         self.last_seen = -1e9
         self.innov = np.zeros(3)
         self._now_cache = None
@@ -251,6 +390,7 @@ class Estimator:
     # paddle pose at a past time, from the joint readings
     def joints(self, t, q):
         self.q_hist.append((float(t), np.asarray(q, float).copy()))
+        self._now_cache = None  # carried with the paddle where it was thought to be before this reading
         if len(self.q_hist) > 200:
             del self.q_hist[:50]
 
@@ -272,11 +412,25 @@ class Estimator:
         k = round(t * 2000)  # half-millisecond buckets: the same instants are asked for again and again
         T = self._faces.get(k)
         if T is None:
-            T = self.geo.face_T(self.q_at(t))
+            tb = k / 2000  # the bucket's own time, so the answer does not depend on who asked first (2026-12-15: it did,
+            T = self.geo.face_T(self.q_at(tb))  # by up to 0.25 ms, and a recorded sim try went another way than a plain one)
+            T[:3, :3] = self.R_err @ T[:3, :3]
             if len(self._faces) > 4000:
                 self._faces.clear()
-            self._faces[k] = T
+            if self.q_hist and tb <= self.q_hist[-1][0]:  # later than the newest joints is a guess: not kept
+                self._faces[k] = T
         return T
+
+    def _P8(self, P6):
+        """Ball doubt (6x6) joined with the gravity guess's own doubt: the filter carries all eight together."""
+        P = np.zeros((8, 8))
+        P[:6, :6], P[6:, 6:] = P6, self.Pg
+        return P
+
+    def set_face_err(self, w2):
+        self.face_err = np.asarray(w2, float).copy()
+        self.R_err = rotvec_to_R([self.face_err[0], self.face_err[1], 0.0])
+        self._faces.clear()
 
     def pad_vel(self, t, point):
         """Velocity of the face's material point that is at `point` at time t."""
@@ -323,7 +477,7 @@ class Estimator:
         """The planner tossed the ball at time t from p with velocity v: start flying."""
         self.mode, self.t = "fly", float(t)
         self.x = np.r_[p, v]
-        self.P = np.diag([sp * sp] * 3 + [sv * sv] * 3)
+        self.P = self._P8(np.diag([sp * sp] * 3 + [sv * sv] * 3))
         self.w = np.zeros(3)
         self.rejects = 0
 
@@ -342,13 +496,15 @@ class Estimator:
         q = self.qa * self.qa
         while t < t1 - 1e-9:
             dt = min(0.005, t1 - t)
-            p, v = fly(x[:3], x[3:], dt, self.drag)
+            p, v = fly(x[:3], x[3:6], dt, self.drag, self.g)
             x = np.r_[p, v]
             if P is not None:
-                F = np.eye(6)
-                F[:3, 3:] = dt * np.eye(3)
-                Q = np.zeros((6, 6))
-                Q[:3, :3], Q[:3, 3:], Q[3:, :3], Q[3:, 3:] = q * dt ** 3 / 3 * np.eye(3), q * dt ** 2 / 2 * np.eye(3), q * dt ** 2 / 2 * np.eye(3), q * dt * np.eye(3)
+                F = np.eye(8)
+                F[:3, 3:6] = dt * np.eye(3)
+                F[0:2, 6:8], F[3:5, 6:8] = 0.5 * dt * dt * np.eye(2), dt * np.eye(2)
+                Q = np.zeros((8, 8))
+                Q[:3, :3], Q[:3, 3:6], Q[3:6, :3], Q[3:6, 3:6] = q * dt ** 3 / 3 * np.eye(3), q * dt ** 2 / 2 * np.eye(3), q * dt ** 2 / 2 * np.eye(3), q * dt * np.eye(3)
+                Q[6:, 6:] = (G_WALK ** 2 * dt if G_LEARN else 0.0) * np.eye(2)
                 P = F @ P @ F.T + Q
             t += dt
             T = self.face_at(t)
@@ -360,11 +516,12 @@ class Estimator:
                 if float((x[3:] - vp) @ n) < 0:
                     v_in = x[3:].copy()
                     v_out, w = impact(v_in, w, n, vp, self.e_hat, self.mu)
+                    v_out = v_out + np.r_[self.push, 0.0] * min(1.0, abs(float(v_in @ n)) / 1.5)
                     x = np.r_[x[:3] - h * n, v_out]
                     if P is not None:
-                        J = np.eye(6)
-                        J[3:, 3:] -= (1 + self.e_hat) * np.outer(n, n)
-                        P = J @ P @ J.T + np.diag([1e-6] * 3 + [(0.08 + 0.06 * abs(float(v_in @ n))) ** 2] * 3)
+                        J = np.eye(8)
+                        J[3:6, 3:6] -= (1 + self.e_hat) * np.outer(n, n)
+                        P = J @ P @ J.T + np.diag([1e-6] * 3 + [(0.08 + 0.06 * abs(float(v_in @ n))) ** 2] * 3 + [0.0, 0.0])
                     if record:
                         self.bounces.append((t, x[:3].copy(), v_in, v_out.copy()))
                         if len(self.bounces) > 50:
@@ -377,16 +534,27 @@ class Estimator:
         self.t = max(self.t, t1)
 
     def _fly(self, t, cam, z):
+        back = 0.0
         if t < self.t:
-            return  # an older frame than the filter: dropped
-        self._predict(t)
+            # a frame dated a little before the filter's time: the two cameras are not in step, so on the rig ~60% of
+            # Camera B's frames came in a few ms 'late' and were dropped (2026-12-09). Use it against where the ball was
+            # then (straight back along the flight), unless it is too old or a bounce came in between.
+            back = self.t - t
+            if not OOS or back > OOS_MAX or (self.bounces and self.bounces[-1][0] > t - 1e-9):
+                return
+        else:
+            self._predict(t)
         C = self.cams[cam]
-        h0 = C.project(self.x[:3])
-        H = np.zeros((3, 6))
+        g3 = np.r_[self.g, -G]
+        pb = self.x[:3] - back * self.x[3:6] + 0.5 * back * back * g3  # where the ball was when this frame was taken
+        h0 = C.project(pb)
+        Hp = np.zeros((3, 3))
         for i in range(3):
             dx = np.zeros(3)
             dx[i] = 1e-5
-            H[:, i] = (C.project(self.x[:3] + dx) - h0) / 1e-5
+            Hp[:, i] = (C.project(pb + dx) - h0) / 1e-5
+        H = np.zeros((3, 8))
+        H[:, :3], H[:, 3:6], H[:, 6:8] = Hp, -back * Hp, 0.5 * back * back * Hp[:, :2]
         r = z - h0
         S = H @ self.P @ H.T + self.Rm
         try:
@@ -395,17 +563,28 @@ class Estimator:
             return
         m2 = float(r @ Si @ r)
         if m2 > 25.0:  # far from where it should be: a wrong blob, or the ball did something else
-            self.rejects += 1
             self.gated += 1
+            if any(k != cam and t - tk < OTHER_OK_S for k, tk in self.ok_t.items()):
+                return  # another camera follows the ball right now: this one saw something else (Camera B's lamp, 12-12)
+            self.rejects += 1
             if self.rejects >= 4:  # lost: widen the doubt and take this one
-                self.P += np.diag([0.02 ** 2] * 3 + [0.5 ** 2] * 3)
+                self.P[:6, :6] += np.diag([0.02 ** 2] * 3 + [0.5 ** 2] * 3)
                 self.rejects = 0
             return
         self.rejects = 0
+        self.ok_t[cam] = t
         K = self.P @ H.T @ Si
-        self.x = self.x + K @ r
-        self.P = (np.eye(6) - K @ H) @ self.P
-        self.innov, self.last_seen = r, t
+        dx = K @ r
+        self.x = self.x + dx[:6]
+        if G_LEARN:
+            self.g = np.clip(self.g + dx[6:], -1.0, 1.0)  # at most ~6 deg
+        self.P = (np.eye(8) - K @ H) @ self.P
+        if not G_LEARN:
+            self.P[6:, :] = 0.0
+            self.P[:, 6:] = 0.0
+            self.P[6:, 6:] = self.Pg
+        self.Pg = self.P[6:, 6:].copy()
+        self.innov, self.last_seen = r, max(t, self.last_seen or t)
 
     # -- what the planner asks --
     def now(self, t):
@@ -426,7 +605,7 @@ class Estimator:
         """Where and when the ball comes down through the hit height, seen from time t:
         (time, p, v_in, sigma_xy (2), sigma_t) or None."""
         x = self.now(t)
-        got = to_height(x[:3], x[3:], z_hit + BALL_R, self.drag)
+        got = to_height(x[:3], x[3:6], z_hit + BALL_R, self.drag, g=self.g)
         if got is None:
             return None
         tau, p, v = got
@@ -438,7 +617,7 @@ class Estimator:
             Jl[k, 2] = -v[k] / vz
             Jl[k, 5] = -v[k] / vz * tau
         dt_ = max(t - self.t, 0.0) if self.t is not None else 0.0
-        P = self.P.copy()
+        P = self.P[:6, :6].copy()
         P[:3, :3] += P[3:, 3:] * dt_ ** 2
         Pl = Jl @ P @ Jl.T
         st = math.sqrt(max(P[2, 2] + tau ** 2 * P[5, 5], 0.0)) / abs(vz)
@@ -478,7 +657,7 @@ def stroke(up, a_max=A_MAX):
     up = max(float(up), 0.0)
     if up < 0.02:
         return 0.0, 0.0
-    T = max(2 * up / a_max, 0.04)
+    T = max(2 * up / a_max, STROKE_T_MIN)
     return 2 / 3 * up * T, T
 
 
@@ -547,6 +726,14 @@ class Reference:
         self.q_prev = self.q.copy()
         self.after = None  # (t_end, z_end) of a brake after a hit
         self.glide = 18.0  # rad/s, how briskly it returns to rest when nothing is planned
+        self.err = np.zeros(2)  # the face's learnt mount error: lean goals are for the REAL face, so ask the model for less
+        self.unsafe = False  # the path had to be clamped: the Bouncer gives the rally up
+        self.lead = np.zeros(6)
+        self.out = self.q.copy()  # the last command sent, which passed the controller's own keep-out check
+        self.kept_out = 0  # commands this controller changed to stay clear of the arm itself and the table
+        self.guard = self_guard()
+        if self.guard is not None:
+            self.guard.begin(np.degrees(self.q))
 
     @staticmethod
     def _cubic(x0, v0, x1, v1, T, dt):
@@ -582,14 +769,24 @@ class Reference:
                 z, vz = self._cubic(c[2], vc[2], plan.c[2] - d, 0.0, left - Ts, dt)
             else:  # the stroke: full speed at the hit, with no acceleration left (nothing for the smoothing to eat)
                 z, vz = self._cubic(c[2], vc[2], plan.c[2], up, left, dt)
-            arrive = left - 0.02
-            if arrive > dt:
-                xy, vxy = self._cubic(c[:2], vc[:2], plan.c[:2], np.zeros(2) + plan.s * plan.n[:2], arrive, dt)
-                wg = normal_to_rotvec(plan.n)
+            wg = normal_to_rotvec(plan.n)
+            k = plan.n[:2] / max(plan.n[2], 0.3)  # the push runs along the normal: sideways this much per metre up
+            if REACH_EARLY and left > Ts + 0.04 + dt:  # get under the ball, still, before the stroke starts
+                arrive = left - Ts - 0.03
+                xy, vxy = self._cubic(c[:2], vc[:2], plan.c[:2] - k * d, np.zeros(2), arrive, dt)
                 w, vw = self._cubic(w, vw, wg, np.zeros(2), arrive, dt)
+            elif REACH_EARLY and left <= Ts + dt + 0.04 and np.linalg.norm(c[:2] - (plan.c[:2] - k * (plan.c[2] - c[2]))) < 0.01:
+                # on the stroke: ride the normal's line through the hit point (already there, within 1 cm)
+                xy, vxy = plan.c[:2] - k * (plan.c[2] - z), k * vz
+                w, vw = self._cubic(w, vw, wg, np.zeros(2), max(left - 0.02, dt), dt) if left - 0.02 > dt else (w, np.zeros(2))
             else:
-                xy, vxy = c[:2] + vc[:2] * dt, vc[:2]
-                w, vw = w + vw * dt, vw
+                arrive = left - 0.02
+                if arrive > dt:
+                    xy, vxy = self._cubic(c[:2], vc[:2], plan.c[:2], np.zeros(2) + plan.s * plan.n[:2], arrive, dt)
+                    w, vw = self._cubic(w, vw, wg, np.zeros(2), arrive, dt)
+                else:  # too late to steer: ease toward the hit point (coasting kept any wild speed, 2026-12-09)
+                    xy, vxy = self._toward(c[:2], vc[:2], plan.c[:2], dt, 30.0)
+                    w, vw = w + vw * dt, vw
             if left <= dt:  # this tick passes the hit: a toss brakes harder than gravity; a hit only follows through
                 brake = plan.brake
                 T2 = (max(plan.s / brake, 0.02) if plan.s > 0 else 0.05) if plan.kind == "launch" else 0.02
@@ -599,11 +796,51 @@ class Reference:
             self.after = None
             c, vc = self._toward(c, vc, rest_c, dt, self.glide)
             w, vw = self._toward(w, vw, rest_w, dt, 14.0)
+        c, vc, w, vw, clipped = self._safe(c, vc, w, vw)
         self.c, self.vc, self.w, self.vw = c, vc, w, vw
-        q = self.geo.ik(self.geo.target_T(c, w), self.q)
+        q = self.geo.ik(self.geo.target_T(c, w - self.err), self.q)
+        if not np.isfinite(q).all() or np.abs(q - self.q).max() > SAFE_STEP:  # diverged: solve afresh from home
+            q = self.geo.ik(self.geo.target_T(c, w - self.err), self.geo.home, iters=12)
+            if not np.isfinite(q).all() or np.abs(q - self.q).max() > SAFE_STEP:
+                q, clipped = self.q.copy(), True  # hold where we were asked to be
+        self.unsafe = self.unsafe or clipped
         qd = self.geo._Jinv @ np.r_[vc, vw, 0.0]  # joint speeds of the planned motion, at the same instant
         self.q_prev, self.q = self.q, q
-        return q + self.tau * qd  # undo the arm's smoothing: ask a little ahead along the way it is going
+        lead = self.tau * qd
+        if not np.isfinite(lead).all():
+            lead = np.zeros(6)
+        lead = np.clip(lead, -self.tau * LEAD_SPEED, self.tau * LEAD_SPEED)
+        lead = self.lead + np.clip(lead - self.lead, -LEAD_SLEW, LEAD_SLEW)
+        out = q + lead  # undo the arm's smoothing: ask a little ahead along the way it is going
+        if self.guard is not None and self.guard.why(np.degrees(out)):
+            self.kept_out += 1  # keep playing: giving the rally up here cost a quarter of the hits off level (sim)
+            lead = np.zeros(6)
+            out = q
+            if self.guard.why(np.degrees(out)):
+                out = self.out.copy()  # hold the last command that was clear
+        self.lead, self.out = lead, out
+        return out
+
+    def _safe(self, c, vc, w, vw):
+        """The path clamped to the reachable box about home; True if anything had to be clamped."""
+        c0, hit = self.geo.c_home, False
+        d = c[:2] - c0[:2]
+        r = float(np.linalg.norm(d))
+        if not (np.isfinite(c).all() and np.isfinite(vc).all() and np.isfinite(w).all() and np.isfinite(vw).all()):
+            return self.c.copy(), np.zeros(3), self.w.copy(), np.zeros(2), True
+        if r > SAFE_XY:
+            c, hit = np.r_[c0[:2] + d * SAFE_XY / r, c[2]], True
+        if not SAFE_Z[0] <= c[2] - c0[2] <= SAFE_Z[1]:
+            c, hit = np.r_[c[:2], c0[2] + np.clip(c[2] - c0[2], *SAFE_Z)], True
+        sp = float(np.linalg.norm(vc[:2]))
+        if sp > SAFE_V[0]:
+            vc, hit = np.r_[vc[:2] * SAFE_V[0] / sp, vc[2]], True
+        if abs(vc[2]) > SAFE_V[1]:
+            vc, hit = np.r_[vc[:2], np.clip(vc[2], -SAFE_V[1], SAFE_V[1])], True
+        lw = float(np.linalg.norm(w))
+        if lw > SAFE_LEAN:
+            w, vw, hit = w * SAFE_LEAN / lw, np.zeros(2), True
+        return c, vc, w, vw, hit
 
 
 # -- the policy's network ---------------------------------------------------------------------------------------------
@@ -629,7 +866,7 @@ class Zero:
 def residual(a) -> dict:
     """What the network's five numbers mean."""
     a = np.clip(np.asarray(a, float), -1, 1)
-    return {"h": H_TARGET + 0.12 * a[0],  # aim height, 0.18 to 0.42 m
+    return {"h": H_TARGET + H_SPAN * a[0],  # aim height, 0.25 to 0.55 m
             "kappa": 0.75 + 0.25 * a[1],  # how much of the way back to the middle in one bounce, 0.5 to 1
             "tilt": math.radians(4.0) * a[2:4],  # extra lean, +-4 deg about base x and y
             "speed": 1.0 + 0.2 * a[4]}  # push speed times 0.8 to 1.2
@@ -683,7 +920,8 @@ class Bouncer:
         rest = (e.xy / 0.05) if (e.mode == "rest" and e.xy is not None) else np.zeros(2)
         o = np.concatenate([[1.0 if self.phase == LAUNCH or e.mode == "rest" else 0.0], lxy, vin, [tt], sig,
                             [(x[2] - self.z_hit) / 0.3], self.last_err / 0.02, [self.last_apex_err / 0.1], [(e.e_hat - E0) / 0.1],
-                            (self.ref.c[:2] - c0[:2]) / 0.1, self.ref.w / 0.3, [min(self.n_bounce, 20) / 20], rest, self.act])
+                            (self.ref.c[:2] - c0[:2]) / 0.1, self.ref.w / 0.3, [min(self.n_bounce, 20) / 20], rest, self.act,
+                            self.ref.vc[:2] / 0.3, e.g / 0.5, e.face_err / 0.05])
         assert o.size == N_OBS, o.size
         return o.astype(np.float32)
 
@@ -692,14 +930,72 @@ class Bouncer:
         self.res = residual(self.act)
         self.wants_decision = False
 
+    # -- centring by Balance 3 --
+    def _balancer(self):
+        if getattr(self, "_bal", None) is None:
+            import importlib.util
+            for up in Path(__file__).resolve().parents:  # fr3/bounce/core.py or a frozen fr3/policies/<id>/deploy.py
+                f = up / "fr3" / "policies" / BAL_ID / "deploy.py"
+                if f.exists():
+                    break
+            spec = importlib.util.spec_from_file_location("bal3_deploy", f)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            self._bal = mod.make()
+        return self._bal
+
+    def _bal_fits(self):
+        """Balance 3 knows only its own home: anywhere else the hand-written loop centres."""
+        if getattr(self, "_bal_ok", None) is None:
+            b = self._balancer()
+            self._bal_ok = b.home is not None and bool(np.allclose(b.home, self.geo.home, atol=1e-3))
+        return self._bal_ok
+
+    def _center_bal(self, t, q):
+        """Balance 3 holds the ball and brings it to the middle; the toss starts once it is near the middle and still."""
+        b, e = self._balancer(), self.est
+        if not getattr(self, "_bal_on", False):
+            self._bal_on, self._bal_q = True, np.asarray(self.ref.out, float).copy()
+            b.reset({"q": q, "t": t - 60.0})  # no glide of its own: the arm is already at (or gliding to) home
+            self._bal_next, self._bal_want = t, self._bal_q.copy()
+            self._bal_pending = None
+        if t >= self._bal_next - 1e-9:  # a beat: last beat's answer goes out now, this look is answered next beat
+            if self._bal_pending is not None:
+                self._bal_want = self._bal_pending
+            ball = None
+            if e.xy is not None and t - e.last_seen <= 0.3:
+                T = self.geo.face_T(q)
+                ball = np.r_[T[:3, 3][:2] + e.xy, T[2, 3] + BALL_R]
+            self._bal_pending = np.asarray(b.act({"t": t, "q": q, "ball": ball}), float)
+            self._bal_next += b.beat
+        step = BAL_SPEED * TICK
+        self._bal_q = self._bal_q + np.clip(self._bal_want - self._bal_q, -step, step)
+        self._center(t)  # only for its "near the middle and still" test (its lean is not used)
+        if self.phase != CENTER:  # tossing: the path planner takes over from where the balancer left the arm
+            self._bal_on = False
+            self.ref.reset(self._bal_q)
+        return self._bal_q.copy()
+
     # -- one tick --
     def tick(self, t, q) -> np.ndarray:
+        self.ref.err = self.est.face_err
         self.t = t
+        if self.phase == PUMP:
+            self.joints(t, q)
+            return self._pump_step(t)
+        if self.phase == LAUNCH and TOSS2:
+            self.joints(t, q)
+            return self._toss_step(t)
+        self._toss = None
+        if self.phase == CENTER and CENTER_BY == "balance3" and self._bal_fits():
+            self.joints(t, q)
+            return self._center_bal(t, q)
+        self._bal_on = False
         self.joints(t, q)
         e, g = self.est, self.geo
         rest_c, rest_w = g.c_home.copy(), np.zeros(2)
         if self.phase == SETTLE:
-            if t - self.t0 > 0.6:
+            if t - self.t0 > SETTLE_S:
                 self.phase = CENTER
         elif self.phase == CENTER:
             rest_w = self._center(t)
@@ -708,7 +1004,11 @@ class Bouncer:
         elif self.phase == RALLY:
             self._rally(t)
         self.ref.glide = 5.0 if self.phase == RALLY else 18.0
-        return self.ref.step(t, self.plan, rest_c, rest_w)
+        q = self.ref.step(t, self.plan, rest_c, rest_w)
+        if self.ref.unsafe and self.phase != DONE:  # the path left the reachable box: give the rally up, glide home
+            self.phase, self.plan, self.why = DONE, None, "unsafe path"
+            self.ref.unsafe = False
+        return q
 
     def _center(self, t):
         e = self.est
@@ -720,7 +1020,7 @@ class Bouncer:
         # otherwise holds a ball 1-2 cm out against a small lean.
         self.isum = np.clip(self.isum + dx * TICK, -0.07, 0.07)  # room to undo a paddle 3 deg off level (0.02 rolled it off)
         kp, kd, ki = getattr(self, '_gains', (1.0, 0.8, 0.8))  # searched over 60 worlds: all centred, median 2.3 s
-        nxy = -(kp * dx + kd * dv + ki * self.isum)
+        nxy = -(kp * dx + kd * dv + ki * self.isum) - e.g / G  # and lean level with the gravity the flights have shown
         s = float(np.linalg.norm(nxy))
         if s > math.sin(CENTER_TILT):
             nxy *= math.sin(CENTER_TILT) / s
@@ -748,7 +1048,7 @@ class Bouncer:
             h0 = H_LAUNCH * (r["h"] / H_TARGET)
             vz = math.sqrt(2 * G * h0)
             T = 2 * vz / G
-            vxy = -r["kappa"] * xy / T
+            vxy = -r["kappa"] * xy / T - 0.5 * e.g * T
             v = np.r_[vxy, vz] * r["speed"]
             s = min(float(np.linalg.norm(v)), S_MAX)
             n = v / np.linalg.norm(v)
@@ -764,6 +1064,97 @@ class Bouncer:
             e.launched(self.plan.t, p0, self.plan.s * self.plan.n)
             self._close(self.plan)
             self.last_hit, self.phase, self.plan, self.top = self.plan, RALLY, None, 0.0
+            if RHYTHM:
+                self.phase = PUMP
+                self._pump = {"q": np.asarray(self.ref.out, float).copy(), "theta": None, "T": R_T0, "lean": np.zeros(2),
+                              "last_b": e.bounces[-1][0] if e.bounces else -1.0}
+
+    def _toss_step(self, t):
+        """The reshaped toss: joint targets for the sink, the push, and the hand-over at speed."""
+        e, g, r, R = self.est, self.geo, self.res, self.ref
+        P = getattr(self, "_toss", None)
+        if P is None:
+            xy = e.xy if e.xy is not None else np.zeros(2)
+            v = min(TOSS_V * math.sqrt(r["h"] / H_TARGET), TOSS_VMAX) * r["speed"]
+            T = 2 * v / G  # the hop's flight
+            vxy = -r["kappa"] * xy / T - 0.5 * e.g * T
+            n = np.r_[vxy, v]
+            n = n / np.linalg.norm(n)
+            n = rotvec_to_normal(normal_to_rotvec(n) + r["tilt"])
+            a_up = v * v / (2 * TOSS_PUSH)
+            P = self._toss = {"q": np.asarray(R.out, float).copy(), "ta0": t + R.delay, "v": v, "n": n, "a": a_up,
+                              "tp": v / a_up, "xy": xy.copy()}
+        s = t + R.delay - P["ta0"]  # the arm's own time since the toss began
+        z0, low, D, H = self.z_hit, TOSS_LOW, TOSS_DOWN_S, TOSS_HOLD_S
+        if s < D:  # smooth sink: peak acceleration 6 low / D^2 (2.6 m/s2: the ball stays on)
+            u = s / D
+            z, vz = z0 - low * (3 * u * u - 2 * u ** 3), -low * (6 * u - 6 * u * u) / D
+        elif s < D + H:
+            z, vz = z0 - low, 0.0
+        else:
+            sp = min(s - D - H, P["tp"])
+            z, vz = z0 - low + 0.5 * P["a"] * sp * sp, P["a"] * sp
+        lean = min(1.0, max(0.0, (s - D) / (H + P["tp"])))  # lean in while pushing, not while sinking
+        w = normal_to_rotvec(P["n"]) * lean
+        zc = z + R.tau * vz  # lead the arm's smoothing
+        c = np.r_[g.c_home[:2], zc]
+        q = g.ik(g.target_T(c, w - R.err), P["q"], iters=4)
+        if np.all(np.isfinite(q)) and np.abs(q - P["q"]).max() < SAFE_STEP:
+            P["q"] = q
+        if s >= D + H + P["tp"]:  # at speed: hand over; the path planner's first command stops it (the brake)
+            t_rel = t + R.delay + 0.5 * R.tau
+            v, n = P["v"], P["n"]
+            p0 = np.r_[g.c_home[:2] + P["xy"], z0 - low + TOSS_PUSH + BALL_R]
+            plan = Plan(t_rel, np.r_[g.c_home[:2], z0 - low + TOSS_PUSH], n, v, LAUNCH_BRAKE, "launch",
+                        pred=(t_rel, p0, np.zeros(3), np.zeros(2), 0.0), want=v * n)
+            e.launched(t_rel, p0, v * n)
+            self._close(plan)
+            R.reset(P["q"])
+            self.last_hit, self.plan, self.top, self._toss = plan, None, 0.0, None
+            self.phase = PUMP if RHYTHM else RALLY
+            if RHYTHM:
+                self._pump = {"q": P["q"].copy(), "theta": None, "T": R_T0, "lean": np.zeros(2),
+                              "last_b": e.bounces[-1][0] if e.bounces else -1.0}
+        return P["q"].copy()
+
+    def _pump_step(self, t):
+        """One tick of the rhythm: joint targets for the bobbing, leaning face."""
+        e, g, P = self.est, self.geo, self._pump
+        T = P["T"]
+        w_ = 2 * math.pi / T
+        eh = float(np.clip(e.e_hat, 0.6, 0.95))
+        v_need = G * T / 2 * (1 - eh) / (1 + eh)  # paddle speed at impact for a steady bounce of period T
+        A = R_MARGIN * v_need / w_
+        att, lag = 1 / math.hypot(1.0, w_ * self.ref.tau), math.atan(w_ * self.ref.tau)
+        land = e.landing(t, self.z_hit) if e.mode == "fly" else None
+        if P["theta"] is None:  # first tick: put the paddle at the locking phase when the toss comes down
+            P["theta"] = math.acos(1 / R_MARGIN) - w_ * (land[0] - t) if land is not None else 0.0
+        P["theta"] += w_ * TICK
+        if e.bounces and e.bounces[-1][0] > P["last_b"]:
+            P["last_b"] = e.bounces[-1][0]
+            self.n_bounce += 1
+            P["T"] = min(R_T1, T + R_GROW * T)  # one period's worth of growth per bounce
+        if land is not None:  # lean for the coming impact: back to the middle, sideways speed cancelled
+            off = land[1][:2] - g.c_home[:2]
+            vxy = np.asarray(land[2][:2])
+            nxy = -(R_KX * 2 * off / ((1 + eh) * G * T * T) + R_KV * vxy / ((1 + eh) * G * T / 2)) - e.g / G
+            sn = float(np.linalg.norm(nxy))
+            if sn > math.sin(R_LEAN):
+                nxy *= math.sin(R_LEAN) / sn
+            P["lean"] = nxy
+        nxy = P["lean"]
+        n = np.array([nxy[0], nxy[1], math.sqrt(max(1 - nxy @ nxy, 0.0))])
+        z = self.z_hit + (A / att) * math.sin(P["theta"] + w_ * self.ref.delay + lag)
+        c = np.r_[g.c_home[:2], z]
+        q = g.ik(g.target_T(c, normal_to_rotvec(n) - self.ref.err), P["q"], iters=4)
+        if np.all(np.isfinite(q)) and np.abs(q - P["q"]).max() < SAFE_STEP:
+            P["q"] = q
+        x = e.now(t) if e.mode == "fly" else e.x
+        if self._lying(t, x):  # it died down to a roll: centre it again
+            e.landed(t)
+            self.phase, self.plan, self.still_since, self.why = CENTER, None, None, "lying"
+            self.ref.reset(P["q"])
+        return P["q"].copy()
 
     def _rally(self, t):
         e, g, r = self.est, self.geo, self.res
@@ -816,13 +1207,14 @@ class Bouncer:
 
     def _retime(self, t, x):
         p = self.plan
-        got = to_height(x[:3], x[3:], p.c[2] + BALL_R, self.est.drag)
+        got = to_height(x[:3], x[3:6], p.c[2] + BALL_R, self.est.drag, g=self.est.g)
         if got is None:
             return
         tau, pb, vb = got
         c0 = self.geo.c_home
         p.t = t + tau
-        p.c = np.r_[c0[:2] + np.clip(np.array(pb[:2]) - c0[:2], -REACH, REACH), p.c[2]]
+        if not RETIME_HOLD_XY:
+            p.c = np.r_[reach_to(c0, pb), p.c[2]]
 
     def _best_hit(self, t, x, land):
         """Try each hit height; keep the one where the paddle can push closest to the speed the hit needs."""
@@ -834,16 +1226,16 @@ class Bouncer:
             zz = self.z_hit + dz
             if locked and abs(self.plan.c[2] - zz) > 1e-6:
                 continue
-            got = to_height(x[:3], x[3:], zz + BALL_R, e.drag)
+            got = to_height(x[:3], x[3:6], zz + BALL_R, e.drag, g=e.g)
             if got is None:
                 continue
             tau, p, v = got
             p, v = np.array(p), np.array(v)
             left = tau - ref.delay - TICK
-            cxy = c0[:2] + np.clip(p[:2] - c0[:2], -REACH, REACH)
+            cxy = reach_to(c0, p)
             vz = math.sqrt(2 * G * max(r["h"] - dz, 0.05)) * (1 + DRAG * r["h"] * 0.7)  # a little extra for the air
             T = 2 * vz / G
-            want = np.r_[r["kappa"] * (c0[:2] - p[:2]) / T, vz]
+            want = np.r_[r["kappa"] * (c0[:2] - p[:2]) / T - 0.5 * e.g * T, vz]  # the sideways pull carries it the rest
             n, s_want = solve_hit(v, e.spin_now(t), want, e.e_hat, e.mu)
             n = rotvec_to_normal(normal_to_rotvec(n) + r["tilt"])
             s_want = float(np.clip(s_want * r["speed"], 0.0, S_MAX))
@@ -865,7 +1257,7 @@ class Bouncer:
         p, v = tuple(x[:3]), tuple(x[3:])
         z = self.z_hit + BALL_R
         for _ in range(400):
-            p1, v1 = fly(p, v, -0.002, self.est.drag)
+            p1, v1 = fly(p, v, -0.002, self.est.drag, self.est.g)
             if p1[2] <= z:
                 f = (p[2] - z) / max(p[2] - p1[2], 1e-12)
                 return np.array([a + f * (b - a) for a, b in zip(p, p1)]), np.array(v1)
@@ -889,8 +1281,34 @@ class Bouncer:
                 n = h.n
                 u_in, u_out = float(h.pred[2] @ n) - h.s, float(v_seen @ n) - h.s
                 self.est.learn_bounce(u_in, u_out)
+                if FACE_LEARN > 0:
+                    d = self._face_seen(h, v_seen)
+                    if d is not None:
+                        L["face_err_deg"] = [float(a) for a in np.degrees(d)]
+                        self.est.set_face_err(np.clip(self.est.face_err + FACE_LEARN * d, -FACE_MAX, FACE_MAX))
         aim = self.res["h"] if h.kind == "hit" else H_LAUNCH
         self.last_apex_err = apex - aim
+
+    def _face_seen(self, h, v_seen):
+        """The lean (wx, wy) that would have sent the ball off as it really went, minus the lean planned: how far the real
+        face is from where we think it is. Two Gauss-Newton steps on the impact model; None if the hit does not fit."""
+        v_in, s, e, mu = np.asarray(h.pred[2], float), h.s, self.est.e_hat, self.est.mu
+        w0 = normal_to_rotvec(h.n)
+        out = lambda w: impact(v_in, np.zeros(3), rotvec_to_normal(w), s * rotvec_to_normal(w), e, mu)[0]
+        w = w0.copy()
+        for _ in range(2):
+            r = np.asarray(v_seen, float) - out(w)
+            J = np.zeros((3, 2))
+            for k in range(2):
+                dw = np.zeros(2)
+                dw[k] = 1e-4
+                J[:, k] = (out(w + dw) - out(w)) / 1e-4
+            step = np.linalg.lstsq(J[:2], r[:2], rcond=None)[0]  # sideways only: the up speed also carries timing and bounciness
+            w = w + step
+        d = w - w0
+        if not np.all(np.isfinite(d)) or np.linalg.norm(d) > math.radians(6.0):
+            return None  # a wild one: a mis-seen ball, not the face
+        return np.clip(d, -math.radians(3.0), math.radians(3.0))
 
     def _lying(self, t, x):
         """Very small hops for a while: the ball is resting on the face."""

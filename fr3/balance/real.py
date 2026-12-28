@@ -46,6 +46,7 @@ FELL_S = 1.0  # s without the ball, after it was seen: it fell off, the run ends
 ON_S = 0.3  # s the ball must stay in view before it counts as arrived: a glimpse (a hand carrying it past, a bounce off)
 GAP_S = 0.2  # is not a ball on the paddle, and must not end the run as "fell off" (2026-12-06: two runs ended so)
 WAIT_S = 90.0  # s to wait for the first ball (dropped on by hand)
+EXPOSURE, GAIN = 800, 190  # 10 ms: what the ball's colours (out/fr3/cams/ball_colour.json) were measured at
 OUT = paths.ROOT / "out" / "fr3" / "balance" / "real"
 
 
@@ -134,7 +135,7 @@ def move_home(host, confirm, home_rad) -> None:
     """Straight joint path to home at 10 deg/s, checked in sim first (links kept 10 mm apart: home itself has two
     wrist links 12 mm apart). Refuses if the path is not clear."""
     from fr3.cams import calibrate as C
-    rig = C.RealRig(host, B.CAM_ID, "elp-a", 10.0)
+    rig = C.RealRig(host, B.cam_uid(), B.CAM, 10.0)
     q = rig.joints()
     if np.abs(np.degrees(q - home_rad)).max() <= 1.0:
         return
@@ -163,7 +164,7 @@ def load_policy(pid=POLICY):
 
 
 def main(argv=None) -> int:
-    from fr3.comms.client import STATE_NAMES, Client, Config, Limits, StateStream
+    from fr3.comms.client import STATE_NAMES, Client, CommsError, Config, Limits, StateStream
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--shadow", action="store_true", help="track and ask the policy; never move the arm")
@@ -199,6 +200,9 @@ def main(argv=None) -> int:
 
     # The camera and the tracker's slow first picture (about 0.25 s) before the client starts: once it streams, it
     # stops by itself after 0.5 s without a target (2026-12-06, the first live try).
+    # Set every run: bouncing leaves the camera at 5 ms, half as bright, too dark for these colours (2026-12-16).
+    from fr3.bounce.real import set_exposure
+    set_exposure(B.cam_uid(), EXPOSURE, GAIN)
     cam, _ = B._open(a.host)
     warm = B.Tracker(paddle, B.load_colours())
     for _ in range(3):
@@ -279,6 +283,8 @@ def main(argv=None) -> int:
                 status("waiting for a ball" if run.first_t is None else "balancing")
                 said = time.monotonic()
             time.sleep(max(0.0, TICK - (time.monotonic() - t0 - t)))
+    except CommsError as e:  # the client refused a target (keep-out guard) or stopped: the arm is braking already
+        why = f"controller: {c.fault if c is not None and c.fault else e}"
     except KeyboardInterrupt:
         why = "Ctrl-C"
     finally:

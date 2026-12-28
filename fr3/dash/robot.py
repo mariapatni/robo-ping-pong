@@ -27,6 +27,7 @@ def _name(m, kind, i) -> str:
 class Arm:
     def __init__(self, xml: Path | str, from_string: bool = False):
         self.m = mujoco.MjModel.from_xml_string(xml) if from_string else mujoco.MjModel.from_xml_path(str(xml))
+        self.xml = None if from_string else Path(xml).resolve()
         m = self.m
         hinges = [j for j in range(m.njnt) if m.jnt_type[j] == mujoco.mjtJoint.mjJNT_HINGE]
         named = {}

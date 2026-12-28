@@ -1,0 +1,37 @@
+{
+  "id": "fr3-wrist-2000-toss",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-14",
+  "title": "Letting the wrist reach 2000 deg/s2 still gives no level toss",
+  "status": "dead-end",
+  "kind": "sim",
+  "carries_over": "yes",
+  "why": "Best possible flick, measured arm smoothing: the ball never clears the paddle at 2000, under 1 mm at 4000. The caps tighten as the paddle rises.",
+  "options": [
+    {
+      "label": "Balance home, wrist 2000",
+      "verdict": "no",
+      "note": "7.2-8.3 m/s2, no hop"
+    },
+    {
+      "label": "Stretched pose [0,-155,-40,15,90,90]",
+      "verdict": "no",
+      "note": "wrist 2 at 24.9 cm, under the 25.4 cm floor; Camera B cannot see the ball"
+    },
+    {
+      "label": "Poses between, wrist 2000",
+      "verdict": "no",
+      "note": "no hop; Camera B near its frame edge"
+    },
+    {
+      "label": "Wrist 4000",
+      "verdict": "no",
+      "note": "0.7 mm clearance at best"
+    }
+  ],
+  "evidence": [
+    "out/fr3/bounce/toss-study"
+  ],
+  "replaces": null
+}

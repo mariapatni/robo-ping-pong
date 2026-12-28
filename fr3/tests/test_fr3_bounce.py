@@ -81,15 +81,43 @@ def test_filter_finds_a_falling_ball_with_a_perfect_camera(geo):
     assert np.linalg.norm(x[3:] - v) < 0.1
 
 
-def test_planner_tosses_and_hits_in_a_calm_world():
+def test_planner_tosses_and_hits_in_a_calm_world(monkeypatch):
+    """At the balance home, where we run (2026-12-09: at the old bounce home a stroke brings wrist 1 within 25 mm of the
+    table, which the keep-out guard refuses). The unclamped planner at its old 30 cm aim (Bounces 1-6; their frozen
+    copies keep it); Bounce 7's 40 cm aim inside the clamper is the next test."""
+    monkeypatch.setattr(core, "H_TARGET", 0.30)
+    monkeypatch.setattr(core, "H_SPAN", 0.12)
+    for k, v in {"S_MAX": 0.95, "LAUNCH_BRAKE": 1.4 * core.G, "HIT_BRAKE": 1.4 * core.G, "A_MAX": 14.0,
+                 "Z_GRID": (-0.08, -0.06, -0.04, -0.02, 0.0, 0.02, 0.04)}.items():
+        monkeypatch.setattr(core, k, v)
     hits = []
     for seed in range(4):
-        s = Sim(replace(CALM, seconds=15)).reset(seed=seed)
+        s = Sim(replace(CALM, seconds=15, home_deg=(0.0, -110.0, -115.0, 45.0, 90.0, 90.0))).reset(seed=seed)
         while s.run_until_decision():
             s.bot.decide(np.zeros(core.N_ACT))
         assert any(L["kind"] == "launch" for L in s.bot.log), "it never tossed"
         hits.append(s.bot.n_bounce)
     assert max(hits) >= 3
+
+
+def test_planner_alone_bounces_inside_the_clamper_and_its_height_knob_works():
+    """Bounce 7's planner inside the clamper (phase 1 world): it keeps bouncing, and aiming high (55 cm) bounces higher
+    than aiming low (25 cm)."""
+    from fr3.bounce.train import S1_FIXED
+    med = {}
+    for a0 in (-1.0, 1.0):
+        tops, hits = [], []
+        for seed in range(6_500_000, 6_500_016):  # 4 or 8 tries were too few to tell 40 cm from 25 (2026-12-14)
+            s = Sim(replace(S1_FIXED, seconds=20)).reset(seed=seed)
+            a = np.zeros(core.N_ACT)
+            a[0] = a0
+            while s.run_until_decision():
+                s.bot.decide(a)
+            hits.append(s.bot.n_bounce)
+            tops += [L["seen_apex"] for L in s.bot.log if L.get("seen_apex") is not None][1:]
+        med[a0] = float(np.median(tops))
+        assert max(hits) >= 2
+    assert core.H_TARGET == 0.40 and med[1.0] > med[-1.0] + 0.03, med
 
 
 def test_obs_and_actions_have_their_sizes():
@@ -101,13 +129,20 @@ def test_obs_and_actions_have_their_sizes():
     assert o.shape == (core.N_OBS,) and np.isfinite(r)
 
 
-def test_cost_parts_reward_height_and_punish_misses():
-    from fr3.bounce.env import bounce_cost
-    good = sum(bounce_cost(0.3, 0.0, 0.0, 0.0, 0.1, np.zeros(5)).values())
-    off = sum(bounce_cost(0.3, 0.06, 0.06, 0.03, 0.1, np.zeros(5)).values())
-    low = sum(bounce_cost(0.03, 0.0, 0.0, 0.0, 0.1, np.zeros(5)).values())
-    high = sum(bounce_cost(0.9, 0.0, 0.0, 0.0, 0.1, np.zeros(5)).values())
+def test_reward_pays_height_and_never_makes_a_bounce_worse_than_none():
+    from fr3.bounce.env import W, bounce_reward
+    z = np.zeros(5)
+    r = lambda *x: bounce_reward(*x)["r"]
+    good = r(0.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, z)
+    off = r(0.3, 0.06, 0.02, 0.2, 0.0, 0.05, 0.03, 0.06, z)
+    low = r(0.03, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, z)
+    high = r(0.9, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, z)
     assert good > off and good > low and good > high
+    worst = r(0.10, 1.0, 0.0, 5.0, 0.0, 5.0, 1.0, 1.0, np.ones(5))  # every flaw at its worst
+    assert worst > 0 and low == 0  # a real bounce is always worth something; a dribble is worth nothing, not less
+    assert W["drop"] > 0  # so dropping the ball is the only way to lose points (with lying down)
+    # bringing a stray ball back is credited: came in 10 cm out, sent to land 4 cm out
+    assert r(0.3, 0.04, 0.10, 0.1, 0.2, 0.0, 0.0, 0.0, z) > 0.95 * good
 
 
 def test_card_follows_the_rules():
@@ -137,3 +172,54 @@ def test_recorder_writes_every_kind_and_a_report(tmp_path):
     text = debuglog.report(tmp_path / "run")
     assert "frames" in text and "ticks" in text
     assert debuglog.picture(tmp_path / "run").exists()
+
+
+# -- Bounce 5 (2026-12-09): the balancer centres, the sim keeps the runner's limits --
+
+def test_hybrid_deploy_file_makes_bouncer_the_hybrid(tmp_path):
+    import importlib.util
+    from fr3.bounce import train as TR
+    f = tmp_path / "deploy.py"
+    f.write_text(TR.deploy_source({"centre": "balance3"}))
+    spec = importlib.util.spec_from_file_location("d5", f)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    assert m.Bouncer.__name__ == "Hybrid" and m.Bouncer.__mro__[1].__name__ == "Bouncer"
+    assert TR.deploy_source({}) == open(core.__file__).read()  # older cards: core.py alone, as before
+
+
+def test_balancer_centres_and_tosses_at_the_balance_home():
+    from fr3.bounce import hybrid as HY
+    from fr3.bounce import train as TR
+    bal = HY.load_balancer()
+    tossed = 0
+    for i in range(4):
+        s = Sim(replace(TR.R5, seconds=8.0), bouncer=lambda g, c, b=None: HY.Hybrid(g, c, b, balancer=bal)).reset(seed=i)
+        assert np.degrees(s.geo.home)[1] == pytest.approx(-110.0)
+        z = core.Zero()
+        while s.run_until_decision():
+            s.bot.decide(z(s.bot.obs(s.t)))
+        tossed += any(L["kind"] == "launch" for L in s.bot.log)
+    assert tossed >= 3
+
+
+def test_sim_clamps_targets_to_the_runners_box():
+    from fr3.bounce.sim import room_box
+    lo, hi = room_box((20.0, (22.0, 35.0), 35.0, 35.0, 30.0, 25.0))
+    assert lo[1] == 22.0 and hi[1] == 35.0 and lo[0] == hi[0] == 20.0
+    w = replace(CALM, seconds=0.2, room_deg=(1.0, 1.0, 1.0, 1.0, 1.0, 1.0))
+    s = Sim(w).reset(seed=1)
+    s.bot.tick = lambda t, q: s.geo.home + np.radians(30.0)  # asks far outside the box
+    for _ in range(10):
+        s.tick()
+    assert np.degrees(np.abs(s.arm.cmd - s.geo.home)).max() <= 1.0 + 1e-6
+
+
+def test_late_frames_arrive_late_and_kicks_change_the_bounce():
+    from fr3.bounce.sim import Frames
+    cam = core.Camera(1000.0, 640.0, 360.0, np.eye(3), np.array([0.0, 0.0, -1.0]))
+    f = Frames(cam, 0, 100.0, 0.02, 0.5, 0.3, 0.0, np.random.default_rng(0), trouble={"late_p": 0.5, "late_s": (0.1, 0.1)})
+    for k in range(200):
+        f.shoot(k * 0.01, np.zeros(3), np.eye(4))
+    late = np.array([a - t for t, a, _, _ in f.hist])
+    assert 0.3 < np.mean(late > 0.05) < 0.7 and late.max() == pytest.approx(0.12)

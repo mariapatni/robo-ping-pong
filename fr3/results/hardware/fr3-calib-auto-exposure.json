@@ -1,0 +1,18 @@
+{
+  "id": "fr3-calib-auto-exposure",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-09",
+  "title": "Calibration runs on auto exposure, then restores each camera",
+  "why": "Tags hold still while photographed, so smear and frame rate do not matter, and auto keeps them clear in any light. Ball tracking keeps its shortest fixed exposure: calibration puts each camera back afterwards, even if stopped.",
+  "status": "current",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {"label": "Auto during calibration, restore after", "verdict": "best", "note": "checked on Camera A: manual 800/190 -> auto -> manual 800/190"},
+    {"label": "Manual picked by hand per light", "verdict": "no", "note": "B failed overexposed at midday 12-06; settings re-picked three times"}
+  ],
+  "picture": null,
+  "evidence": ["fr3/cams/exposure.py", "fr3/cams/stereo_calib.py", "fr3/cams/calibrate.py", "fr3/tests/test_fr3_exposure.py", "out/fr3/cams/exposure/lab.json"],
+  "replaces": null
+}

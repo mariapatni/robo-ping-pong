@@ -82,6 +82,42 @@ def fingerprint(card: dict, scene: Path, base: Path | None = None) -> str:
     return h.hexdigest()
 
 
+BOUNCE_CHECK_S, BOUNCE_CHECK_HITS = 20.0, 3
+
+
+def bounce_check(card: dict) -> tuple:
+    """(ok, why, extras): one 20 s try in the real-rig sim world (two cameras where the newest two-camera calibration
+    puts them, the arm as measured), with the policy's own frozen controller. Passes if it tosses and hits 3 times
+    and no joint goes past the card's speed cap. Every target passes the keep-out guard (fr3/comms/guard.py), as the
+    real client would demand: a refused target fails the check. A policy with its own clamper is driven through the
+    limiter the real client gives it (the card's vel_deg_s and acc_deg_s2: fr3.bounce.real passes them on), not the
+    REAL world's guessed 150-180 deg/s arm, which the rig never is (user's OK 2026-12-19)."""
+    from dataclasses import replace as _replace
+    from fr3.bounce import train as BT
+    from fr3.bounce.evaluate import brain_for
+    from fr3.bounce.sim import Sim
+    brain, Bouncer = brain_for(card["id"])
+    cap = float((card.get("deploy") or {}).get("max_joint_speed_deg_s", MAX_SPEED_CAP))
+    home = tuple((card.get("deploy") or {}).get("home_deg") or BT.BOUNCE_HOME_DEG)  # Bounce 5 on: the balance home
+    dep, world = card.get("deploy") or {}, _replace(BT.REAL, seconds=BOUNCE_CHECK_S, home_deg=home)
+    if dep.get("clamp") and dep.get("vel_deg_s") and dep.get("acc_deg_s2"):
+        v, a = float(dep["vel_deg_s"]), float(dep["acc_deg_s2"])
+        if v > cap:
+            return False, f"the card asks the real limiter for {v:.0f} deg/s, over its {cap:.0f}", {}
+        world = _replace(world, vmax_deg=(v, v), acc_deg=(a, a))
+    s = Sim(world, bouncer=Bouncer).reset(seed=4_242)
+    while s.run_until_decision():
+        s.bot.decide(brain(s.bot.obs(s.t)))
+    fastest = float(np.degrees(s.max_joint_v))
+    if s.cause == "guard":
+        return False, f"the keep-out guard refused a target at {s.t:.1f} s: {s.guard_why}", {}
+    if fastest > cap + 1e-6:
+        return False, f"a joint went {fastest:.0f} deg/s, over its {cap:.0f}", {}
+    if s.bot.n_bounce < BOUNCE_CHECK_HITS:
+        return False, f"{s.bot.n_bounce} hits in {BOUNCE_CHECK_S:.0f} s ({s.cause or 'no toss'}), needs {BOUNCE_CHECK_HITS}", {}
+    return True, f"{s.bot.n_bounce} hits in {s.t:.0f} s of sim ({s.cause})", {"fastest_deg_s": round(fastest, 1)}
+
+
 def sim_check(card: dict, arm: Arm, base: Path | None = None, seconds: float = CHECK_S, camera=(1.2, 0.0, 0.8)) -> dict:
     """Run the policy for a few seconds in its own copy of the sim, no pictures."""
     t0 = time.time()
@@ -89,6 +125,9 @@ def sim_check(card: dict, arm: Arm, base: Path | None = None, seconds: float = C
     def result(ok, why, **n):
         return {"ok": ok, "why": why, "seconds": round(time.time() - t0, 2), **n}
     dep = card.get("deploy") or {}
+    if card.get("task") == "bounce":  # its own controller, cameras and ball: checked in its own sim (fr3.bounce)
+        ok, why, extra = bounce_check(card)
+        return result(ok, why, **extra)
     try:
         cap, rate = float(dep.get("max_joint_speed_deg_s", 0)), float(dep.get("rate_hz", 0))
     except (TypeError, ValueError):
@@ -102,6 +141,11 @@ def sim_check(card: dict, arm: Arm, base: Path | None = None, seconds: float = C
         arm.mount_for(dep)
         d = arm.fresh()
         lim = Limiter(arm, cap, arm.q(d))
+        from fr3.comms import guard as _G
+        guard = None
+        if card.get("robot") == "fr3" and getattr(arm, "xml", None) == _G.SCENE:  # the FR3 itself, not a test arm
+            guard = _G.shared()  # what the real client demands of every point (racket turned as it is bolted on)
+            guard.begin(np.degrees(arm.q(d)))
         cam = camera if dep.get("needs_calibration") else None
         ball, beats, answer, placed = None, None, None, False
         if dep.get("needs_ball"):  # time to glide home, then the ball goes on
@@ -132,6 +176,9 @@ def sim_check(card: dict, arm: Arm, base: Path | None = None, seconds: float = C
             cmd = lim.step(want, dt)
             if lim.fault:
                 return result(False, lim.fault)
+            why = guard.why(np.degrees(cmd)) if guard is not None else ""
+            if why:
+                return result(False, f"the keep-out guard would stop it at {t:.1f} s: {why}")
             arm.advance(d, dt, slow.step(cmd))
             if not np.isfinite(d.qpos).all():
                 return result(False, "the simulation blew up")

@@ -1,0 +1,37 @@
+{
+  "id": "fr3-level-stroke-limit",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-14",
+  "title": "At 120 deg/s, 1500 deg/s2 a level paddle cannot toss",
+  "status": "open",
+  "kind": "sim",
+  "carries_over": "yes",
+  "why": "Holding the face level, joint 4 turns 248 deg/s per 1 m/s up: at the caps 0.48 m/s and 6.1 m/s2. A resting ball leaves only above 9.8 m/s2. A steady 20 cm bounce needs ~0.16 m/s.",
+  "options": [
+    {
+      "label": "Balance home, face level",
+      "verdict": "no",
+      "note": "0.48 m/s, 6.1 m/s2"
+    },
+    {
+      "label": "Old bounce home",
+      "verdict": "no",
+      "note": "0.77 m/s, 9.6 m/s2"
+    },
+    {
+      "label": "Best level pose found (arm stretched, face 31 cm up)",
+      "verdict": "no",
+      "note": "9.6 m/s2, still under g"
+    },
+    {
+      "label": "Steady bounce, 20 cm, e 0.85",
+      "verdict": "ok",
+      "note": "needs ~0.16 m/s at impact: fits the caps"
+    }
+  ],
+  "evidence": [
+    "scratchpad jac.py / pose_search.py, 2026-12-14"
+  ],
+  "replaces": null
+}

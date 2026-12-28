@@ -68,3 +68,18 @@ def test_a_ball_off_the_paddle_is_not_reported(paddle):
     q = home_for(-90.0)
     img, _, _ = picture(paddle, q, (0.0, 0.25), ring=False)  # 25 cm away, in the plane
     assert B.Tracker(paddle).step(img, q)["px"] is None
+
+
+def test_camera_a_is_found_in_whatever_port_it_is(monkeypatch, tmp_path):
+    """2026-12-16: the old port's id was fixed here: no pictures, and a calibration from before the camera was moved."""
+    import json
+
+    from fr3.cams import ball as B
+    from fr3.cams import stereo_calib as S
+    monkeypatch.setattr(S, "present_uids", lambda: {"elp-a": "0x121000032e45234"})
+    assert B.cam_uid() == "0x121000032e45234"
+    for name, uid, ok in (("1-elp-a", "0x21000032e45234", True), ("2-elp-a", "0x121000032e45234", True),
+                          ("3-elp-a", "0x121000032e45234", False), ("4-elp-b", "0x24100032e45234", True)):
+        (tmp_path / f"{name}.json").write_text(json.dumps({"kind": "real", "result": {"pass": ok}, "settings": {"camera_id": uid}}))
+    monkeypatch.setattr(B, "CALIB", tmp_path)
+    assert B.newest_calibration().name == "2-elp-a.json"

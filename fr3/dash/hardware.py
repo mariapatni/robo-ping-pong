@@ -120,19 +120,20 @@ def arm_users(text: str, me: set[int]) -> list[dict]:
 
 
 def processes(text: str) -> list[dict]:
-    """`ps -axww -o pid=,command=` -> the fr3 programs and avcap helpers, with what they hold."""
+    """`ps -axww -o pid=,ppid=,command=` (or without ppid) -> the fr3 programs and avcap helpers, with what they hold.
+    An avcap helper whose parent is launchd (ppid 1) is an orphan: its program died without stopping it."""
     out = []
     for line in text.splitlines():
-        m = re.match(r"\s*(\d+)\s+(.*)", line)
+        m = re.match(r"\s*(\d+)\s+(?:(\d+)\s+)?(\D.*)", line)
         if not m:
             continue
-        pid, cmd = int(m.group(1)), m.group(2)
+        pid, ppid, cmd = int(m.group(1)), int(m.group(2)) if m.group(2) else None, m.group(3)
         if re.match(r"(\S*/)?(zsh|bash|sh|tmux)\b", cmd):  # a shell or tmux that only launched it: not a second program
             continue
         if "avcap" in cmd and "--list" not in cmd and "--modes" not in cmd:
             uid = UID_RE.search(cmd)
             if uid:
-                out.append({"pid": pid, "kind": "avcap", "uid": uid.group(1), "cmd": cmd})
+                out.append({"pid": pid, "kind": "orphan" if ppid == 1 else "avcap", "uid": uid.group(1), "cmd": cmd})
         elif "fr3.cams.stream" in cmd:
             only = re.search(r"--only\s+((?:elp-[a-z]\s*)+)", cmd)
             given = dict(re.findall(r"--uid[=\s]+(elp-[a-z])=(0x[0-9a-f]+)", cmd))
@@ -178,6 +179,10 @@ def camera_plan(present: list[str], procs: list[dict], new: set[str], busy: bool
             return "stop", s["pid"], f"{CAMS[gone[0]][0]} was unplugged: restarting the stream with the rest"
     if busy:
         return "none", None, "a real run has the camera"
+    for s in streams:  # opened by the id of a port the camera has left: it runs, and shows nothing (2026-12-16)
+        old = [c for c in s["cams"] if c in present and c in uids and s.get("uids", {}).get(c, uids[c]) != uids[c]]
+        if old:
+            return "stop", s["pid"], f"{CAMS[old[0]][0]} is in another USB port: restarting the stream"
     ready = present if ready is None else ready
     if streams:
         covered = {c for s in streams for c in s["cams"]}
@@ -198,6 +203,26 @@ def camera_plan(present: list[str], procs: list[dict], new: set[str], busy: bool
         return "none", None, "the stream was stopped by hand: plug the camera in again, or press Start"
     names = " and ".join(CAMS[c][0] for c in want)
     return "start", " ".join(want), f"{names} {'is' if len(want) == 1 else 'are'} plugged in"
+
+
+PS = ["ps", "-axww", "-o", "pid=,ppid=,command="]
+
+
+def clear_orphans(sh=None, procs: list[dict] | None = None) -> list[int]:
+    """Stop camera helpers left behind by a program that died (2026-12-20: a calibration that stopped on an error left
+    Camera B held, and the next calibration got no pictures from it). Nobody reads an orphan, so stopping it is safe.
+    Returns the pids stopped."""
+    if procs is None:
+        procs = processes((sh or _sh)(PS))
+    gone = []
+    for p in procs:
+        if p["kind"] == "orphan":
+            try:
+                os.kill(p["pid"], signal.SIGKILL)  # an old helper ignores SIGTERM while it waits for its camera
+                gone.append(p["pid"])
+            except OSError:
+                pass
+    return gone
 
 
 # -- the watcher ------------------------------------------------------------------------------------------------
@@ -225,12 +250,14 @@ class Watch:
     def __init__(self, busy=lambda: False, every=EVERY, sh=_sh, answers=_answers, start_stream=None, log=LOG):
         self.busy, self.every, self.sh, self.answers, self.log = busy, every, sh, answers, Path(log)
         self.start_stream = start_stream or self._start_stream
+        self.kill_orphans = lambda procs: clear_orphans(procs=procs)
         self._dev = None  # en9, found once and looked up again only when it goes missing
         self.robot = {"stage": "unknown", "text": "Looking for the robot", "since": time.time()}
         self.cams = {lab: {"present": False, "since": None} for lab in CAMS}
         self.new = set(CAMS)  # cameras already plugged in when the dashboard starts count as new
         self._at_start = {lab: True for lab in CAMS}  # ... and need no settling: they have been there a while
         self.tried: dict[str, float] = {}
+        self._asked: set[int] = set()  # streams asked to stop (Ctrl-C) once already
         self.stream = {"state": "unknown", "why": ""}
         self.events: list[dict] = []
         self.users: list[dict] = []
@@ -314,7 +341,14 @@ class Watch:
                     self.new.discard(lab)
         present = [lab for lab, c in self.cams.items() if c["present"]]
         settled = [lab for lab in present if self._at_start.get(lab) or now - self.cams[lab]["since"] >= SETTLE_S]
-        procs = processes(self.sh(["ps", "-axww", "-o", "pid=,command="]))
+        procs = processes(self.sh(PS))
+        if any(p["kind"] == "orphan" for p in procs):
+            freed = sorted({p["uid"] for p in procs if p["kind"] == "orphan"})
+            gone = self.kill_orphans(procs)
+            names = [CAMS[lab][0] for lab, u in self._uids().items() if u in freed and lab in CAMS]
+            self._event("camera freed", why=f"a helper left by a program that died held {' and '.join(names) or 'a camera'}",
+                        pids=gone)
+            procs = [p for p in procs if p["kind"] != "orphan"]
         new = {lab for lab in self.new if now - self.tried.get(lab, -1e9) >= RETRY_S}
         do, arg, why = camera_plan(present, procs, new, self.busy(), settled, self._uids())
         self._at_start = {}
@@ -332,7 +366,9 @@ class Watch:
                         self.new.add(lab)
                         self.tried.pop(lab, None)
             try:
-                os.kill(int(arg), signal.SIGINT)
+                # one started in the background ignores Ctrl-C (2026-12-09 to 12-16 one did, for a week): then SIGTERM
+                os.kill(int(arg), signal.SIGTERM if arg in self._asked else signal.SIGINT)
+                self._asked.add(arg)
             except OSError:
                 pass
         streaming = [p for p in procs if p["kind"] == "stream"]

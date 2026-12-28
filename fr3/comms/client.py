@@ -17,6 +17,10 @@ Stopping, in order of urgency:
   - any fault, stop, disable or mode flag from the controller: send nothing more,
     ServoMoveEnd
   - halt(): StopMotion now
+  - the keep-out guard (guard.py) on every point, before it is sent: the point, the step to it and the path the
+    arm would brake along must keep the arm and racket clear of themselves and the table. A point that fails is not
+    sent; the client brakes along the last path that passed (guard fault), and if a braking point fails too it
+    stops the controller (StopMotion). Targets that fail are refused in set_target. Nothing turns this off.
 This is software on a laptop. It is not a safety function; the e-stop is.
 """
 
@@ -32,6 +36,7 @@ from collections import deque
 from dataclasses import dataclass, field
 
 from . import wire
+from .guard import shared as _guard
 
 SOFT_LO = (-175, -265, -150, -265, -175, -175)     # FR3 user manual 4.0.1
 SOFT_HI = (175, 85, 150, 85, 175, 175)
@@ -72,7 +77,7 @@ class Limiter:
             q = self.q[j] + self.v[j] * dt
             if not L.lo[j] <= q <= L.hi[j]:
                 q = min(max(q, L.lo[j]), L.hi[j])
-                self.v[j] = (q - self.q[j]) / dt
+                self.v[j] = min(max((q - self.q[j]) / dt, -L.vel), L.vel)  # a start outside the box is no speed
             self.q[j] = q
         return list(self.q)
 
@@ -218,6 +223,8 @@ class Client:
         self.lateness: deque[float] = deque(maxlen=100_000)
         self.log: deque[tuple[float, list[float]]] = deque(maxlen=100_000)   # (perf_counter, point)
         self._n = 0
+        self.guard = _guard()  # always: no argument, config or subclass hook turns it off
+        self.guard_why = ""
         self._run = False
         self._thread = None
         self._sock = None
@@ -253,6 +260,8 @@ class Client:
                 raise CommsError(f"joints {out} are outside the limits; jog them in first")
             if max(abs(v) for v in self.state.latest[1]["actual_joint_vel"]) > 1.0:
                 raise CommsError("the arm is moving")
+        self.guard_why, self.guard_loosened = "", self.guard.begin(q)
+        if not self.dry:
             c = self.cfg
             # XML-RPC, not UDP: it returns an error code, and the Python SDK's UDP
             # version of this call drops the filter and gains.
@@ -269,6 +278,7 @@ class Client:
                 self._sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
                 self._sock.settimeout(0.05)
         self.lim = Limiter(q, self.cfg.limits)
+        self._brake_to = list(q)
         self.target, self.t_target = list(q), time.perf_counter()
         self._run = True
         self._thread = threading.Thread(target=self._loop, daemon=True)
@@ -281,6 +291,11 @@ class Client:
             raise ValueError("need six finite angles in degrees")
         if self.fault or not self._run:
             raise CommsError(self.fault or "not running")
+        why = self.guard.why(q)
+        if why:
+            self.guard_why = why
+            self.fault = f"guard: target refused: {why}"
+            raise CommsError(self.fault)
         self.target, self.t_target = q, time.perf_counter()
 
     def stop(self):
@@ -376,6 +391,42 @@ class Client:
             self._sock.sendall(frame)
             self._sock.recv(4096)
 
+    def _braking(self, dt):
+        """Where the limiter stops if it brakes from its present state, and every point it sends on the way
+        (the limiter itself, run ahead: box edges and its own braking curve included)."""
+        L = self.lim
+        sim = Limiter(L.q, L.lim)
+        sim.v = list(L.v)
+        to, path = sim.rest(), []
+        for _ in range(int(5.0 / dt)):
+            path.append(sim.step(to, dt))
+            if max(abs(v) for v in sim.v) < 1e-9:
+                break
+        return to, path
+
+    def _guarded_step(self, target, dt):
+        """The limiter's next point, if the guard passes it and the whole way the limiter would brake from it.
+        Else the point is not sent: brake to where the last passed point would have stopped (and fault).
+        None if a braking point fails too: stop the controller."""
+        L = self.lim
+        q0, v0 = list(L.q), list(L.v)
+        braking = self.fault or target is None
+        q = L.step(self._brake_to if braking else target, dt)
+        if braking:
+            if self.guard.segment_why(q0, q):
+                L.q, L.v = q0, [0.0] * 6
+                return None
+            return q
+        to, path = self._braking(dt)
+        why = self.guard.segment_why(q0, q) or self.guard.path_why(q, path)
+        if not why:
+            self._brake_to = to
+            return q
+        self.guard_why = self.guard_why or why
+        self.fault = f"guard: {why}"
+        L.q, L.v = q0, v0
+        return self._guarded_step(None, dt)
+
     def _loop(self):
         c, dt = self.cfg, self.cfg.period
         nxt = time.perf_counter() + dt
@@ -402,7 +453,9 @@ class Client:
                 age = now - self.t_target
                 if not self.fault and age > c.end_after:
                     self.fault = f"no target for {age:.2f} s"
-                if self.fault or age > c.hold_after:
+                if self.fault:
+                    target = None  # brake to the stop the guard checked
+                elif age > c.hold_after:
                     target = self.lim.rest()
                 else:
                     target = self.target
@@ -411,7 +464,12 @@ class Client:
                 if self.state and self.state.latest[1]["motion_queue_len"] > c.queue_max:
                     self.skipped += 1        # setpoint stands still, queue drains
                     continue
-                q = self.lim.step(target, dt)
+                q = self._guarded_step(target, dt)
+                if q is None:  # even braking would leave the clear space: the controller stops the arm itself
+                    self.hard = True
+                    if not self.dry:
+                        rpc_proxy(self.host, self.ports["xmlrpc"], 0.3).StopMotion()
+                    break
                 self._send(q)
                 self.sent += 1
                 self.log.append((now, q))
@@ -422,6 +480,8 @@ class Client:
                             break
         except (OSError, CommsError, xmlrpc.client.Error, http.client.HTTPException) as e:
             self.fault = self.fault or f"send failed: {e}"
+        except Exception as e:  # anything else (the guard included) ends the stream; never a silent thread death
+            self.fault = self.fault or f"stream stopped: {type(e).__name__}: {e}"
         finally:
             self._run = False
             if not self.dry:

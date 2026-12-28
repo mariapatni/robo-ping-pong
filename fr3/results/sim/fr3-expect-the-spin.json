@@ -1,0 +1,34 @@
+{
+  "id": "fr3-expect-the-spin",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-17",
+  "title": "Expecting the spin: 5 hits in 64% of tries, was 19%",
+  "status": "replaced",
+  "kind": "sim",
+  "carries_over": "unknown",
+  "why": "The sim now fails like the real arm: Bounce 8 gets a median of 3. On 210 tossed tries Bounce 9 gets a median of 6, and 34% reach 10 hits (Bounce 8: 7%). Not yet on the arm.",
+  "options": [
+    {
+      "label": "Bounce 9: tuned on the measured push",
+      "verdict": "ok",
+      "note": "64% reach 5 hits, 34% reach 10"
+    },
+    {
+      "label": "First tuning, no spin or look-ahead",
+      "verdict": "ok",
+      "note": "61% reach 5, 17% reach 10"
+    },
+    {
+      "label": "Bounce 8",
+      "verdict": "no",
+      "note": "19% reach 5 hits"
+    }
+  ],
+  "evidence": [
+    "out/fr3/bounce/pushfix/cmp2.py",
+    "out/fr3/bounce/pushfix/cmp2.json",
+    "out/fr3/bounce/pushfix/worlds.py"
+  ],
+  "replaces": "fr3-own-toss-bounce"
+}

@@ -1,0 +1,290 @@
+{
+  "id": "fr3-bounce7",
+  "name": "Bounce 7: gentle, base locked, clamped, five stages",
+  "task": "bounce",
+  "robot": "fr3",
+  "date": "2026-12-13",
+  "status": "deployable",
+  "parent": "fr3-bounce6",
+  "sample": false,
+  "one_line": "Bounces 16-24 in with the base locked, inside a clamper, learnt in five stages.",
+  "eli5": "First it learns to bounce a ball put down in the middle. Then from anywhere, then with blurry eyes, then with a slow arm, then with a ball that keeps drifting away and a shaking table. A clamper never lets it move too fast, near the table or into itself.",
+  "different": [
+    "Base locked; clamper: 120 deg/s, 1500 deg/s2, 10 in",
+    "Reward: middle landing, smooth, shoulder moves least",
+    "Five stages, each opened when the last works"
+  ],
+  "glossary": {
+    "Kalman filter": "a guesser that blends each new picture with where the ball should be by now",
+    "apex": "the top of the ball's flight",
+    "residual": "a small correction to a hand-written plan",
+    "restitution": "how bouncy: the speed after a bounce divided by the speed before"
+  },
+  "inputs": [
+    {
+      "name": "Resting or tossing",
+      "size": 1,
+      "unit": "0 or 1",
+      "from": "planner"
+    },
+    {
+      "name": "Where it will land",
+      "size": 2,
+      "unit": "fraction of 10 cm",
+      "from": "Kalman filter"
+    },
+    {
+      "name": "How fast it will arrive",
+      "size": 3,
+      "unit": "fraction of 3 m/s",
+      "from": "Kalman filter"
+    },
+    {
+      "name": "Time until it lands",
+      "size": 1,
+      "unit": "fraction of 0.5 s",
+      "from": "Kalman filter"
+    },
+    {
+      "name": "How unsure the guess is",
+      "size": 3,
+      "unit": "fraction of 2 cm, 20 ms",
+      "from": "Kalman filter"
+    },
+    {
+      "name": "Ball height now",
+      "size": 1,
+      "unit": "fraction of 30 cm",
+      "from": "Kalman filter"
+    },
+    {
+      "name": "Last landing miss",
+      "size": 2,
+      "unit": "fraction of 2 cm",
+      "from": "Kalman filter"
+    },
+    {
+      "name": "Last height miss",
+      "size": 1,
+      "unit": "fraction of 10 cm",
+      "from": "Kalman filter"
+    },
+    {
+      "name": "Bounciness learnt",
+      "size": 1,
+      "unit": "minus 0.84, over 0.1",
+      "from": "Kalman filter"
+    },
+    {
+      "name": "Paddle place and lean",
+      "size": 4,
+      "unit": "fraction of 10 cm, 0.3 rad",
+      "from": "planner"
+    },
+    {
+      "name": "Bounces so far",
+      "size": 1,
+      "unit": "fraction of 20",
+      "from": "planner"
+    },
+    {
+      "name": "Resting ball place",
+      "size": 2,
+      "unit": "fraction of 5 cm",
+      "from": "camera"
+    },
+    {
+      "name": "Its last answer",
+      "size": 5,
+      "unit": "-1 to 1",
+      "from": "policy"
+    },
+    {
+      "name": "Paddle sideways speed",
+      "size": 2,
+      "unit": "fraction of 0.3 m/s",
+      "from": "planner"
+    },
+    {
+      "name": "Gravity's sideways pull learnt",
+      "size": 2,
+      "unit": "fraction of 0.5 m/s2",
+      "from": "Kalman filter"
+    },
+    {
+      "name": "Paddle angle error learnt",
+      "size": 2,
+      "unit": "fraction of 0.05 rad",
+      "from": "planner"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "Aim height, pull to middle, lean x2, push speed",
+      "size": 5,
+      "unit": "-1 to 1",
+      "to": "hit planner"
+    }
+  ],
+  "flow": {
+    "nodes": [
+      {
+        "id": "cam",
+        "label": "Cameras",
+        "sub": "2 x 85 frames a second",
+        "kind": "sense"
+      },
+      {
+        "id": "kf",
+        "label": "Kalman filter",
+        "sub": "where and when it lands",
+        "kind": "sense"
+      },
+      {
+        "id": "net",
+        "label": "Policy",
+        "sub": "once per bounce",
+        "kind": "think"
+      },
+      {
+        "id": "plan",
+        "label": "Hit planner",
+        "sub": "base locked",
+        "kind": "think"
+      },
+      {
+        "id": "clamp",
+        "label": "Clamper",
+        "sub": "every 10 ms",
+        "kind": "guard"
+      },
+      {
+        "id": "guard",
+        "label": "Keep-out guard",
+        "sub": "10 mm",
+        "kind": "guard"
+      },
+      {
+        "id": "arm",
+        "label": "FR3 arm",
+        "sub": "balance home",
+        "kind": "act"
+      }
+    ],
+    "edges": [
+      {
+        "from": "cam",
+        "to": "kf",
+        "label": "ball pixel and size"
+      },
+      {
+        "from": "kf",
+        "to": "net",
+        "label": "landing guess"
+      },
+      {
+        "from": "net",
+        "to": "plan",
+        "label": "5 corrections"
+      },
+      {
+        "from": "plan",
+        "to": "clamp",
+        "label": "joint targets"
+      },
+      {
+        "from": "clamp",
+        "to": "guard",
+        "label": "clamped targets"
+      },
+      {
+        "from": "guard",
+        "to": "arm",
+        "label": "safe targets"
+      },
+      {
+        "from": "arm",
+        "to": "kf",
+        "label": "paddle pose"
+      }
+    ]
+  },
+  "network": [
+    {
+      "label": "Input",
+      "size": 33
+    },
+    {
+      "label": "Hidden",
+      "size": 64,
+      "act": "tanh"
+    },
+    {
+      "label": "Hidden",
+      "size": 64,
+      "act": "tanh"
+    },
+    {
+      "label": "Output",
+      "size": 5
+    }
+  ],
+  "training": {
+    "algo": "PPO",
+    "steps": 0,
+    "loss_label": "Training loss",
+    "score_label": "Mean hits per 30 s try in the current stage's world (stage n scores 1000 n + hits)"
+  },
+  "deploy": {
+    "entry": "deploy:make",
+    "weights": "weights.npz",
+    "rate_hz": 100,
+    "needs_calibration": true,
+    "needs_ball": true,
+    "max_joint_speed_deg_s": 180,
+    "targets": [
+      "sim"
+    ],
+    "home_deg": [
+      0.0,
+      -110.0,
+      -115.0,
+      45.0,
+      90.0,
+      90.0
+    ],
+    "mount_deg": -90.0,
+    "cameras": 2,
+    "room_deg": [
+      20.0,
+      [
+        22.0,
+        35.0
+      ],
+      35.0,
+      35.0,
+      30.0,
+      25.0
+    ],
+    "track_deg": 25.0,
+    "real_entry": "fr3.bounce.real",
+    "lock_joint": 0,
+    "clamp": {
+      "vmax_deg_s": 120,
+      "amax_deg_s2": 1500,
+      "table_cm": 25.4,
+      "self_mm": 20,
+      "soft_walls": "room_deg"
+    }
+  },
+  "world": "b7-ladder",
+  "results": [
+    {
+      "label": "Asked once per bounce, about every",
+      "value": 0.6,
+      "unit": "s",
+      "kind": "spec"
+    }
+  ],
+  "centre": "balance3"
+}

@@ -1,0 +1,33 @@
+{
+  "robot": "fr3",
+  "date": "2026-12-19",
+  "status": "current",
+  "carries_over": "no",
+  "replaces": null,
+  "id": "fr3-rally-limits",
+  "area": "sim",
+  "kind": "sim",
+  "title": "A rally needs more acceleration, not more speed",
+  "why": "Same partly tuned swing, about 1,060 practice shots each. The person is a guess, nobody's shots are recorded yet, so compare the rows rather than trust the levels.",
+  "options": [
+    {
+      "label": "120 deg/s, 1500 deg/s2",
+      "verdict": "ok",
+      "note": "83.9% of fair shots come back playable; proven on the arm in Bounce 11"
+    },
+    {
+      "label": "180 deg/s, 1500 deg/s2",
+      "verdict": "no",
+      "note": "83.0%: no gain"
+    },
+    {
+      "label": "120 deg/s, 2500 deg/s2",
+      "verdict": "best",
+      "note": "87.6% in sim only; not tried on the arm, not proposed for it"
+    }
+  ],
+  "evidence": [
+    "fr3/rally/sim.py",
+    "fr3/rally/tune.py"
+  ]
+}

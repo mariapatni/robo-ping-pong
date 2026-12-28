@@ -58,7 +58,10 @@ def card(pid: str) -> dict:
             {"name": "Paddle place and lean", "size": 4, "unit": "fraction of 10 cm, 0.3 rad", "from": "planner"},
             {"name": "Bounces so far", "size": 1, "unit": "fraction of 20", "from": "planner"},
             {"name": "Resting ball place", "size": 2, "unit": "fraction of 5 cm", "from": "camera"},
-            {"name": "Its last answer", "size": 5, "unit": "-1 to 1", "from": "policy"}],
+            {"name": "Its last answer", "size": 5, "unit": "-1 to 1", "from": "policy"}] + ([
+            {"name": "Paddle sideways speed", "size": 2, "unit": "fraction of 0.3 m/s", "from": "planner"},
+            {"name": "Gravity's sideways pull learnt", "size": 2, "unit": "fraction of 0.5 m/s2", "from": "Kalman filter"},
+            {"name": "Paddle angle error learnt", "size": 2, "unit": "fraction of 0.05 rad", "from": "planner"}] if core.N_OBS > 27 else []),
         "outputs": [{"name": "Aim height, pull to middle, lean x2, push speed", "size": 5, "unit": "-1 to 1", "to": "hit planner"}],
         "flow": {
             "nodes": [{"id": "cam", "label": "Cameras" if two else "Camera A", "sub": "85 frames a second", "kind": "sense"},

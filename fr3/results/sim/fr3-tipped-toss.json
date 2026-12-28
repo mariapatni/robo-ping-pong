@@ -1,0 +1,42 @@
+{
+  "id": "fr3-tipped-toss",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-15",
+  "title": "Letting the paddle tip 3 deg gives a toss inside today's caps",
+  "status": "open",
+  "kind": "sim",
+  "carries_over": "unknown",
+  "why": "The ball leaves at 0.95 m/s and clears the paddle by 33 mm for 0.16 s at 120 deg/s, 1500 deg/s2. It lands 37 mm off centre. Extra wrist or elbow acceleration adds only millimetres.",
+  "options": [
+    {
+      "label": "Today's caps, tip up to 3 deg",
+      "verdict": "ok",
+      "note": "33 mm; 20 mm if the arm smooths 55 ms instead of 43"
+    },
+    {
+      "label": "Wrist 2500",
+      "verdict": "ok",
+      "note": "37 mm"
+    },
+    {
+      "label": "Elbow 2000",
+      "verdict": "ok",
+      "note": "41 mm"
+    },
+    {
+      "label": "Every joint 2500",
+      "verdict": "ok",
+      "note": "65 mm, works the shoulder"
+    },
+    {
+      "label": "Perfectly level",
+      "verdict": "no",
+      "note": "the ball never leaves"
+    }
+  ],
+  "evidence": [
+    "out/fr3/bounce/toss-study"
+  ],
+  "replaces": null
+}

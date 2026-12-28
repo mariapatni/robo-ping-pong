@@ -1,0 +1,19 @@
+{
+  "id": "fr3-two-camera-calib-2",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "Both cameras pass together once Camera B's exposure is fixed",
+  "why": "Camera B on auto blew the tag's white out, so its corners wandered. At a fixed 3.75 ms (setting 300, gain 128) both pass, and where both see the tag their lines of sight pass 0.3 mm apart.",
+  "status": "replaced",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {"label": "B fixed 3.75 ms, gain 128", "verdict": "best", "note": "B 0.80 px / 1.0 mm held out; A 1.04 px / 1.5 mm; ray gap 0.3 mm median, worst 1.0"},
+    {"label": "B on auto exposure", "verdict": "no", "note": "B 2.56 px / 3.7 mm; tag white clipped at 255"},
+    {"label": "B fixed 5.6 ms", "verdict": "ok", "note": "brighter; 0.35% of the picture blown out"}
+  ],
+  "picture": null,
+  "evidence": ["fr3/cams/stereo_calib.py", "fr3/calibration/20261206-131503-elp-a.json", "fr3/calibration/20261206-131503-elp-b.json", "fr3/cams/uvcctl.swift"],
+  "replaces": "fr3-two-camera-calib"
+}

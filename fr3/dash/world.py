@@ -25,7 +25,7 @@ from fr3.balance.beats import Beats
 
 from fr3.sim import spec as S
 
-from . import calib, hardware, paths, realrun, runtime
+from . import calib, hardware, paths, realcal, realrun, runtime
 from .paths import read_json, write_json
 from .robot import Arm, Limiter
 
@@ -50,6 +50,8 @@ DEFAULT_SETTINGS = {"family": "STag", "id": S.HOLDER_TAG_ID, "size_mm": S.HOLDER
 BALL_NOISE, BALL_LATE = 0.001, 3  # m (one sigma) and control steps: how well and how late the sim's cameras see the ball
 BALL_BACK_S = 1.5  # a dropped ball is put back after this long, as a person would
 BALL_START, BALL_PUSH = 0.02, 0.10  # m from the centre, m/s
+REAL_CAL_TEXT = {"robot": "Robot connected, no fault", "cameras": "Cameras plugged in",
+                 "free": "Nothing else is using the arm", "person": "Someone is at the e-stop"}
 GATE_TEXT = {"calibrated": "Calibrated this session", "still": "Camera has not moved since",
              "sim": "Passed its sim check", "robot": "Robot connected, no fault",
              "person": "Someone is at the e-stop", "runner": "Has a real runner and debug recorder"}
@@ -146,10 +148,13 @@ class World:
         self._checks: dict[str, dict] = {}
         self._checking: set[str] = set()
         self.policy = None  # the running one
+        self.simbounce = realrun.SimBounce()  # a bounce policy in its own sim
         self.last_run = None
         self.real, self._robot = realrun.RealRun(), None
+        # The real cameras' calibration (fr3/dash/realcal.py): never at the same time as a real policy run.
+        self.realcal = realcal.RealCal(busy=lambda: self.real.running or self.real.taking, on_end=self._stream_back)
         # Notices the robot and cameras coming and going (fr3/dash/hardware.py). Started by the server, not by tests.
-        self.hw = hardware.Watch(busy=lambda: self.real.running or self.real.taking)
+        self.hw = hardware.Watch(busy=lambda: self.real.running or self.real.taking or self.realcal.running or self.realcal.taking)
         self.job = None  # the calibration generator
         self.render_fault = ""
         self.settings = {**DEFAULT_SETTINGS, **self._last_settings()}
@@ -164,6 +169,7 @@ class World:
 
     def close(self):
         self._stop.set()
+        self.simbounce.stop("The dashboard closed")
         if self.thread.is_alive():
             self.thread.join(timeout=5)
 
@@ -310,9 +316,15 @@ class World:
             self._void(f"The camera moved ({mm:.0f} mm, {deg:.1f}°)")
         self.call(go)
 
-    def calibrate(self, target: str = "sim"):
+    def calibrate(self, target: str = "sim", person: bool = False, find: bool = False):
+        if target == "real":
+            bad = [r for r in self.real_calibration_checklist(person) if not r["ok"]]
+            if bad:
+                raise PermissionError("; ".join(f"{r['text']}: {r['why'] or 'no'}" for r in bad))
+            self.realcal.start(self.hw._uids(), find=bool(find))  # both cameras if both are in, else the one
+            return
         if target != "sim":
-            raise PermissionError("the real robot is not connected")
+            raise ValueError("target is sim or real")
 
         def go():
             if self.arm is None:
@@ -329,6 +341,10 @@ class World:
         self.call(go)
 
     def cancel_calibration(self):
+        if self.realcal.running:
+            self.realcal.stop()  # Ctrl-C: the arm stops, the cameras get their exposure back
+            return
+
         def go():
             if self.cal["status"] == "running":
                 self.job = None
@@ -351,6 +367,8 @@ class World:
                         "fastest_deg_s": c.get("fastest_deg_s")}
             if key in self._checking:
                 return {"state": "running", "why": "checking"}
+            if self.real.running:  # a check is 20 s of sim: not while the arm needs the Mac
+                return {"state": "waiting", "why": "Not checked while the real arm is running"}
             self._checking.add(key)
 
         def run():
@@ -367,16 +385,23 @@ class World:
     @property
     def robot(self) -> realrun.Robot:
         if self._robot is None:
-            self._robot = realrun.Robot(busy=lambda: self.real.running, watch=self.hw)
+            self._robot = realrun.Robot(busy=lambda: self.real.running or self.realcal.running, watch=self.hw)
         return self._robot
 
     def _real_checklist(self, card: dict, person: bool) -> list[dict]:
         """For the real arm: a passing real calibration of Camera A, the sim check, the robot, the person."""
-        dep, chk, cal = card.get("deploy") or {}, self.check_policy(card), realrun.real_calibration()
+        dep, chk = card.get("deploy") or {}, self.check_policy(card)
         rb = self.robot
+        if card.get("task") == "bounce":  # both cameras: the newest two-camera calibration, both halves passed
+            stereo = realrun.stereo_calibration()
+            cal_row = {"key": "calibrated", "ok": stereo is not None, "needed": bool(dep.get("needs_calibration")),
+                       "why": f"Two-camera calibration {stereo}" if stereo else "No passing two-camera calibration"}
+        else:
+            cal = realrun.real_calibration()
+            cal_row = {"key": "calibrated", "ok": cal is not None, "needed": bool(dep.get("needs_calibration")),
+                       "why": f"Real calibration {cal.stem}" if cal else "No passing real calibration of Camera A"}
         rows = [
-            {"key": "calibrated", "ok": cal is not None, "needed": bool(dep.get("needs_calibration")),
-             "why": f"Real calibration {cal.stem}" if cal else "No passing real calibration of Camera A"},
+            cal_row,
             {"key": "still", "ok": False, "needed": False, "why": "Not watched on the real camera yet: if it moved, calibrate again"},
             {"key": "sim", "ok": chk["state"] == "pass", "needed": True, "state": chk["state"], "why": chk["why"]},
             {"key": "robot", "ok": rb.ok, "needed": True, "why": rb.text()},
@@ -388,9 +413,25 @@ class World:
             r["text"] = GATE_TEXT[r["key"]]
         return rows
 
+    def real_calibration_checklist(self, person: bool) -> list[dict]:
+        """Before the real arm moves for a calibration: robot, cameras, nothing else on the arm, a person."""
+        cams = self.hw._uids()
+        names = " and ".join(realcal.LABELS.get(k, k) for k in cams)
+        rb = self.robot
+        rows = [
+            {"key": "robot", "ok": self.realcal.running or rb.ok, "why": rb.text()},
+            {"key": "cameras", "ok": bool(cams), "why": (names + (" together" if len(cams) > 1 else " alone")) if cams else "No camera plugged in"},
+            {"key": "free", "ok": not (self.real.running or self.realcal.running),
+             "why": "A policy is running on the real arm" if self.real.running else "A calibration is going" if self.realcal.running else ""},
+            {"key": "person", "ok": bool(person), "why": "" if person else "Tick when someone is there"},
+        ]
+        for r in rows:
+            r["text"] = REAL_CAL_TEXT[r["key"]]
+        return rows
+
     def checklist(self, card: dict, target: str, person: bool) -> list[dict]:
         dep = card.get("deploy") or {}
-        need = bool(dep.get("needs_calibration"))
+        need = bool(dep.get("needs_calibration")) and card.get("task") != "bounce"  # its own sim has its own cameras
         real = target == "real"
         if real:
             return self._real_checklist(card, person)
@@ -409,7 +450,7 @@ class World:
             rows[0].update(ok=False, why=self.cal["why"])
         return rows
 
-    def deploy(self, card: dict, target: str, person: bool = False, wait_check: float = 20.0):
+    def deploy(self, card: dict, target: str, person: bool = False, wait_check: float = 20.0, endless: bool = False):
         """Run a policy, if every rule allows it. Raises PermissionError with the reason."""
         if card is None or card.get("status") != "deployable":
             raise PermissionError("this policy is not deployable")
@@ -424,10 +465,22 @@ class World:
         if target == "real":
             if self.policy:
                 raise PermissionError("stop the sim policy first")
-            if self.cal["status"] == "running":
+            self.simbounce.stop("A real run started")  # it takes most of a core: the real loop needs the Mac
+            if self.cal["status"] == "running" or self.realcal.running:
                 raise PermissionError("calibration is running")
-            self.real.start(card)  # the runner goes home, waits for a ball, balances, stops; at most 2 minutes
+            if endless:
+                self.real.start(card, endless=True)  # no time limit (fr3/dash/longest.py)
+            else:
+                self.real.start(card)  # the runner goes home, waits for a ball, balances, stops; at most 2 minutes
             return
+        if self.real.running:
+            raise PermissionError("a real run is going: the Mac is kept free for it")
+        if card.get("task") == "bounce":
+            if self.policy:
+                self.call(lambda: self._end_policy("Replaced") if self.policy else None)
+            self.simbounce.start(card)
+            return
+        self.simbounce.stop("Replaced")
         policy = runtime.load(card, self.policies_dir)
 
         def go():
@@ -459,10 +512,18 @@ class World:
             self.last_run = None
         self.call(go)
 
+    def _stream_back(self):
+        """After a real calibration: the picture stream again, every camera that is in."""
+        try:
+            self.hw.start_now()
+        except ValueError:
+            pass  # no camera left plugged in
+
     def stop_policy(self, why="Stopped by you"):
         if self.real.running:
             self.real.stop()
             return
+        self.simbounce.stop(why)
         self.call(lambda: self._end_policy(why) if self.policy else None)
 
     def _end_policy(self, why):
@@ -548,10 +609,11 @@ class World:
             "hardware": self.hw.view(),
             "calibration": {**self.cal, "settings": self.settings, "camera_moves": self.camera_moves,
                             "pass_px": calib.PASS_PX, "pass_mm": calib.PASS_MM, "noise_px": NOISE_PX},
-            "policy": self.real.state() if self.real.running else None if p is None else {
+            "real_calibration": {**self.realcal.state(), "checklist": self.real_calibration_checklist(False)},
+            "policy": self.real.state() if self.real.running else self.simbounce.state() if self.simbounce.running else None if p is None else {
                 "id": p["id"], "name": p["name"], "seconds": round(p["t"], 1), "target": p["target"],
                 "beats": p["beats"].state() if p["beats"] else None, "ball": self._ball_state(p)},
-            "last_run": max([r for r in (self.last_run, self.real.last) if r], key=lambda r: r.get("ended", 0), default=None),
+            "last_run": max([r for r in (self.last_run, self.real.last, self.simbounce.last) if r], key=lambda r: r.get("ended", 0), default=None),
             "joints_deg": None if a is None else [round(float(x), 1) for x in np.degrees(a.q())],
             "mounts": MOUNTS, "families": list(FAMILIES), "render_fault": self.render_fault,
         }

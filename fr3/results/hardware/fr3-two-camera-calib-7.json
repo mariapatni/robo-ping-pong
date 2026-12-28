@@ -1,0 +1,18 @@
+{
+  "id": "fr3-two-camera-calib-7",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-07",
+  "title": "Camera B turned and moved; recalibrated, both pass",
+  "why": "The user turned Camera B, which also moved about 29 cm. The live run failed B: its find step guessed B 1.5 m away, and the solve settled there. Re-solving the saved pictures from their own estimate passed.",
+  "status": "current",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {"label": "Re-solve saved views", "verdict": "best", "note": "A 0.56 px / 0.7 mm, B 0.44 px / 0.6 mm held out, B f 1063 px; ray gap 0.2 mm median, worst 1.1"},
+    {"label": "Live solve from the find guess", "verdict": "no", "note": "B f 225 px, 56 px miss; solve_all now also starts from the pictures' estimate and keeps the better"}
+  ],
+  "picture": null,
+  "evidence": ["fr3/cams/stereo_calib.py", "fr3/calibration/20261207-222126-elp-a.json", "fr3/calibration/20261207-222126-elp-b.json", "out/fr3/cams/calib/20261207-222126-stereo"],
+  "replaces": "fr3-two-camera-calib-6"
+}

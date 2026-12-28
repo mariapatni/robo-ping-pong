@@ -56,6 +56,15 @@ if args.count == 3 && args[1] == "--modes" {
 guard args.count == 5, let W = Int32(args[2]), let H = Int32(args[3]), let FPS = Double(args[4]) else {
     err("usage: avcap --list | --modes <id> | <id> <width> <height> <fps>"); exit(2)
 }
+// Quit when the program that started us is gone (crashed, killed, or quit without stopping us): an orphan helper keeps
+// the camera, and every later program gets no pictures from it (2026-12-20: a calibration that stopped on an error
+// left Camera B held, so the next one stopped too). Checked twice a second, from before the camera opens.
+let parentPid = getppid()
+let parentWatch = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "parent"))
+parentWatch.schedule(deadline: .now() + 0.5, repeating: 0.5)
+parentWatch.setEventHandler { if getppid() != parentPid { exit(0) } }
+parentWatch.resume()
+
 let cam = device(args[1])
 
 // The mode: this size, and the frame-rate range closest to the asked rate.

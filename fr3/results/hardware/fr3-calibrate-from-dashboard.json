@@ -1,0 +1,18 @@
+{
+  "id": "fr3-calibrate-from-dashboard",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-09",
+  "title": "Real calibration now starts from the dashboard's Calibrate drawer",
+  "why": "The button only ever ran the sim calibration and refused the real arm. It now runs the same programs as the terminal, after the robot, cameras, free arm and e-stop checks.",
+  "status": "current",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {"label": "Dashboard runs the terminal programs", "verdict": "best", "note": "both cameras: stereo_calib; one: calibrate; Stop sends Ctrl-C; stream comes back after"},
+    {"label": "Terminal only", "verdict": "no", "note": "how every real calibration ran until 12-09"}
+  ],
+  "picture": null,
+  "evidence": ["fr3/dash/realcal.py", "fr3/dash/world.py", "fr3/dash/static/live.js", "fr3/tests/test_fr3_realcal.py"],
+  "replaces": null
+}

@@ -1,0 +1,18 @@
+{
+  "id": "fr3-ball-two-camera-gap-3",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "Still ball, evening light: the two cameras agree within 2 mm",
+  "why": "In dim light the ball network's centre slides to the ball's edge (11 mm gap). Taking the centre of the ball's own bright pixels around the network's guess brings it to 2.0 mm, 0.7 px per camera.",
+  "status": "current",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {"label": "Network guess, centre refined", "verdict": "best", "note": "ray gap 2.0 mm median, 2.9 worst, 194 pairs"},
+    {"label": "Network centre alone", "verdict": "no", "note": "evening: 11 mm median, radius 8-10 px for a 14 px ball"}
+  ],
+  "picture": null,
+  "evidence": ["fr3/cams/ball_agree.py", "out/fr3/cams/ball_agree/20261206-185935/result.json", "out/fr3/cams/ball_agree/20261206-185834/result.json", "fr3/calibration/20261206-182437-elp-a.json"],
+  "replaces": "fr3-ball-two-camera-gap-2"
+}

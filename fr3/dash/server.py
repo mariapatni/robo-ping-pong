@@ -21,7 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import cards, check, paths, results, training
+from . import cards, check, longest, paths, results, training
 from .world import SIZES, World
 
 MAX_BODY = 64 * 1024
@@ -34,6 +34,7 @@ CSP = "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     world: World = None  # set by make_server
+    longest: longest.Longest = None
 
     def log_message(self, *a):
         pass
@@ -112,6 +113,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"markdown": paths.RULES.read_text()})
             if path == "/api/check":
                 return self._json(check.run(sim_result=self.world.check_policy))
+            if path == "/api/longest":
+                return self._json(self.longest.view(query.get("person", ["0"])[0] == "1"))
+            if path == "/api/longest/arcs":
+                d = longest.replay(query.get("run", [""])[0])
+                return self._json(d) if d is not None else self._no(404, "no such run")
             if path == "/api/checklist":
                 return self._checklist(query)
             m = re.fullmatch(r"/stream/([a-z0-9\-]+)/(main|thumb)\.jpg", path)
@@ -264,11 +270,12 @@ class Handler(BaseHTTPRequestHandler):
             routes = {
                 "/api/session": lambda: w.new_session(),
                 "/api/settings": lambda: w.set_settings(body),
-                "/api/calibrate": lambda: w.calibrate(str(body.get("target", "sim"))),
+                "/api/calibrate": lambda: w.calibrate(str(body.get("target", "sim")), body.get("person") is True, body.get("find") is True),
                 "/api/calibrate/stop": lambda: w.cancel_calibration(),
                 "/api/move-camera": lambda: w.move_camera(),
                 "/api/deploy": lambda: w.deploy(self._card(body.get("id")), str(body.get("target", "sim")),
                                                 body.get("person") is True),
+                "/api/longest": lambda: self.longest.start(body.get("person") is True),
                 "/api/stop": lambda: w.stop_policy(),
                 "/api/ball": lambda: w.ball(str(body.get("do"))),
                 "/api/camera/start": lambda: w.hw.start_now(),
@@ -296,7 +303,7 @@ class Server(ThreadingHTTPServer):
 
 
 def make_server(port: int, world: World) -> Server:
-    handler = type("BoundHandler", (Handler,), {"world": world})
+    handler = type("BoundHandler", (Handler,), {"world": world, "longest": longest.Longest(world, Handler._card)})
     return Server(("127.0.0.1", port), handler)
 
 

@@ -101,3 +101,28 @@ def test_runner_records_every_frame_and_beat(setup, tmp_path):
     assert s["frames"] == 100 and s["beats"] == 20
     assert len((tmp_path / "run" / "beats.jsonl").read_text().splitlines()) >= 20
     assert len(list((tmp_path / "run" / "pictures").glob("*.jpg"))) >= 15
+
+
+def test_a_glimpse_of_the_ball_does_not_start_or_end_the_run(setup):
+    """2026-12-06: six frames of a ball going past (0.06 s) counted as balancing, then as "fell off"."""
+    pol, paddle = setup
+    home = np.asarray(pol.home)
+    on, off = picture(paddle, home, (0.0, 0.0))[0], picture(paddle, home, (0, 0.5), ring=False)[0]
+    k = [0]
+
+    def frame():
+        k[0] += 1
+        t = k[0] * real.TICK
+        return k[0], (on if 1.0 <= t < 1.1 or t >= 4.0 else off)  # a 0.1 s glimpse at 1 s; dropped on at 4 s
+    r = real.Runner(pol, paddle, frame, lambda: (home.copy(), np.zeros(6)), None, 0.05, B.Colours())
+    pol.reset(r.obs(0.0, home, np.zeros(6)))
+    t, why = 0.0, ""
+    while t < 3.5 and not why:
+        why = r.step(t)
+        t += real.TICK
+    assert why == "" and r.first_t is None  # still waiting
+    while t < 6.0 and not why:
+        why = r.step(t)
+        t += real.TICK
+    assert why == "" and r.first_t is not None and 3.95 < r.first_t < 4.1  # counted from the first sighting
+    assert 1.8 < r.kept() < 2.1

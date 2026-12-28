@@ -123,6 +123,7 @@ def main(argv=None) -> int:
     p.add_argument("--noise-tries", type=int, default=48)
     p.add_argument("--stereo", action="store_true", help="also with a second camera")
     p.add_argument("--wide", action="store_true", help="also in a world 1.6 times wilder (Bounce 2's)")
+    p.add_argument("--real-cams", action="store_true", help="both cameras where the newest two-camera calibration put them")
     p.add_argument("--out", default=str(OUT / "eval.json"))
     a = p.parse_args(argv)
     ids = a.ids or ["planner"] + sorted(d.name for d in paths.POLICIES.glob("fr3-bounce-*") if (d / "weights.npz").exists())
@@ -131,6 +132,8 @@ def main(argv=None) -> int:
     with mp.get_context("spawn").Pool(PROCS) as pool:
         for pid in ids:
             base = world_for(pid, World(seconds=SECONDS))
+            if a.real_cams:
+                base = replace(base, stereo=True, real_cams=True)
             r = {"all": play(pool, pid, base, a.tries)}
             print(pid, "all", {k: v for k, v in r["all"].items() if k != "rows"}, flush=True)
             if a.stereo and not base.stereo:
@@ -141,7 +144,7 @@ def main(argv=None) -> int:
                 print(pid, "wide", {k: v for k, v in r["wide"].items() if k != "rows"}, flush=True)
             if a.noises:
                 for name, kw in NOISES.items():
-                    w = replace(CALM, seconds=SECONDS, stereo=base.stereo, **kw)
+                    w = replace(CALM, seconds=SECONDS, stereo=base.stereo, real_cams=base.real_cams, **kw)
                     r[name] = play(pool, pid, w, a.noise_tries)
                     print(pid, name, {k: v for k, v in r[name].items() if k not in ("rows", "causes")}, flush=True)
             res["rows"][pid] = r

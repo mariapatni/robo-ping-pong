@@ -86,6 +86,9 @@ class Training:
             c = _current()
             if c and _fresh(c):
                 raise Busy(f"{c['id']} is already training (pid {c.get('pid')})")
+            from .realrun import find_runners
+            if find_runners():
+                raise Busy("a policy is running on the real arm: training would take the Mac's time from it")
             write_json(paths.TRAINING / "current.json", self.info)
         self._locked(claim)
         self._beat = threading.Thread(target=self._heart, name="training-heartbeat", daemon=True)

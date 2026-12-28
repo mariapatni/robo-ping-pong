@@ -5,6 +5,7 @@
  "robot": "fr3",
  "date": "2026-12-05",
  "status": "deployable",
+ "approved": "Balanced a real ball for the full 2 minutes, 2026-12-16",
  "parent": "fr3-balance-50ms",
  "sample": false,
  "one_line": "The first policy to balance a real ball on our FR3: 113 s, until time ran out.",

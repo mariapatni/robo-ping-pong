@@ -97,6 +97,8 @@ def undistort(lens, px):
 
 
 MODEL = Path(__file__).resolve().parents[2] / "out" / "fr3" / "eye" / "rig" / "model" / "finder.onnx"
+if not MODEL.exists():  # a fresh clone has no out/: the copy in the repo
+    MODEL = Path(__file__).resolve().parents[1] / "eye" / "model" / "finder.onnx"
 
 
 class NetFinder:

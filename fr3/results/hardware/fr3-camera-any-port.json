@@ -1,0 +1,19 @@
+{
+  "id": "fr3-camera-any-port",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "A camera is recognised in any USB port, not only its own",
+  "why": "The camera's id is its USB port, so a camera moved to another port used to be invisible. Now any ELP on the bus counts: usual ports keep their names, a new port takes the first free name.",
+  "status": "current",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {"label": "Any ELP, named by port", "verdict": "best", "note": "usual port keeps A or B; stream opens it by its id"},
+    {"label": "Fixed ids per port", "verdict": "no", "note": "a moved camera was not seen"},
+    {"label": "Tell the two apart by serial", "verdict": "no", "note": "both report the same serial"}
+  ],
+  "picture": null,
+  "evidence": ["fr3/dash/hardware.py", "fr3/tests/test_fr3_hardware.py"],
+  "replaces": null
+}

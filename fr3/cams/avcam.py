@@ -70,7 +70,7 @@ class AvCam:
         self.w, self.h, self.rate, self.pix, self.keep_image = int(width), int(height), str(rate), pixel_format, keep_image
         self.proc, self._threads, self._stop = None, [], threading.Event()
         self.recv, self.lum, self.pts_list, self.events = [], [], [], []
-        self.last_image, self._lock, self.skip = None, threading.Lock(), 0
+        self.last_image, self._lock, self.skip, self.last_pts = None, threading.Lock(), 0, None
 
     def cmd(self) -> list[str]:
         return [str(helper()), self.uid, str(self.w), str(self.h), f"{float(self.rate):.6f}"]
@@ -116,7 +116,7 @@ class AvCam:
             if self.keep_image:  # kept raw; turned into colour only when someone asks (80 conversions a second
                 raw = yuv.copy()  # starved the arm client's state thread, 2026-12-05: "feedback is stale")
                 with self._lock:
-                    self._raw, self._raw_t = raw, t
+                    self._raw, self._raw_t, self._raw_pts = raw, t, pts
 
     def _log(self):
         for raw in iter(self.proc.stderr.readline, b""):
@@ -127,9 +127,10 @@ class AvCam:
     def latest(self):
         import cv2
         with self._lock:
-            raw, t = getattr(self, "_raw", None), getattr(self, "_raw_t", None)
+            raw, t, pts = getattr(self, "_raw", None), getattr(self, "_raw_t", None), getattr(self, "_raw_pts", None)
         if raw is None:
             return None, None
+        self.last_pts = pts  # the camera's own time for the picture returned here (same clock as t, the arrival)
         if getattr(self, "_img_t", None) != t:
             self.last_image, self._img_t = cv2.cvtColor(raw, cv2.COLOR_YUV2BGR_NV12), t
         return t, self.last_image

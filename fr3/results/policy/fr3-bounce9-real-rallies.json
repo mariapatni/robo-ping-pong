@@ -1,0 +1,29 @@
+{
+  "id": "fr3-bounce9-real-rallies",
+  "area": "policy",
+  "robot": "fr3",
+  "date": "2026-12-17",
+  "title": "Bounce 9 rallies 14 and 18 hits on the real arm",
+  "status": "replaced",
+  "kind": "real",
+  "carries_over": "yes",
+  "why": "Two rallies without a hit limit on 2026-12-17: 14 and 18 hits, no safety stops (Bounce 8: 3, 3 and 2). Aim stayed good; both ended by losing height, flights shrinking from 0.4 s to under 0.27 s.",
+  "options": [
+    {
+      "label": "Bounce 9",
+      "verdict": "best",
+      "note": "14 and 18 hits"
+    },
+    {
+      "label": "Bounce 8",
+      "verdict": "no",
+      "note": "3, 3 and 2 hits"
+    }
+  ],
+  "evidence": [
+    "out/fr3/bounce/real/20261217-090002-live",
+    "out/fr3/bounce/real/20261217-090343-live",
+    "out/fr3/bounce/replays/INDEX.md"
+  ],
+  "replaces": "fr3-bounce8-first-rallies"
+}

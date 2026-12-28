@@ -1,0 +1,35 @@
+{
+  "id": "fr3-bounce10-height",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-17",
+  "title": "Bounce 10 keeps the height: 10 hits in 56% of tries",
+  "status": "open",
+  "kind": "sim",
+  "carries_over": "unknown",
+  "why": "Joint 4 tipped the paddle and each hit put back too little height. Bounce 10 limits joints 2-4 together and is tuned for height: 14 cm high (10.7), 45% reach 20 hits (14%) in sim. Not yet on the arm.",
+  "options": [
+    {
+      "label": "Bounce 10",
+      "verdict": "ok",
+      "note": "56% reach 10 hits, 14 cm"
+    },
+    {
+      "label": "Bounce 10 aimed at 17.5 cm",
+      "verdict": "no",
+      "note": "34% reach 10 hits"
+    },
+    {
+      "label": "Bounce 9",
+      "verdict": "no",
+      "note": "41% reach 10 hits, 10.7 cm"
+    }
+  ],
+  "evidence": [
+    "out/fr3/bounce/pushfix/s3.py",
+    "out/fr3/bounce/pushfix/cmp3.log",
+    "out/fr3/bounce/pushfix/higher.log",
+    "out/fr3/bounce/pushfix/checks10.log"
+  ],
+  "replaces": "fr3-expect-the-spin"
+}

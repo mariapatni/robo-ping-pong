@@ -1,4 +1,5 @@
 """The lens maths and the two-tag solve in fr3.cams.calibrate, on made-up corners (no sim, no camera)."""
+import pytest
 import numpy as np
 
 from fr3.cams import calibrate as C
@@ -63,3 +64,71 @@ def test_edge_refinement_beats_rounded_corners():
     fine = C.refine_corners(img, rough)
     assert np.abs(fine - true).max() < 0.25
     assert np.abs(fine - true).mean() < np.abs(rough - true).mean() / 2
+
+
+def test_the_planner_never_plans_what_the_keep_out_guard_would_stop():
+    """2026-12-15, real arm: a planned way came within 30 mm of the table and the guard ended the calibration."""
+    from fr3.cams import calibrate as C
+    from fr3.comms.guard import Guard
+    p, g = C.Planner(0), Guard()
+    home = np.radians((0.0, -110.0, -115.0, 45.0, 90.0, 90.0))
+    p.begin(home)
+    g.begin(np.degrees(home))
+    rng, passed = np.random.default_rng(1), 0
+    for _ in range(400):
+        q = home + rng.uniform(-0.9, 0.9, 6)
+        if p.way_clear(home, q):
+            passed += 1
+            assert not g.segment_why(np.degrees(home), np.degrees(q))
+    assert passed > 5
+
+
+class _SilentThenOk:
+    """An AvCam stand-in: the first one opened for elp-b sends nothing; every other sends pictures at once."""
+    opened, stopped = [], []
+
+    def __init__(self, cam, w, h, rate, label=None):
+        self.w, self.h, self.rate, self.label, self.events = w, h, rate, label, [{"what": "avcap: opened"}]
+        n = len([o for o in self.opened if o == label])
+        self.recv = [] if (label == "elp-b" and (n == 0 or self.silent_always)) else list(range(40))
+        self.opened.append(label)
+
+    silent_always = False
+
+    def start(self):
+        return self
+
+    def stop(self):
+        self.stopped.append(self.label)
+
+
+def test_a_silent_camera_is_opened_once_more_and_else_closed(monkeypatch):
+    """2026-12-20: Camera B sent nothing on its first open; the calibration stopped and left the helper holding it.
+    Now: opened once more, and when it stays silent every camera is closed before the error."""
+    from fr3.cams import avcam
+    from fr3.cams import calibrate as C
+    monkeypatch.setattr(avcam, "AvCam", _SilentThenOk)
+    _SilentThenOk.opened, _SilentThenOk.stopped = [], []
+    cams = {lab: _SilentThenOk("id:x", 1, 1, 80, label=lab) for lab in ("elp-a", "elp-b")}
+    C.wait_for_pictures(cams, {"elp-a": "a", "elp-b": "b"}, first_s=0.1, again_s=0.1)
+    assert _SilentThenOk.opened == ["elp-a", "elp-b", "elp-b"] and _SilentThenOk.stopped == ["elp-b"]
+
+    _SilentThenOk.opened, _SilentThenOk.stopped, _SilentThenOk.silent_always = [], [], True
+    try:
+        cams = {lab: _SilentThenOk("id:x", 1, 1, 80, label=lab) for lab in ("elp-a", "elp-b")}
+        with pytest.raises(RuntimeError, match="Camera B"):
+            C.wait_for_pictures(cams, {"elp-a": "a", "elp-b": "b"}, first_s=0.1, again_s=0.1)
+    finally:
+        _SilentThenOk.silent_always = False
+
+    from fr3.cams import stereo_calib as S
+    rig = object.__new__(S.RealRig2)  # the both-cameras rig: on failure it closes every camera it opened
+    rig.uids, rig.labels, rig.cams = {"elp-a": "a", "elp-b": "b"}, ["elp-a", "elp-b"], {}
+    _SilentThenOk.opened, _SilentThenOk.stopped = [], []
+
+    def silent(cams, uids):
+        raise RuntimeError("no pictures from Camera B")
+    monkeypatch.setattr(C, "wait_for_pictures", silent)
+    with pytest.raises(RuntimeError):
+        rig.open_camera()
+    assert sorted(_SilentThenOk.stopped) == ["elp-a", "elp-b"] and rig.cams == {}

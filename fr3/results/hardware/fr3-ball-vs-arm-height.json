@@ -1,0 +1,18 @@
+{
+  "id": "fr3-ball-vs-arm-height",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "Cameras and arm disagree on the resting ball's height by 5-11 mm",
+  "why": "Ball on the paddle: the arm's model puts its centre 20 mm above the face. The cameras said 15 mm (midday calibration) and 31 mm (evening one), while agreeing with each other within 3 mm.",
+  "status": "open",
+  "kind": "real",
+  "carries_over": "unknown",
+  "options": [
+    {"label": "Midday calibration", "verdict": "ok", "note": "14.8 mm above the face"},
+    {"label": "Evening calibration", "verdict": "ok", "note": "31.2 mm above the face; the shading moves it about 2 mm at most"}
+  ],
+  "picture": null,
+  "evidence": ["out/fr3/cams/ball_agree/20261206-135248/result.json", "out/fr3/cams/ball_agree/20261206-185935/result.json", "fr3/bounce/sim.py"],
+  "replaces": null
+}

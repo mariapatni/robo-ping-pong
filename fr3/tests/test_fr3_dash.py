@@ -668,3 +668,108 @@ def test_real_deploy_starts_the_runner_only_when_every_gate_is_open(w, place, mo
         w.deploy(card, "real", person=False)
     w.deploy(card, "real", person=True)
     assert started == [card["id"]]
+
+
+def test_two_real_deploys_at_once_start_one_runner(monkeypatch, tmp_path):
+    """2026-12-06: two clicks a second apart both started a runner and the page lost the live one."""
+    import threading
+    from fr3.dash import realrun
+    launched, gate = [], threading.Event()
+
+    class Proc:
+        pid = 4242
+
+        def poll(self):
+            return None
+
+    def slow_start(self, card, entry, seconds):
+        gate.wait(1.0)  # the camera hand-over takes 2 s: the second click lands meanwhile
+        launched.append(card["id"])
+        self.proc, self.card, self.t0 = Proc(), card, 0.0
+    monkeypatch.setattr(realrun.RealRun, "_start", slow_start)
+    r = realrun.RealRun(find=lambda: [])
+    card = {"id": "x", "deploy": {"real_entry": "fr3.balance.real"}}
+    errs = []
+
+    def click():
+        try:
+            r.start(card)
+        except PermissionError as e:
+            errs.append(str(e))
+    a = threading.Thread(target=click)
+    a.start()
+    time.sleep(0.1)
+    click()
+    gate.set()
+    a.join()
+    assert launched == ["x"] and errs == ["a real run is starting already"]
+    with pytest.raises(PermissionError, match="going already"):
+        r.start(card)
+
+
+def test_a_runner_the_page_did_not_start_blocks_shows_and_stops(monkeypatch):
+    from fr3.dash import realrun
+    killed = []
+    monkeypatch.setattr(realrun.os, "kill", lambda pid, sig: killed.append((pid, sig)))
+    monkeypatch.setattr(realrun.RealRun, "_start", lambda *a: pytest.fail("must not start a second runner"))
+    r = realrun.RealRun(find=lambda: [86055])
+    assert r.running and not r.mine
+    with pytest.raises(PermissionError, match="pid 86055"):
+        r.start({"id": "x", "deploy": {"real_entry": "fr3.balance.real"}})
+    st = r.state()
+    assert st["target"] == "real" and "86055" in st["name"] and st["id"] is None
+    r.stop()
+    assert killed == [(86055, realrun.signal.SIGINT)]
+    assert not realrun.RealRun(find=lambda: []).running
+
+
+def test_find_runners_sees_a_runner_shaped_process(monkeypatch):
+    """The real pgrep, not a stand-in: the pattern starts with -m, which pgrep took for an option."""
+    import subprocess
+    import sys
+    from fr3.dash import realrun
+    monkeypatch.undo()  # conftest blanks realrun.find_runners: this test wants the real one
+    find = realrun.find_runners
+    p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(10)", "-m", "fr3.standin", "--go"])
+    try:
+        time.sleep(0.3)
+        assert p.pid in find()
+        q = subprocess.Popen(["/bin/sh", "-c", "sleep 10 # python -m fr3.balance.real --go"])  # only mentions one
+        time.sleep(0.3)
+        assert q.pid not in find()
+        q.kill()
+        q.wait()
+    finally:
+        p.kill()
+        p.wait()
+
+
+def test_bounce_check_uses_the_limiter_the_real_client_gives_the_policy():
+    from fr3.dash import cards
+    c = {**cards.load_policy("fr3-bounce11"), "id": "fr3-bounce11"}
+    ok, why, extra = runtime.bounce_check(c)
+    assert ok and extra["fastest_deg_s"] <= 120, why
+    fast = {**c, "deploy": {**c["deploy"], "vel_deg_s": 150}}  # a card asking for more than its cap is refused
+    ok, why, _ = runtime.bounce_check(fast)
+    assert not ok and "over its 120" in why
+
+
+def test_a_bounce_policy_runs_in_its_own_sim_from_the_menu():
+    from fr3.dash import realrun
+
+    class P:
+        returncode = None
+        def poll(self): return self.returncode
+        def terminate(self): self.returncode = -15
+        def wait(self, timeout=None): return self.returncode
+        kill = terminate
+    got = []
+    s = realrun.SimBounce(spawn=lambda pid: got.append(pid) or P())
+    assert s.state() is None
+    s.start({"id": "fr3-bounce11", "name": "B11"})
+    assert got == ["fr3-bounce11"] and s.state()["target"] == "sim"
+    s.stop("Stopped by you")
+    assert s.state() is None and s.last["why"] == "Stopped by you"
+    s.start({"id": "fr3-bounce11", "name": "B11"})
+    s.proc.returncode = 1  # it died: the page says so instead of showing it running
+    assert not s.running and "code 1" in s.last["why"]

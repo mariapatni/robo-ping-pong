@@ -65,10 +65,12 @@ CENTRE_SIGMA_PX = 15.0             # lens centre off the middle before it costs 
 KEEP_AWAY = 0.03                   # m of spare around every link and the racket in every check
 STEP_DEG = 2.0                     # straight moves are checked this often
 POSES, HELD_FRAC, MIN_VIEWS, REPLAN_AT = 18, 0.25, 10, 8
+REACH_OUT, REACH_HOME_DEG = True, (0.0, -140.0, -80.0, 40.0, 90.0, 90.0)  # also look around the bounce home
 J1_SPAN = 45.0                     # deg: the base turns at most this far from where it starts
 LOOK_MIN_SIDE, LOOK_TILT, DIST_WEIGHT = 40.0, 50.0, 8.0   # waypoint strategy: smallest tag 8 (px), steepest view (deg), weight on spreading distance
 FRAMES, CORNERS = 8, "refined"     # frames averaged at each still pose; which corners the solve uses: raw | refined
-MAX_DEG_S, SETTLE_S = 10.0, 0.8
+MAX_DEG_S, CAL_DEG_S, SETTLE_S = 60.0, 45.0, 0.8  # deg/s cap, deg/s used (was 10: a wrist half-turn took 34 s), s
+# Faster moves end in the same SETTLE_S hold before any picture; the user allowed far faster joints (2026-12-06).
 FIND_DIRS = [(az, el) for el in (10.0, 35.0) for az in range(0, 360, 72)]
 N_PRIOR = 14                       # prior rows at the end of the residual: tag 8 (6), tag 9 (6), lens centre (2)
 
@@ -320,12 +322,28 @@ class Planner:
         """Where the arm starts. Link pairs already inside the spare there (the folded wrist) may stay close,
         but never touch; anything else keeps the full spare."""
         self.q0 = np.asarray(q, float)
+        # the client's keep-out guard, a little stricter: plan nothing it would stop (2026-12-15: a planned way went to
+        # 30 mm over the table, the guard braked there and the calibration was lost after 6 poses)
+        from fr3.comms.guard import FLOOR_M, MARGIN, NEAR, Guard
+        if getattr(self, "guard", None) is None:
+            self.guard = Guard(margin=MARGIN + 0.003, near=NEAR + 0.001, floor_m=FLOOR_M + 0.010)
+        self.guard.begin(np.degrees(self.q0))
         a = self.arm
         self.d.qpos[a.qadr] = self.q0
         mujoco.mj_kinematics(a.m, self.d)
         mujoco.mj_comPos(a.m, self.d)
         mujoco.mj_collision(a.m, self.d)
         self_pairs = {p for p in a._contacts(self.d) if p[0] in a.root and p[1] in a.root}
+        if REACH_OUT:  # the bounce home folds two wrist links 12 mm apart: let that pair stay close (never touch) too,
+            # or no pose near it passes and the far side is never seen (2026-12-06: none of 24 reached past x 0.40 m)
+            self.d.qpos[a.qadr] = np.radians(REACH_HOME_DEG)
+            mujoco.mj_kinematics(a.m, self.d)
+            mujoco.mj_comPos(a.m, self.d)
+            mujoco.mj_collision(a.m, self.d)
+            own = a.root | {a.base}  # the upper arm also folds 17 mm over the base there: allowed close, never touching
+            self_pairs |= {p for p in a._contacts(self.d) if p[0] in own and p[1] in own}
+            self.d.qpos[a.qadr] = self.q0
+            mujoco.mj_kinematics(a.m, self.d)
         a.near_ok |= self_pairs
         a.rest_contacts = a._contacts(a.fresh())
         return self_pairs
@@ -344,7 +362,10 @@ class Planner:
             return False
         if abs(np.degrees(q[0] - self.q0[0])) > J1_SPAN + 1:
             return False
-        return self.arm.clear(self.d, q)
+        if not self.arm.clear(self.d, q):
+            return False
+        g = getattr(self, "guard", None)
+        return g is None or not g.why(np.degrees(q))
 
     def way_clear(self, a, b):
         n = max(2, int(np.degrees(np.abs(b - a).max()) / STEP_DEG) + 1)
@@ -406,7 +427,10 @@ class Planner:
         found, tries = [], 0
         while len(found) < n and tries < 60000:
             tries += 1
-            q = self._random(start, 0.35 + 0.65 * (tries % 3) / 2)
+            # every other try is around the bounce home too (2026-12-06, user: poses out where the ball flies, the far
+            # side of the table): around the start alone the flange stayed at x <= 0.41 m; the bounce paddle is at 0.68
+            centre = start if tries % 2 or not REACH_OUT else np.radians(REACH_HOME_DEG)
+            q = self._random(centre, 0.35 + 0.65 * (tries % 3) / 2)
             if not calib.visible(K_of(*lens[:3]), SIZE, T_bc, T_FM_CAD, self.T(q), W, H, max_tilt_deg=LOOK_TILT, min_side_px=LOOK_MIN_SIDE):
                 continue
             if self.clear(q) and not self.hidden(q, T_bc):
@@ -605,6 +629,33 @@ def write_overlay(img, label, status, moving, turn=True):
     os.replace(live / f"{label}.tmp.jpg", live / f"{label}.jpg")
 
 
+
+NAMES = {"elp-a": "Camera A", "elp-b": "Camera B"}
+
+
+def wait_for_pictures(cams: dict, uids: dict, need=40, first_s=15.0, again_s=15.0):
+    """Wait until every camera ({label: started AvCam}) has sent `need` pictures. A camera still silent after `first_s` is
+    closed and opened once more (2026-12-20: Camera B sent nothing on the first open, right after the picture stream let
+    go of it). Still silent: RuntimeError naming it. `cams` is changed in place, so the caller closes what is open."""
+    from .avcam import AvCam
+    for i, wait in enumerate((first_s, again_s)):
+        end = time.monotonic() + wait
+        while time.monotonic() < end:
+            if min(len(c.recv) for c in cams.values()) >= need:
+                return
+            time.sleep(0.05)
+        slow = [lab for lab, c in cams.items() if len(c.recv) < need]
+        if i == 0:
+            for lab in slow:
+                old = cams[lab]
+                old.stop()
+                cams[lab] = AvCam("id:" + uids[lab], old.w, old.h, old.rate, label=lab).start()
+    names = " and ".join(NAMES.get(lab, lab) for lab in slow)
+    said = "; ".join(e["what"] for lab in slow for e in cams[lab].events[-2:])
+    raise RuntimeError(f"no pictures from {names} in {first_s + again_s:.0f} s, opened twice"
+                       + (f" ({said})" if said else "") + f": unplug {names} and plug it back in, then try again")
+
+
 class RealRig:
     """The FR3 through fr3.comms.client, and one camera by unique id through fr3.cams.avcam."""
 
@@ -623,12 +674,14 @@ class RealRig:
 
     def open_camera(self):
         from .avcam import AvCam
-        self.cam = AvCam("id:" + self.cam_id, W, H, 80.0, label=self.label).start()
-        end = time.monotonic() + 15
-        while len(self.cam.recv) < 40:
-            if time.monotonic() > end:
-                raise RuntimeError("the camera sent no pictures: is fr3.cams.stream still running? (and run this in tmux)")
-            time.sleep(0.05)
+        cams = {self.label: AvCam("id:" + self.cam_id, W, H, 80.0, label=self.label).start()}
+        try:  # a camera that sends nothing is opened once more; on failure it is closed again (no helper left holding it)
+            wait_for_pictures(cams, {self.label: self.cam_id})
+        except BaseException:
+            for c in cams.values():
+                c.stop()
+            raise
+        self.cam = cams[self.label]
         self.start_keeper()
 
     def start_arm(self, lo_deg, hi_deg, confirm):
@@ -641,7 +694,9 @@ class RealRig:
             time.sleep(0.3)
         # stale_state 0.25 s, not 0.10: at 10 deg/s that is 2.5 deg unseen at most, inside track_deg; 0.10 s tripped
         # once (2026-12-05) while this process was busy with pictures.
-        cfg = Config(transport="udp", legacy_start=True, track_deg=4.0, stale_state=0.25,
+        # track_deg grows with speed: the arm's feedback lags ~0.1 s, so at 45 deg/s it trails the setpoint by ~4.5 deg in a
+        # healthy move (2026-12-06: a fixed 4 deg stopped the first 45 deg/s run). 0.15 s of motion, at least 4 deg.
+        cfg = Config(transport="udp", legacy_start=True, track_deg=max(4.0, 0.15 * self.speed), stale_state=0.25,
                      limits=Limits(lo=tuple(lo_deg), hi=tuple(hi_deg), vel=self.speed, acc=2 * self.speed))
         self.c = Client(self.host, ports=self.ports, dry_run=False, confirm=confirm, cfg=cfg)
         self.c.connect().start()
@@ -808,6 +863,22 @@ def run(rig, planner, out: Path, log, sim_truth=None, find_route=None, T_guess=N
         q_real = rig.joints()
         obs_raw, obs_ref, stats = observe(frames)
         obs = obs_ref if CORNERS == "refined" else obs_raw
+        lad, lab = getattr(rig, "ladder", None), getattr(rig, "label", None)
+        if lad is not None and not lad.settled(lab):  # real camera: the shortest exposure that reads the tag
+            from .exposure import SWITCH_S
+            while not obs and lad.up(lab):
+                time.sleep(SWITCH_S)
+                frames = rig.pictures(FRAMES)
+                obs_raw, obs_ref, stats = observe(frames)
+                obs = obs_ref if CORNERS == "refined" else obs_raw
+            if obs:
+                lad.found(lab)
+                time.sleep(SWITCH_S)
+                f2 = rig.pictures(FRAMES)  # the view is taken at the exposure kept
+                r2, f2_ref, s2 = observe(f2)
+                if (f2_ref if CORNERS == "refined" else r2):
+                    frames, obs_raw, obs_ref, stats = f2, r2, f2_ref, s2
+                    obs = obs_ref if CORNERS == "refined" else obs_raw
         k = len(list(out.glob("view-*.jpg")))
         name = f"view-{k:02d}.jpg"
         cv2.imwrite(str(out / name), frames[-1])
@@ -982,7 +1053,7 @@ def main(argv=None):
     ap.add_argument("--cam", default="0x21000032e45234", help="AVFoundation unique id (fr3.cams.avcam --list)")
     ap.add_argument("--label", default="elp-a")
     ap.add_argument("--host", default="192.168.57.2")
-    ap.add_argument("--speed", type=float, default=MAX_DEG_S, help=f"deg/s, at most {MAX_DEG_S}")
+    ap.add_argument("--speed", type=float, default=CAL_DEG_S, help=f"deg/s, at most {MAX_DEG_S}")
     ap.add_argument("--go", action="store_true")
     ap.add_argument("--confirm", default="")
     ap.add_argument("--quiet", action="store_true")
@@ -1056,19 +1127,22 @@ def main(argv=None):
         hi = np.degrees(planner.arm.hi) - 3
         lo[0], hi[0] = max(lo[0], q[0] - J1_SPAN - 2), min(hi[0], q[0] + J1_SPAN + 2)
         lo, hi = np.minimum(lo, q - 0.5), np.maximum(hi, q + 0.5)  # it may start nearer a limit than the plan goes
-        rig.open_camera()
-        say("Calibrating. The arm will move in 5 seconds. Hands clear.", a.quiet)
-        time.sleep(5)
-        try:
-            rig.start_arm(lo, hi, a.confirm)
-            res, lensd, views = run(rig, planner, out, log, find_route=route, T_guess=T_guess, look_route=look)
-        except KeyboardInterrupt:
-            if rig.c is not None:
-                rig.c.halt()
-            log("Ctrl-C: StopMotion sent")
-            raise
-        finally:
-            rig.close()
+        from .exposure import lowest_for_calibration
+        with lowest_for_calibration({a.label: a.cam}, log) as ladder:  # the shortest exposure that reads the tag, kept
+            rig.ladder = ladder
+            rig.open_camera()
+            say("Calibrating. The arm will move in 5 seconds. Hands clear.", a.quiet)
+            time.sleep(5)  # also lets auto exposure settle
+            try:
+                rig.start_arm(lo, hi, a.confirm)
+                res, lensd, views = run(rig, planner, out, log, find_route=route, T_guess=T_guess, look_route=look)
+            except KeyboardInterrupt:
+                if rig.c is not None:
+                    rig.c.halt()
+                log("Ctrl-C: StopMotion sent")
+                raise
+            finally:
+                rig.close()
         kind, how = "real", f"STags {FRONT} and {BACK} read from camera {a.cam} (raw 1280x720 frames); arm angles from the controller."
     strategy = {"seed": a.seed, "poses": POSES, "j1_span": J1_SPAN, "min_side": LOOK_MIN_SIDE, "tilt": LOOK_TILT,
                 "dist_weight": DIST_WEIGHT, "frames": FRAMES, "corners": CORNERS}

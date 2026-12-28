@@ -1,0 +1,28 @@
+{
+  "id": "fr3-toss-leaves-faster",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-15",
+  "title": "Real tosses go about 37 mm higher than our sim's",
+  "status": "open",
+  "kind": "real",
+  "carries_over": "yes",
+  "why": "In 3 of 3 usable runs the ball topped 16-26 mm above what the measured joints allow, 37-38 mm above the arm model. That is about 0.3 m/s extra. Arm flex, the ball or camera height: not known.",
+  "options": [
+    {
+      "label": "First hit on a fixed clock",
+      "verdict": "no",
+      "note": "sim: 23% reach 10 hits with 0.3 m/s extra"
+    },
+    {
+      "label": "First hit timed by the cameras",
+      "verdict": "ok",
+      "note": "sim: 69%, same from 0 to 0.4 m/s extra"
+    }
+  ],
+  "evidence": [
+    "out/fr3/bounce/overnight/tossgap2.py",
+    "out/fr3/bounce/overnight/tossgap3.py"
+  ],
+  "replaces": null
+}

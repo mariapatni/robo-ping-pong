@@ -55,6 +55,11 @@ def check_card(d: Path, all_ids: set[str]) -> list[str]:
     status = c.get("status")
     if status not in STATUSES:
         bad.append(f"status must be one of {', '.join(STATUSES)}")
+    if c.get("approved") is not None:  # the Deploy menu's Approved tab: it did its job on the real arm
+        if not _str(c["approved"]):
+            bad.append("approved must say what it did on the real arm")
+        if status != "deployable" or "real" not in ((c.get("deploy") or {}).get("targets") or []):
+            bad.append("approved needs status deployable and the real robot among deploy.targets")
     if not isinstance(c.get("sample"), bool):
         bad.append("sample must be true or false")
     parent = c.get("parent")
@@ -143,6 +148,14 @@ def check_card(d: Path, all_ids: set[str]) -> list[str]:
             tg = dep.get("targets")
             if not isinstance(tg, list) or not tg or not set(map(str, tg)) <= {"sim", "real"}:
                 bad.append("deploy.targets must be sim, real or both")
+            if c.get("task") == "bounce" and isinstance(tg, list) and "real" in tg:  # RULES.md, "Keep-out"
+                ko = dep.get("keepout")
+                f = d / "deploy.py"
+                sha = __import__("hashlib").sha256(f.read_bytes()).hexdigest() if f.exists() else None
+                if not isinstance(ko, dict) or not ko.get("passed") or ko.get("guard_ends") != 0:
+                    bad.append("real bounce needs a passing keep-out gate: python -m fr3.bounce.safety " + d.name)
+                elif ko.get("deploy_sha256") != sha:
+                    bad.append("deploy.py changed since its keep-out gate: run python -m fr3.bounce.safety " + d.name)
     return bad
 
 
@@ -225,7 +238,11 @@ def run(policies: Path | None = None, results_dir: Path | None = None, sim: bool
                     bad.append(f"sim check could not run: {str(e).splitlines()[0][:120]}")
             else:
                 try:
-                    runtime.load(c, policies)
+                    if c.get("task") == "bounce":  # its own controller and network (fr3.bounce), asked once per bounce
+                        from fr3.bounce.evaluate import load_core
+                        load_core(d.name)
+                    else:
+                        runtime.load(c, policies)
                 except Exception as e:
                     bad.append(f"deploy does not load: {e}")
         out.append({"what": "policy", "id": d.name, "ok": not bad, "problems": bad, "note": note})

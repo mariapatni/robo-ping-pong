@@ -36,7 +36,7 @@ def newest(pref=None):
 def main(argv=None) -> int:
     from .film import Painter, status_lines
     from .sim import Sim
-    from .train import world_of
+    from .train import stages_of
     p = argparse.ArgumentParser()
     p.add_argument("--id")
     p.add_argument("--fps", type=float, default=10.0)
@@ -52,7 +52,16 @@ def main(argv=None) -> int:
             pid, stamp = want, st
             brain, Bouncer = brain_for(pid)
             card = paths.read_json(paths.POLICIES / pid / "card.json") if pid != "planner" else {}
-            world = replace(world_of(card) if card else world_of({}), seconds=40.0)
+            # the first step of a staged policy's ladder is the rig as measured; its last (the training world) is the
+            # hardest, where every controller drops in seconds, which makes a good policy look bad on the dashboard
+            dep = (card or {}).get("deploy") or {}
+            if dep.get("clamp") and dep.get("vel_deg_s"):  # Bounce 8 on: the rig as measured, its limiter included
+                from .measured import MEASURED
+                world = replace(MEASURED, seconds=40.0)
+            else:
+                world = replace(stages_of(card or {})[0][1], seconds=40.0)
+            if dep.get("home_deg"):
+                world = replace(world, home_deg=tuple(dep["home_deg"]))
             name = card.get("name", "Hand-written planner") if card else "Hand-written planner"
         sim = Sim(world, bouncer=Bouncer).reset(seed=seed)
         seed += 1

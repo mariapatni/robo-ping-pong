@@ -1,0 +1,242 @@
+{
+  "id": "fr3-bounce10",
+  "name": "Bounce 10: keeps the height",
+  "task": "bounce",
+  "robot": "fr3",
+  "date": "2026-12-17",
+  "status": "deployable",
+  "parent": "fr3-bounce9",
+  "sample": false,
+  "one_line": "Bounces higher than Bounce 9 and keeps it up, with the paddle held straighter.",
+  "eli5": "Bounce 9's bounces got lower and lower until it lost the ball. The joint that keeps the paddle level was also overloaded, so the paddle tipped. Bounce 10 lets three joints share the work and puts back more of the lost height at every hit.",
+  "different": [
+    "Three joints share the limits, so the paddle tips less",
+    "Puts back most of the lost height at each hit",
+    "Tuned on height as well as hits"
+  ],
+  "glossary": {
+    "Kalman filter": "a guesser that blends each new picture with where the ball should be by now"
+  },
+  "inputs": [
+    {
+      "name": "Where it will land",
+      "size": 2,
+      "unit": "m",
+      "from": "Kalman filter"
+    },
+    {
+      "name": "How fast it will arrive",
+      "size": 3,
+      "unit": "m/s",
+      "from": "Kalman filter"
+    },
+    {
+      "name": "Time until it lands",
+      "size": 1,
+      "unit": "s",
+      "from": "Kalman filter"
+    },
+    {
+      "name": "How unsure the guess is",
+      "size": 2,
+      "unit": "m",
+      "from": "Kalman filter"
+    },
+    {
+      "name": "Resting ball place and speed",
+      "size": 4,
+      "unit": "m, m/s",
+      "from": "cameras"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "Joint targets, 100 times a second",
+      "size": 6,
+      "unit": "rad",
+      "to": "clamper"
+    }
+  ],
+  "flow": {
+    "nodes": [
+      {
+        "id": "cam",
+        "label": "Cameras",
+        "sub": "2 x 85 frames a second",
+        "kind": "sense"
+      },
+      {
+        "id": "kf",
+        "label": "Kalman filter",
+        "sub": "where and when it lands",
+        "kind": "sense"
+      },
+      {
+        "id": "plan",
+        "label": "Hit planner",
+        "sub": "every 10 ms",
+        "kind": "think"
+      },
+      {
+        "id": "clamp",
+        "label": "Clamper",
+        "sub": "120 deg/s, 10 in floor",
+        "kind": "guard"
+      },
+      {
+        "id": "guard",
+        "label": "Keep-out guard",
+        "sub": "10 mm",
+        "kind": "guard"
+      },
+      {
+        "id": "arm",
+        "label": "FR3 arm",
+        "sub": "balance home",
+        "kind": "act"
+      }
+    ],
+    "edges": [
+      {
+        "from": "cam",
+        "to": "kf",
+        "label": "ball pixel and size"
+      },
+      {
+        "from": "kf",
+        "to": "plan",
+        "label": "landing guess"
+      },
+      {
+        "from": "plan",
+        "to": "clamp",
+        "label": "joint targets"
+      },
+      {
+        "from": "clamp",
+        "to": "guard",
+        "label": "clamped targets"
+      },
+      {
+        "from": "guard",
+        "to": "arm",
+        "label": "safe targets"
+      },
+      {
+        "from": "arm",
+        "to": "kf",
+        "label": "paddle pose"
+      }
+    ]
+  },
+  "network": [
+    {
+      "label": "What the planner reads (no network)",
+      "size": 12
+    },
+    {
+      "label": "Joint targets",
+      "size": 6
+    }
+  ],
+  "training": {
+    "algo": "CMA-ES search over 36 planner settings (no network)",
+    "steps": 45,
+    "loss_label": "Minus the mean score of every setting tried, per round",
+    "score_label": "Best score in the round: seconds of rally, worth more the higher it bounces"
+  },
+  "deploy": {
+    "entry": "deploy:make",
+    "weights": "weights.npz",
+    "rate_hz": 100,
+    "needs_calibration": true,
+    "needs_ball": true,
+    "max_joint_speed_deg_s": 120,
+    "targets": [
+      "sim",
+      "real"
+    ],
+    "home_deg": [
+      0.0,
+      -110.0,
+      -115.0,
+      45.0,
+      90.0,
+      90.0
+    ],
+    "mount_deg": -90.0,
+    "cameras": 2,
+    "room_deg": [
+      20.0,
+      [
+        22.0,
+        35.0
+      ],
+      35.0,
+      35.0,
+      30.0,
+      25.0
+    ],
+    "track_deg": 25.0,
+    "real_entry": "fr3.bounce.real",
+    "lock_joint": 0,
+    "clamp": {
+      "kind": "lead",
+      "vmax_deg_s": 120,
+      "amax_deg_s2": 1500,
+      "table_cm": 25.4,
+      "spare_mm": 5,
+      "self_mm": 20,
+      "soft_walls": "room_deg"
+    },
+    "vel_deg_s": 120,
+    "acc_deg_s2": 1500,
+    "keepout": {
+      "passed": true,
+      "tries": 160,
+      "worlds": [
+        "REAL",
+        "R5",
+        "R5-OFF",
+        "R5-HARD",
+        "MEASURED"
+      ],
+      "seconds_each": 30.0,
+      "guard_ends": 0,
+      "first": [],
+      "deploy_sha256": "e2da93457165a453dbc27c2031988bb71d53963a640daa209a59d579b24a0877",
+      "hits_mean": 36.8,
+      "when": "2026-12-17 13:44",
+      "took_s": 182
+    },
+    "exposure": 700
+  },
+  "world": "measured 2026-12-17, with uneven bounces",
+  "results": [
+    {
+      "label": "Tossed tries that reach 10 hits (Bounce 9: 41)",
+      "value": 56,
+      "unit": "%",
+      "kind": "sim"
+    },
+    {
+      "label": "Tossed tries that reach 20 hits (Bounce 9: 14)",
+      "value": 45,
+      "unit": "%",
+      "kind": "sim"
+    },
+    {
+      "label": "Typical bounce height (Bounce 9: 10.7)",
+      "value": 14.0,
+      "unit": "cm",
+      "kind": "sim"
+    },
+    {
+      "label": "Bounces under 8 cm (Bounce 9: 24)",
+      "value": 5,
+      "unit": "%",
+      "kind": "sim"
+    }
+  ],
+  "centre": "balance3"
+}

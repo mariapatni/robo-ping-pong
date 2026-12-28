@@ -107,6 +107,53 @@ def status_lines(sim):
             f"last height: {100 * apex[-1]:.0f} cm" if apex else ""]
 
 
+# the tracking panel (top right): what each camera handed the controller, the last WINDOW seconds, newest on the right
+WINDOW = 2.0
+SHADE = {"seen": (60, 200, 90), "wrong blob": (220, 60, 50), "missed": (230, 160, 40), "behind paddle": (70, 70, 70),
+         "out of view": (70, 70, 70), "lost": (0, 0, 0), "both lost": (0, 0, 0), "blind": (0, 0, 0)}
+IN_FLIGHT = (200, 200, 200)  # taken, not yet arrived: this stretch is the camera's delay
+
+
+def track_panel(img, sim):
+    """Draw, for each camera, a strip of its frames (green: the ball; black: lost or occluded; grey: on its way, so the
+    grey's width is the delay) with its share seen, its delay and its clock error, and the filter's newest frame's age."""
+    frames = getattr(sim, "frames", [])
+    if not frames or not hasattr(frames[0], "hist"):
+        return img
+    t = sim.t
+    W, x0, y0, row = 300, img.shape[1] - 318, 14, 58
+    cv2.rectangle(img, (x0 - 8, y0 - 6), (img.shape[1] - 6, y0 + row * len(frames) + 30), (250, 250, 248), -1)
+    for k, f in enumerate(frames):
+        y = y0 + k * row
+        hist = [h for h in f.hist if h[0] >= t - WINDOW]
+        now_seen = next((h[3] for h in reversed(hist) if h[1] <= t), "lost")
+        for taken, arrives, _, why in hist:
+            xa = x0 + int(W * (1 - (t - taken) / WINDOW))
+            col = IN_FLIGHT if arrives > t else SHADE.get(why, (0, 0, 0))
+            cv2.rectangle(img, (xa, y + 22), (xa + 2, y + 40), col, -1)
+        got = [h for h in hist if h[1] <= t]
+        share = 100.0 * sum(h[3] == "seen" for h in got) / max(len(got), 1)
+        whole = 100.0 * f.count[1] / max(sum(f.count), 1)
+        delay = 1e3 * np.mean([h[1] - h[0] for h in hist]) if hist else 0.0
+        clock = 1e3 * np.mean([h[2] for h in hist]) if hist else 0.0
+        badge = (60, 200, 90) if now_seen == "seen" else (0, 0, 0)
+        cv2.rectangle(img, (x0, y + 2), (x0 + 14, y + 16), badge, -1)
+        txt = f"Cam {'AB'[k] if k < 2 else k}  {'ball' if now_seen == 'seen' else now_seen}"
+        cv2.putText(img, txt, (x0 + 20, y + 15), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (20, 20, 20), 1, cv2.LINE_AA)
+        cv2.putText(img, f"seen {share:3.0f}% (2 s) {whole:3.0f}% (try)", (x0 + 140, y + 15), cv2.FONT_HERSHEY_SIMPLEX, 0.38,
+                    (20, 20, 20), 1, cv2.LINE_AA)
+        cv2.putText(img, f"delay {delay:3.0f} ms  clock {clock:+.0f} ms", (x0 + 140, y + 52), cv2.FONT_HERSHEY_SIMPLEX, 0.38,
+                    (20, 20, 20), 1, cv2.LINE_AA)
+    e = getattr(getattr(sim, "bot", None), "est", None)
+    if e is not None:
+        age = 1e3 * (t - e.last_seen) if e.last_seen > -1e8 else float("nan")
+        y = y0 + row * len(frames)
+        col = (20, 20, 20) if age < 80 else (200, 40, 30)
+        cv2.putText(img, f"filter: newest ball {age:4.0f} ms old   frames refused {e.gated}", (x0, y + 16),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.4, col, 1, cv2.LINE_AA)
+    return img
+
+
 class Film:
     """Pipe frames to ffmpeg at a fixed rate."""
 

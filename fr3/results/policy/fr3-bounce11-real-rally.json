@@ -1,0 +1,29 @@
+{
+  "id": "fr3-bounce11-real-rally",
+  "area": "policy",
+  "robot": "fr3",
+  "date": "2026-12-19",
+  "title": "Bounce 11 rallies 717 real hits in a row",
+  "status": "current",
+  "kind": "real",
+  "carries_over": "yes",
+  "why": "717 hits over 252 s, ended by the 5 min timer. Seven camera hiccups passed with no sighting rejected, pictures now dated by the camera's clock. Before that fix: 147 (timer) and 210 (a hiccup ended it).",
+  "options": [
+    {
+      "label": "Bounce 11",
+      "verdict": "best",
+      "note": "717 hits (timer); earlier 147 and 210"
+    },
+    {
+      "label": "Bounce 10",
+      "verdict": "no",
+      "note": "31 and 34 hits, ended on slow ticks"
+    }
+  ],
+  "evidence": [
+    "out/fr3/bounce/real/20261219-114731-live",
+    "out/fr3/bounce/real/20261219-115036-live",
+    "out/fr3/bounce/real/20261219-131249-live"
+  ],
+  "replaces": "fr3-bounce10-real-rally"
+}
