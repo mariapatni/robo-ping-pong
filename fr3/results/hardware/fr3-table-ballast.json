@@ -1,0 +1,39 @@
+{
+  "id": "fr3-table-ballast",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "Weigh the table down: 80 lb, 120 to 150 for fast play",
+  "status": "current",
+  "why": "The table is under 10 lb. With the arm reached out, sim says it can tip standing still. Spread weight evenly and fix it so it cannot slide.",
+  "kind": "sim",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "No weight",
+      "verdict": "no",
+      "note": "tips standing still, arm out"
+    },
+    {
+      "label": "40 lb",
+      "verdict": "ok",
+      "note": "slow, arm tucked in"
+    },
+    {
+      "label": "80 lb",
+      "verdict": "best",
+      "note": "normal moves"
+    },
+    {
+      "label": "120 to 150 lb",
+      "verdict": "ok",
+      "note": "fast play"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/bench/ballast",
+    "out/fr3/bench/mount"
+  ],
+  "replaces": null
+}

@@ -1,0 +1,35 @@
+{
+  "id": "fr3-servoj-works",
+  "area": "network",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "Our ServoJ stream moves the real arm, over XML-RPC and UDP",
+  "status": "current",
+  "why": "Test 1 passed: 250 points held still, 0.0002 deg drift. Then joint 6 turned 2 deg and back at 5 deg/s, no other joint moved, no fault. UDP takes the braced frame shape.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "XML-RPC, 8 ms",
+      "verdict": "ok",
+      "note": "rc 0 every point"
+    },
+    {
+      "label": "UDP braces, 8 ms",
+      "verdict": "best",
+      "note": "249 of 250 counted; first point at start"
+    },
+    {
+      "label": "UDP flat",
+      "verdict": "ok",
+      "note": "not tried"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/comms/small-j6-xmlrpc-20261203-204812.json",
+    "out/fr3/comms/small-j6-udp-20261203-204826.json",
+    "fr3/comms/small_move.py"
+  ],
+  "replaces": null
+}

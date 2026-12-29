@@ -1,0 +1,19 @@
+{
+  "id": "fr3-auto-detect",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "The dashboard notices the robot and cameras by itself",
+  "why": "Every 2 s it checks the USB bus, the network link and the arm's port, all without opening the camera or the arm's state stream. Robot on: its state is read. Camera plugged in: its stream starts.",
+  "status": "current",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {"label": "Watcher inside the dashboard", "verdict": "best", "note": "USB bus + link + port; starts the camera stream"},
+    {"label": "Check by hand each time", "verdict": "no", "note": "what we did until now"},
+    {"label": "Read the arm's state to see if it is on", "verdict": "no", "note": "a second state stream breaks a run"}
+  ],
+  "picture": null,
+  "evidence": ["fr3/dash/hardware.py", "fr3/tests/test_fr3_hardware.py", "out/fr3/dash/hardware.jsonl"],
+  "replaces": null
+}

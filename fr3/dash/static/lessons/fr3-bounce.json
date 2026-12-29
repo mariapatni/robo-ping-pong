@@ -1,0 +1,115 @@
+{
+  "name": "What it took to bounce",
+  "updated": "19 December 2026",
+  "one_line": "Bounce 11 kept the ball up for 717 real hits. Here is what got us there, and how to get there faster next time.",
+  "short": "Seven versions trained in a sim that did not match our robot never confirmed more than 3 real hits. Then we measured the robot, made the sim fail the same way, and fixed one real failure at a time. Four versions later: 717.",
+  "real": {
+    "title": "Real hits jumped once each version fixed the last real failure",
+    "unit": "hits",
+    "bars": [
+      {"label": "Bounce 1", "value": 3}, {"label": "Bounce 2, 3, 4", "value": null}, {"label": "Bounce 5", "value": 2},
+      {"label": "Bounce 6", "value": 0}, {"label": "Bounce 7", "value": null}, {"label": "Bounce 8", "value": 3},
+      {"label": "Bounce 9", "value": 18}, {"label": "Bounce 10", "value": 34}, {"label": "Bounce 11", "value": 717, "now": true}
+    ],
+    "note": "Best real rally of each version. Bounces 1 and 5 count only hits confirmed on video; their own counters said 4 and 9. A cut-short Bounce 1 run counted 8, never confirmed. Bounce 11's three runs gave 147, 210 and 717; a timer ended the first and last."
+  },
+  "needed": {
+    "title": "What we had to get right",
+    "items": [
+      {"title": "Two cameras", "text": "One camera could not judge depth. A second at a right angle took sim rallies from 10 hits to 40.", "by": "Bounce 1", "kind": "sim"},
+      {"title": "The balancer that already worked", "text": "Our hand-written centring swung until the ball rolled off. Balance 3 already centred a real ball, so we put it in front of the bounce.", "by": "Bounce 5", "kind": "real"},
+      {"title": "A guard against hitting itself", "text": "Bounce 5 drove the arm into itself. Every command is now checked, in sim and on the arm, and a policy needs zero refusals before a real run.", "by": "Bounce 6", "kind": "real"},
+      {"title": "The same limits in sim and on the arm", "text": "120 deg/s, 1500 deg/s², base locked, 10 in above the table. The planner must plan inside them, or its strokes get cut.", "by": "Bounces 7, 8", "kind": "real"},
+      {"title": "The arm's real delay", "text": "The arm answers 47 ms late, then smooths over 44 ms. A flight lasts about 300 ms, so the delay shapes every hit.", "by": "Bounce 8", "kind": "real"},
+      {"title": "One planned stroke for toss and first hit", "text": "The toss leaves too little time to react, so both are planned together and timed by the cameras. Each later hit is planned afresh.", "by": "Bounce 8", "kind": "real"},
+      {"title": "The spin from the toss", "text": "The toss spins the ball, so hits threw it off course the same way each time. Expecting that took us from 3 hits to 18.", "by": "Bounce 9", "kind": "real"},
+      {"title": "Height, and a straight paddle", "text": "Bounces shrank until the arm was too late. We scored height as well as hits, and limited three joints together so the paddle stopped tipping.", "by": "Bounce 10", "kind": "real"},
+      {"title": "Computer timing", "text": "Bounce 11 moves exactly like Bounce 10. Two timing fixes took it from 34 to 717: no slow check on missed steps, and pictures dated by the camera's own clock.", "by": "Bounce 11", "kind": "real"}
+    ]
+  },
+  "versions": {
+    "title": "Each version: what helped, what hurt",
+    "cols": ["Version", "What we tried", "Helped", "Hurt", "Sim hits", "Best real"],
+    "rows": [
+      ["One camera (three tries)", "A trained network correcting a hand-written hit planner", "Showed one camera misjudges depth", "Pay per bounce taught it to dribble", "10", "not run"],
+      ["Bounce 1", "Second camera", "Four times the sim hits", "Sim arm far quicker than ours; strokes too hard, two robot faults, table moved", "40", "3"],
+      ["Bounce 2", "Reach 8 cm sideways for the ball", "First to plan for the arm's measured delay", "Paddle slid at contact; the reward made an early drop score better", "3", "not run"],
+      ["Bounce 3", "Learn the paddle's tilt, practise lost pictures", "Rewards that follow hits", "Tracking trouble so strong that nothing could be learnt", "22", "not run"],
+      ["Bounce 4", "Milder trouble", "Found the sim was throwing away 61% of Camera B's pictures", "No better than Bounce 1", "35", "not run"],
+      ["Bounce 5", "Balance 3 centres; noise added in steps", "Centring solved; arm and camera delays measured", "Lost the ball, then the arm hit itself", "65", "2"],
+      ["Bounce 6", "Guard in the sim and on the arm", "Zero unsafe commands", "Ball looked 18% too small, so its position slid 10 cm after the toss", "51", "0"],
+      ["Bounce 7", "Clamper, gentler bounces, five training phases, seven training runs", "Limits proven on the arm", "Trained on a quick arm first: 48 hits there, about 1 with the real delay", "1", "not run"],
+      ["Bounce 8", "No bounce network: a planner built on measurements", "First real self-toss and rallies", "Sim still too kind: it had no spin", "34", "3"],
+      ["Bounce 9", "Expect the spin; tune 27 settings in a sim that fails like the arm", "Good aim", "Bounces sank lower each hit", "6", "18"],
+      ["Bounce 10", "Keep the height; limit three joints together", "Height held", "Computer fell behind, safety stop", "15", "34"],
+      ["Bounce 11", "Same moves, steadier timing", "717 hits, stopped by the timer", "Its hit counter reads low; the ball rolls off when it stops", "15", "717"]
+    ],
+    "note": "Do not compare sim hits down the column: the sim and the measure changed. Up to Bounce 7 it is the average per 30 s try, Bounce 7 with the real delay. From Bounce 8 it is a typical try. Bounce 5 scored 65 in sim and 2 for real; Bounce 9 scored 6 in an honest sim and 18 for real."
+  },
+  "model": {
+    "title": "What the sim needed, and what it did not",
+    "yes_title": "Had to be modelled", "no_title": "Did not help, or not needed",
+    "yes": [
+      ["Arm delay", "47 ms late, 44 ms smoothing. First measured on 3 December, but the first bounce sim still used a quicker arm."],
+      ["Speed and force limits", "The same clamper in sim and on the arm."],
+      ["Bounciness", "Our ball keeps about 77% of its speed. The sim guessed 78 to 90%."],
+      ["Toss spin", "About 23 rad/s, found by asking why real hits all missed the same way."],
+      ["Camera error", "Landing known to about 3 mm one way and 8 mm the other."],
+      ["Uneven hits", "Each hit's height varies by about 0.1 m/s."],
+      ["Late steps", "What happens when the computer misses its 10 ms beat."]
+    ],
+    "no": [
+      ["A bigger bounce network", "Bounces 8 to 11 have none. Only the balancer that centres the ball is a trained network."],
+      ["Chasing the ball sideways", "Leaning the paddle worked better."],
+      ["Random 5 degree hits", "The real error was mostly the same each time, not random."],
+      ["A stronger wrist", "2000 deg/s² gave no better toss than 1500."],
+      ["Very high bounces", "We aimed for 16 to 24 in. About 7 in was enough."],
+      ["A separate drop test", "Old recordings already held the bounciness."]
+    ]
+  },
+  "flow": {
+    "nodes": [
+      {"id": "measure", "label": "Measure", "sub": "use old recordings first", "kind": "sense"},
+      {"id": "sim", "label": "Match the sim", "sub": "same failure as real", "kind": "think"},
+      {"id": "build", "label": "Build simply", "sub": "start from what works", "kind": "think"},
+      {"id": "test", "label": "Test honestly", "sub": "100+ new tries", "kind": "guard"},
+      {"id": "real", "label": "Go real", "sub": "one rung at a time", "kind": "act"}
+    ],
+    "edges": [
+      {"from": "measure", "to": "sim", "label": "real numbers"}, {"from": "sim", "to": "build", "label": "honest world"},
+      {"from": "build", "to": "test", "label": "new version"}, {"from": "test", "to": "real", "label": "passes"},
+      {"from": "real", "to": "measure", "label": "one recording, one cause, one fix"}
+    ]
+  },
+  "workflow": {
+    "title": "The workflow for the next policy",
+    "steps": [
+      {"t": "Set a real goal", "text": "Write the goal as a real-arm number, and agree the speed, force and space limits first.", "gate": "One sentence, one number, limits agreed", "why": "Limits agreed at Bounce 7 undid the toss from Bounces 1 to 6."},
+      {"t": "Start from what works", "text": "List the parts that already work on the real arm. Build on those, and only make the missing part.", "gate": "Every reused part has a real run behind it", "why": "Four versions used new centring while Balance 3 already worked."},
+      {"t": "Measure before building", "text": "Check the Results page and old recordings. List every number the sim uses as real or guess, and replace the guesses that matter.", "gate": "Delay, limits, bounce and camera timing are all real", "why": "We knew the arm's delay on 3 December and still trained on a quicker arm on the 13th."},
+      {"t": "Make one shared path", "text": "The sim and the arm use the same limits, the same 10 ms clock and the same guard.", "gate": "Same input gives the same commands; zero refusals", "why": "The real runner had no clamper while Bounce 7 trained with one."},
+      {"t": "Make the sim fail like the arm", "text": "Replay the last real run in the sim. If the sim does much better than the arm, fix the sim, not the policy.", "gate": "Sim tries end the way real ones do", "why": "Our best leap in understanding came from copying Bounce 8's misses."},
+      {"t": "Build the simplest version", "text": "Try a planner first, in the full real world from the first minute. Add a network only where the planner is stuck.", "gate": "Works with the real delay before any training", "why": "Bounce 7 left the real delay until phase 4, and it failed there."},
+      {"t": "Test honestly", "text": "Use 100 or more new tries. Report the typical try and the share that reach 10. Watch a clip to see what the score is really paying for.", "gate": "Beats the last version in most worlds", "why": "Nine-try checks swung from 2 to 13 by luck, and scores paid for dribbling."},
+      {"t": "Go real early, in rungs", "text": "Watch only, then toss, one hit, three hits, no limit. Someone at the e-stop each time.", "gate": "Each rung looks right before the next", "why": "Bounces 2, 3, 4 and 7 never reached the arm."},
+      {"t": "One failure, one fix", "text": "Read the recording, name the one thing that ended the run, fix that, and give it a new number. Then go back to step 3.", "gate": "The cause is seen in the recording, not guessed", "why": "This loop took us from 3 to 717 in four days."}
+    ],
+    "stops_title": "Stop and rethink if",
+    "stops": [
+      "Two versions in a row have not been on the real arm",
+      "Sim scores rise but real ones do not",
+      "We are training past something no training can fix, such as a limit or a delay",
+      "More than one thing changed, so we cannot say what helped"
+    ]
+  },
+  "open": {
+    "title": "Still not known",
+    "items": [
+      "Whether 717 repeats: it is one run, with one ball, in one room",
+      "Why real tosses go about 37 mm higher than the sim's",
+      "Why the cameras' pictures sometimes arrive late",
+      "Why the paddle end shifts about 4.5 mm after calibrating"
+    ]
+  },
+  "sources": "From the bounce hand-off notes, the 14 December review, every bounce policy card, the real run records, and the bounce conversations from 6 to 19 December."
+}

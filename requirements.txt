@@ -3,3 +3,6 @@ numpy>=2.0
 stag-python>=1.1
 opencv-python-headless>=4.9
 pyserial>=3.5
+pyusb  # hw/uvc_exposure.py: camera exposure and gain over UVC (needs Homebrew libusb)
+scipy>=1.14
+pillow>=10

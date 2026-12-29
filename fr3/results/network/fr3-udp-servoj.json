@@ -1,0 +1,38 @@
+{
+  "id": "fr3-udp-servoj",
+  "area": "network",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "Stream joint targets by UDP, one every 8 ms",
+  "status": "current",
+  "why": "Read from the vendor's code and manuals; not tried on the arm. Start and stop go by XML-RPC, because it answers.",
+  "kind": "spec",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "ServoJ over UDP",
+      "verdict": "best",
+      "note": "no waiting for an answer"
+    },
+    {
+      "label": "ServoJ over XML-RPC",
+      "verdict": "ok",
+      "note": "first tests, it reports errors"
+    },
+    {
+      "label": "Vendor Python SDK",
+      "verdict": "no",
+      "note": "retries for ever"
+    },
+    {
+      "label": "ROS 2 driver",
+      "verdict": "no",
+      "note": "skips ServoMoveStart"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/docs/comms.md"
+  ],
+  "replaces": null
+}

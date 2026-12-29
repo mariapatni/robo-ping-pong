@@ -1,0 +1,35 @@
+{
+  "id": "fr3-cameras-2",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "Two cameras: one balances a ball, bouncing needs both",
+  "status": "current",
+  "kind": "sim",
+  "carries_over": "yes",
+  "why": "Camera A alone balanced the real ball: the paddle plane gives depth. In flight it cannot judge depth, and one-camera bouncers drop after 4-6 hits. Adding Camera B at a right angle: 40 hits in sim. Placement still open.",
+  "options": [
+    {
+      "label": "Two, at right angles",
+      "verdict": "best",
+      "note": "40 hits per 30 s in sim; needs its own USB path"
+    },
+    {
+      "label": "One, on a stand",
+      "verdict": "ok",
+      "note": "enough to balance (real, 113 s); not to bounce"
+    },
+    {
+      "label": "One on the wrist",
+      "verdict": "no",
+      "note": "not tried"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/results/policy/fr3-balance3-first-real.json",
+    "fr3/results/sim/fr3-bounce-two-cameras.json",
+    "out/fr3/bounce/eval.json"
+  ],
+  "replaces": "fr3-cameras"
+}

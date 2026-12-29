@@ -1,0 +1,187 @@
+{
+  "id": "so101-keepup-10",
+  "name": "Keep-up 10",
+  "task": "keep-up",
+  "robot": "so101",
+  "date": "2026-10-22",
+  "status": "retired",
+  "parent": "so101-keepup-9",
+  "sample": false,
+  "one_line": "Bounces a ball hanging on a string, in a world that keeps changing.",
+  "eli5": "The ball hangs on a string, so you never have to fetch it. Every try, the arm and the camera behave a little differently. It carried on from where Keep-up 9 was best.",
+  "different": [
+    "The ball hangs on a string and starts still",
+    "Motors, camera and paddle change every try",
+    "Commands arrive late, as on the real arm"
+  ],
+  "glossary": {
+    "sim": "a physics simulation, not the real arm",
+    "PPO": "a way of learning by trying, scoring and adjusting"
+  },
+  "inputs": [
+    {
+      "name": "Joint angles",
+      "size": 5,
+      "unit": "rad",
+      "from": "encoders"
+    },
+    {
+      "name": "Joint targets",
+      "size": 5,
+      "unit": "rad",
+      "from": "last command"
+    },
+    {
+      "name": "Joint speeds",
+      "size": 5,
+      "unit": "rad/s",
+      "from": "encoders"
+    },
+    {
+      "name": "Ball position, from the paddle",
+      "size": 3,
+      "unit": "m",
+      "from": "camera"
+    },
+    {
+      "name": "Ball velocity",
+      "size": 3,
+      "unit": "m/s",
+      "from": "camera"
+    },
+    {
+      "name": "Paddle tilt",
+      "size": 3,
+      "unit": "direction",
+      "from": "encoders"
+    },
+    {
+      "name": "Paddle, from home",
+      "size": 3,
+      "unit": "m",
+      "from": "encoders"
+    },
+    {
+      "name": "Last action",
+      "size": 5,
+      "unit": "fraction of top speed",
+      "from": "policy"
+    },
+    {
+      "name": "Time step",
+      "size": 1,
+      "unit": "1/30 s",
+      "from": "clock"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "Joint target speeds",
+      "size": 5,
+      "unit": "fraction of top speed",
+      "to": "arm"
+    }
+  ],
+  "flow": {
+    "nodes": [
+      {
+        "id": "cam",
+        "label": "Camera",
+        "sub": "30 fps, in sim",
+        "kind": "sense"
+      },
+      {
+        "id": "enc",
+        "label": "Encoders",
+        "sub": "5 joints",
+        "kind": "sense"
+      },
+      {
+        "id": "net",
+        "label": "Policy",
+        "sub": "30 times a second",
+        "kind": "think"
+      },
+      {
+        "id": "guard",
+        "label": "Table guard",
+        "sub": "keeps off the table",
+        "kind": "guard"
+      },
+      {
+        "id": "arm",
+        "label": "SO-101 arm",
+        "sub": "5 joints",
+        "kind": "act"
+      }
+    ],
+    "edges": [
+      {
+        "from": "cam",
+        "to": "net",
+        "label": "ball"
+      },
+      {
+        "from": "enc",
+        "to": "net",
+        "label": "angles"
+      },
+      {
+        "from": "net",
+        "to": "guard",
+        "label": "speeds"
+      },
+      {
+        "from": "guard",
+        "to": "arm",
+        "label": "safe targets"
+      },
+      {
+        "from": "arm",
+        "to": "enc",
+        "label": "moves"
+      }
+    ]
+  },
+  "network": [
+    {
+      "label": "Input",
+      "size": 33
+    },
+    {
+      "label": "Hidden",
+      "size": 64,
+      "act": "tanh"
+    },
+    {
+      "label": "Hidden",
+      "size": 64,
+      "act": "tanh"
+    },
+    {
+      "label": "Output",
+      "size": 5
+    }
+  ],
+  "training": {
+    "algo": "PPO",
+    "steps": 19996672,
+    "loss_label": "Training loss (each point averages 7 updates)",
+    "score_label": "Mean seconds over 48 tries in sim, stopped at 300"
+  },
+  "results": [
+    {
+      "label": "Kept the ball up, best check",
+      "value": 206.0,
+      "unit": "s",
+      "kind": "sim"
+    },
+    {
+      "label": "Lasted the full 5 minutes",
+      "value": 43.8,
+      "unit": "%",
+      "kind": "sim"
+    }
+  ],
+  "deploy": null
+}

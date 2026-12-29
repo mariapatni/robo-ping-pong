@@ -1,0 +1,59 @@
+{
+  "shoulder_pan": {
+    "id": 1,
+    "center": 2048,
+    "sign": 1,
+    "min": 796,
+    "max": 3300,
+    "offset": 410
+  },
+  "shoulder_lift": {
+    "id": 2,
+    "center": 2048,
+    "sign": 1,
+    "min": 895,
+    "max": 3201,
+    "offset": 650
+  },
+  "elbow_flex": {
+    "id": 3,
+    "center": 2048,
+    "sign": 1,
+    "min": 970,
+    "max": 3126,
+    "offset": -406
+  },
+  "wrist_flex": {
+    "id": 4,
+    "center": 2048,
+    "sign": 1,
+    "min": 1105,
+    "max": 2991,
+    "offset": -401
+  },
+  "wrist_roll": {
+    "id": 5,
+    "center": 2048,
+    "sign": 1,
+    "min": 122,
+    "max": 3969,
+    "offset": -1651
+  },
+  "_fold": [
+    [
+      -0.2968,
+      -1.784,
+      1.6851,
+      0.6397,
+      -1.761
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      -1.761
+    ]
+  ],
+  "_fold_note": "Arm 2's fold is one straight leg between rest and home (all joints 0, roll as at rest): checked clear of the table in sim with the STag paddle and run on the arm 2026-11-12. The earlier waypoints were arm 1's numbers carried over."
+}

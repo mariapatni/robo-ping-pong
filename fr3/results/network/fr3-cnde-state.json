@@ -1,0 +1,33 @@
+{
+  "id": "fr3-cnde-state",
+  "area": "network",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "Read the arm's state with our own CNDE reader",
+  "status": "current",
+  "why": "Only our reader can see the arm's own timing of each command. Not tried on the arm.",
+  "kind": "spec",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Our CNDE reader",
+      "verdict": "best",
+      "note": "sees the arm's clock"
+    },
+    {
+      "label": "Vendor's reader",
+      "verdict": "no",
+      "note": "throws away frames"
+    },
+    {
+      "label": "Old state port",
+      "verdict": "ok",
+      "note": "only for old firmware"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/docs/comms.md"
+  ],
+  "replaces": null
+}

@@ -1,0 +1,39 @@
+{
+  "id": "fr3-calib-plan-gaps",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "What must the calibration planner fix before the real arm?",
+  "status": "open",
+  "why": "It can paint itself into a corner, pick spots the arm hides, and short moves reach 1146 degrees per second squared. The reader can also crash the program.",
+  "options": [
+    {
+      "label": "Cap acceleration at 360",
+      "verdict": "ok",
+      "note": "about 5 s slower"
+    },
+    {
+      "label": "Go round dead ends",
+      "verdict": "ok",
+      "note": "1 session in 40"
+    },
+    {
+      "label": "Skip hidden spots",
+      "verdict": "ok",
+      "note": "6 of 687"
+    },
+    {
+      "label": "Read markers in a separate process",
+      "verdict": "ok",
+      "note": "it crashed once"
+    }
+  ],
+  "picture": "out/fr3/bench/calib_visit/calib_visit.png",
+  "kind": "sim",
+  "carries_over": "yes",
+  "evidence": [
+    "out/fr3/bench/calib_visit",
+    "fr3/bench/calib_visit.py"
+  ],
+  "replaces": null
+}

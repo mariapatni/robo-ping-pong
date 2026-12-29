@@ -1,0 +1,34 @@
+{
+  "id": "fr3-real-bounciness",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-15",
+  "title": "Our ball keeps about 77% of its speed off the paddle",
+  "status": "current",
+  "kind": "real",
+  "carries_over": "yes",
+  "why": "Worked out from hits the cameras already recorded on 6 and 12 December, taking only the five where the paddle was nearly still: 0.74 to 0.79. The sim draws 0.78 to 0.90, which is too bouncy.",
+  "options": [
+    {
+      "label": "Real, paddle nearly still, 5 hits",
+      "verdict": "best",
+      "note": "0.74, 0.77, 0.78, 0.78, 0.79 at 1.0-2.2 m/s"
+    },
+    {
+      "label": "Two hits far off centre",
+      "verdict": "ok",
+      "note": "0.59 and 0.59, about 50-70 mm out; rough"
+    },
+    {
+      "label": "Sim until now",
+      "verdict": "no",
+      "note": "0.78-0.90"
+    }
+  ],
+  "evidence": [
+    "out/fr3/bounce/toss-study/real_e.py",
+    "out/fr3/bounce/real/20261206-221447-live",
+    "out/fr3/bounce/real/20261212-171805-live"
+  ],
+  "replaces": null
+}

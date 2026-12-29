@@ -1,0 +1,11 @@
+[
+  {"id": "sim-bounce", "name": "Bounce (sim, on loop)", "kind": "file", "path": "out/fr3/bounce/live/sim-bounce.jpg", "note": "The newest bounce policy, a new world every try (fr3.bounce.loop)", "stale_s": 10},
+  {"id": "front", "name": "Front", "kind": "sim", "camera": "front", "calibrate": true, "pos": [1.0, -1.0, 0.66], "look_at": [0.1, 0.0, 0.13], "fovy": 37},
+  {"id": "side", "name": "Side", "kind": "sim", "camera": "side"},
+  {"id": "top", "name": "Top", "kind": "sim", "camera": "top"},
+  {"id": "wrist", "name": "Wrist", "kind": "sim", "camera": "wrist"},
+  {"id": "fr3-camera", "name": "FR3 camera", "kind": "real", "note": "Not connected yet"},
+  {"id": "elp-a", "name": "Camera A", "kind": "file", "path": "out/fr3/cams/live/elp-a.jpg", "note": "ELP 0x21000032, 80 fps, opened by id (fr3.cams.stream)", "stale_s": 10},
+  {"id": "elp-b", "name": "Camera B", "kind": "file", "path": "out/fr3/cams/live/elp-b.jpg", "note": "ELP 0x24000032, 80 fps, opened by id (fr3.cams.stream)", "stale_s": 10},
+  {"id": "paddle-hits", "name": "Paddle hits", "kind": "file", "path": "out/fr3/bounce/live/paddle-hits.jpg", "note": "Where the ball met the paddle, newest bright, the aim as a ring (fr3.bounce.real, a drawing)", "stale_s": 10}
+]

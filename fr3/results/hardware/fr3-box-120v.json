@@ -1,0 +1,28 @@
+{
+  "id": "fr3-box-120v",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "Control box takes 100 to 240 V: 120 V is fine",
+  "status": "current",
+  "why": "Read off the box's label by the user. So the wall outlet is not why the box cannot see the arm (fault 5/1).",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "100 to 240 V",
+      "verdict": "best",
+      "note": "ours, on the label"
+    },
+    {
+      "label": "176 to 264 V",
+      "verdict": "no",
+      "note": "not ours"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/results/network/fr3-fault-5-1.json"
+  ],
+  "replaces": "fr3-box-voltage"
+}

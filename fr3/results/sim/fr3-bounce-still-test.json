@@ -1,0 +1,29 @@
+{
+  "id": "fr3-bounce-still-test",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "Pixel noise stopped the toss, not the bouncing; fixed",
+  "status": "current",
+  "kind": "sim",
+  "carries_over": "yes",
+  "why": "With 2 px noise only 1 try in 10 tossed: the resting ball's speed estimate never fell under 3 cm/s. 'Still' now means it wanders under 12 mm in 0.4 s: 12 of 12 toss. Planner only, not tonight's policies.",
+  "options": [
+    {
+      "label": "Wander over the hold",
+      "verdict": "best",
+      "note": "12 of 12 tossed at 2 px"
+    },
+    {
+      "label": "Instant speed under 3 cm/s",
+      "verdict": "no",
+      "note": "10-12% tossed at 2 px"
+    }
+  ],
+  "evidence": [
+    "fr3/bounce/core.py#_center",
+    "out/fr3/bounce/eval.json"
+  ],
+  "picture": null,
+  "replaces": null
+}

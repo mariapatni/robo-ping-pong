@@ -1,0 +1,30 @@
+{
+  "id": "fr3-full-reach-no-tip",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "Arm held at full level reach: the table did not tip",
+  "status": "current",
+  "why": "Elbow unfolded to -10 deg, hand 653 mm out and 169 mm up, held 10 s, no fault. User saw no lift. Static only: fast moves push harder, and ballast and leg direction were not recorded.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Static, full reach",
+      "verdict": "best",
+      "note": "no tip, no fault"
+    },
+    {
+      "label": "Fast play",
+      "verdict": "ok",
+      "note": "untested; sim asks 120-150 lb"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/comms/extend-full-20261203-205834.json",
+    "fr3/comms/extend.py",
+    "out/fr3/bench/ballast/summary.json"
+  ],
+  "replaces": null
+}

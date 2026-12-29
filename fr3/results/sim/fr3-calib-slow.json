@@ -1,0 +1,29 @@
+{
+  "id": "fr3-calib-slow",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "Slow calibration moves pass every session, with no jolts",
+  "status": "current",
+  "why": "30 sessions on three marker mounts, new racket on: all passed, no contact. Every joint stays under 30 degrees a second.",
+  "kind": "sim",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "30 deg/s, 60 deg/s²",
+      "verdict": "best",
+      "note": "30 of 30, 60 to 81 s each"
+    },
+    {
+      "label": "Old moves",
+      "verdict": "no",
+      "note": "27 s, up to 1761 deg/s²"
+    }
+  ],
+  "picture": "out/fr3/bench/calib_visit_slow/calib_visit_slow.png",
+  "evidence": [
+    "out/fr3/bench/calib_visit_v2",
+    "fr3/bench/calib_visit.py"
+  ],
+  "replaces": null
+}

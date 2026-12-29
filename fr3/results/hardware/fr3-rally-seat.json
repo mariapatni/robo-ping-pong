@@ -1,0 +1,28 @@
+{
+  "robot": "fr3",
+  "date": "2026-12-19",
+  "status": "current",
+  "carries_over": "no",
+  "replaces": null,
+  "id": "fr3-rally-seat",
+  "area": "hardware",
+  "kind": "spec",
+  "title": "For a rally, sit on the long couch, facing the cameras",
+  "why": "Worked out from the 19 December calibration. From the long couch both cameras see a whole lob. From the short end, Camera A sees about the last 40% of it and Camera B the last 20%.",
+  "options": [
+    {
+      "label": "Long couch",
+      "verdict": "best",
+      "note": "paddles about 85 cm apart; couch found from two pictures, 1-2 cm ray gap"
+    },
+    {
+      "label": "Short end of the couch",
+      "verdict": "no",
+      "note": "where the paddle points now; the ball is seen too late"
+    }
+  ],
+  "evidence": [
+    "fr3/calibration/20261219-113146-elp-a.json",
+    "fr3/calibration/20261219-113146-elp-b.json"
+  ]
+}

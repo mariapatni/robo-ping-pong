@@ -1,0 +1,38 @@
+{
+  "id": "fr3-variant",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "Which FR3 do we have?",
+  "status": "open",
+  "why": "The label says: Model and Disposition. The slower versions turn three joints at 150 degrees a second instead of 180.",
+  "kind": "spec",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "FR3",
+      "verdict": "ok",
+      "note": "180 deg/s everywhere"
+    },
+    {
+      "label": "FR3-WMS",
+      "verdict": "ok",
+      "note": "150 deg/s, 10.5 kg"
+    },
+    {
+      "label": "FR3-WML",
+      "verdict": "ok",
+      "note": "reaches 922 mm"
+    },
+    {
+      "label": "FR3-C",
+      "verdict": "ok",
+      "note": "150 deg/s"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/docs/specs.md"
+  ],
+  "replaces": null
+}

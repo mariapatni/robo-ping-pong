@@ -1,0 +1,39 @@
+{
+  "id": "fr3-balance-measured-arm",
+  "area": "policy",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "On an arm like ours, 50-100 ms balancers keep the ball",
+  "status": "current",
+  "kind": "sim",
+  "carries_over": "yes",
+  "why": "Sim with the measured delay and smoothing, gentle pushes: every 50 and 100 ms policy and the predictor keep the ball 96-100% of 96 tries. 200 ms beats: 74-81%. Camera delay is still a guess.",
+  "options": [
+    {
+      "label": "Balance 1, 100 ms",
+      "verdict": "best",
+      "note": "100%, 18 mm off centre"
+    },
+    {
+      "label": "Predictor, 50 ms",
+      "verdict": "ok",
+      "note": "100%, best centred, 11 mm"
+    },
+    {
+      "label": "Any 200 ms beat",
+      "verdict": "no",
+      "note": "74-81%"
+    },
+    {
+      "label": "Train on a plain delay",
+      "verdict": "ok",
+      "note": "within 1-4 points of the smoothing"
+    }
+  ],
+  "picture": "out/fr3/balance/measured.png",
+  "evidence": [
+    "out/fr3/balance/eval-measured.json",
+    "fr3/balance/measured.py"
+  ],
+  "replaces": null
+}

@@ -1,0 +1,157 @@
+{
+  "id": "fr3-rally3",
+  "name": "Rally 3: your real seat",
+  "task": "rally",
+  "robot": "fr3",
+  "date": "2026-12-20",
+  "status": "trained",
+  "parent": "fr3-rally2",
+  "sample": false,
+  "one_line": "Rally 2 aiming at where the cameras saw you sitting on the couch.",
+  "eli5": "Rally 1 and 2 aimed at a guess of where you sit. Rally 3 aims at the place the two cameras saw you sitting on the couch during the Bounce runs, about 0.78 m from the robot's base and 55 cm past its paddle. Only that changed.",
+  "different": [
+    "Aims at your measured seat, not a guess",
+    "Your shots start 40 to 85 cm from its paddle",
+    "Starts from Rally 2's settings"
+  ],
+  "glossary": {
+    "Kalman filter": "a guesser that blends each new picture with where the ball should be by now"
+  },
+  "inputs": [
+    {
+      "name": "Ball place",
+      "size": 3,
+      "unit": "m",
+      "from": "Kalman filter"
+    },
+    {
+      "name": "Ball speed",
+      "size": 3,
+      "unit": "m/s",
+      "from": "Kalman filter"
+    },
+    {
+      "name": "Paddle place and lean",
+      "size": 5,
+      "unit": "m, rad",
+      "from": "planner"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "Joint targets, 100 times a second",
+      "size": 6,
+      "unit": "rad",
+      "to": "clamper"
+    }
+  ],
+  "flow": {
+    "nodes": [
+      {
+        "id": "cam",
+        "label": "Cameras",
+        "sub": "2 x 85 frames a second",
+        "kind": "sense"
+      },
+      {
+        "id": "kf",
+        "label": "Kalman filter",
+        "sub": "where it comes down",
+        "kind": "sense"
+      },
+      {
+        "id": "plan",
+        "label": "Swing planner",
+        "sub": "every 10 ms",
+        "kind": "think"
+      },
+      {
+        "id": "clamp",
+        "label": "Clamper",
+        "sub": "120 deg/s, 10 in floor",
+        "kind": "guard"
+      },
+      {
+        "id": "guard",
+        "label": "Keep-out guard",
+        "sub": "10 mm",
+        "kind": "guard"
+      },
+      {
+        "id": "arm",
+        "label": "FR3 arm",
+        "sub": "balance home",
+        "kind": "act"
+      }
+    ],
+    "edges": [
+      {
+        "from": "cam",
+        "to": "kf",
+        "label": "ball pixel"
+      },
+      {
+        "from": "kf",
+        "to": "plan",
+        "label": "landing guess"
+      },
+      {
+        "from": "plan",
+        "to": "clamp",
+        "label": "joint targets"
+      },
+      {
+        "from": "clamp",
+        "to": "guard",
+        "label": "clamped targets"
+      },
+      {
+        "from": "guard",
+        "to": "arm",
+        "label": "safe targets"
+      }
+    ]
+  },
+  "network": [
+    {
+      "label": "What the planner reads (no network)",
+      "size": 11
+    },
+    {
+      "label": "Joint targets",
+      "size": 6
+    }
+  ],
+  "training": {
+    "algo": "CMA-ES search over 23 planner settings (no network)",
+    "steps": 60,
+    "loss_label": "Minus the mean score of every setting tried, per round",
+    "score_label": "Share of fair shots sent back where you can play them"
+  },
+  "results": [
+    {
+      "label": "Typical rally, casual player (sim)",
+      "value": 5.5,
+      "unit": "returns",
+      "kind": "sim"
+    },
+    {
+      "label": "Typical rally, steady player (sim)",
+      "value": 37.5,
+      "unit": "returns",
+      "kind": "sim"
+    },
+    {
+      "label": "Steady-player rallies reaching 10 returns",
+      "value": 87,
+      "unit": "%",
+      "kind": "sim"
+    },
+    {
+      "label": "Tries the keep-out guard refused, of 600",
+      "value": 0,
+      "unit": "tries",
+      "kind": "sim"
+    }
+  ]
+}

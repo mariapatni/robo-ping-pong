@@ -1,0 +1,19 @@
+{
+  "id": "fr3-holder-turned",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-05",
+  "title": "The racket holder is bolted on a quarter turn from the CAD",
+  "status": "current",
+  "why": "The camera found tag 8 where the CAD turned -90 deg about the flange puts it (3.1 mm, 0.8 deg). At the balance home the real face points sideways; joint 6 at +90 deg undoes it exactly.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {"label": "CAD turned -90 deg", "verdict": "best", "note": "3.1 mm / 0.8 deg from the solve"},
+    {"label": "CAD as drawn", "verdict": "no", "note": "37.5 mm / 89 deg off"},
+    {"label": "CAD turned +90 or 180", "verdict": "no", "note": "39-54 mm off"}
+  ],
+  "picture": null,
+  "evidence": ["fr3/calibration/20261205-001014.json", "fr3/calibration/20261205-002231.json", "fr3/cams/calibrate.py"],
+  "replaces": null
+}

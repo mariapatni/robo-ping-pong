@@ -1,0 +1,39 @@
+{
+  "id": "fr3-own-toss-bounce",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-15",
+  "title": "Arm tosses and bounces alone: 74% reach 10 hits in sim",
+  "status": "replaced",
+  "kind": "sim",
+  "carries_over": "unknown",
+  "why": "100 fresh tries with every measured error on, at 120 deg/s and 1500 deg/s2. Median 25 hits, best 71. In 750 tries over 14 worlds the arm stayed 5 mm above the 10 inch line.",
+  "options": [
+    {
+      "label": "Cameras time the first hit, level learnt while centring",
+      "verdict": "best",
+      "note": "74% reach 10 hits"
+    },
+    {
+      "label": "Paddle 2 deg off level",
+      "verdict": "ok",
+      "note": "58%; level it first"
+    },
+    {
+      "label": "Ball keeps 0.70",
+      "verdict": "ok",
+      "note": "62%, below what we measured"
+    },
+    {
+      "label": "Toss 0.5 m/s too fast",
+      "verdict": "no",
+      "note": "50%, above what we measured"
+    }
+  ],
+  "evidence": [
+    "out/fr3/bounce/overnight/final2.json",
+    "out/fr3/bounce/overnight/full_final.py",
+    "out/fr3/bounce/overnight/final-params.npy"
+  ],
+  "replaces": null
+}

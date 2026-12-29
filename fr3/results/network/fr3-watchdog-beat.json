@@ -1,0 +1,28 @@
+{
+  "id": "fr3-watchdog-beat",
+  "area": "network",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "The streamer's watchdog would brake a 200 ms policy",
+  "status": "open",
+  "why": "It holds the arm when no target came for 100 ms. A 100 ms beat is on the edge, a 200 ms one always trips it. Found by reading the code.",
+  "kind": "spec",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Longer watchdog, per beat",
+      "verdict": "ok"
+    },
+    {
+      "label": "Runner repeats the target between beats",
+      "verdict": "ok",
+      "note": "hides a dead policy unless it stops itself"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/comms/client.py",
+    "fr3/balance/README.md"
+  ],
+  "replaces": null
+}

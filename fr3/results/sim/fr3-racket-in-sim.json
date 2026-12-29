@@ -1,0 +1,29 @@
+{
+  "id": "fr3-racket-in-sim",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "The sim now carries a real racket in its holder",
+  "status": "current",
+  "why": "Blade centre 181.5 mm from the flange, 395 g guessed. Home still level, nothing touches, calibration passes. Racket weight, offset and tilt stay guesses until we own one.",
+  "kind": "sim",
+  "carries_over": "unknown",
+  "options": [
+    {
+      "label": "Real racket, holder",
+      "verdict": "best",
+      "note": "181.5 mm, 395 g"
+    },
+    {
+      "label": "Old made-up paddle",
+      "verdict": "no",
+      "note": "135 mm, 250 g"
+    }
+  ],
+  "picture": "out/fr3/renders/racket_holder_v5.png",
+  "evidence": [
+    "fr3/sim/spec.py",
+    "out/fr3/bench/racket_v5_racket_holder"
+  ],
+  "replaces": null
+}

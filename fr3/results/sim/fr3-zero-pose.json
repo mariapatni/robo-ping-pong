@@ -1,0 +1,28 @@
+{
+  "id": "fr3-zero-pose",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "Do real joint zeros and directions match the sim?",
+  "status": "replaced",
+  "why": "The SO-101 elbow was 17 degrees off. Move each joint a little, compare with sim, before any policy runs.",
+  "kind": "guess",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Compare joint by joint",
+      "verdict": "ok",
+      "note": "five minutes, slow"
+    },
+    {
+      "label": "Compare with a marker",
+      "verdict": "ok",
+      "note": "catches small errors"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/sim/models/README.md"
+  ],
+  "replaces": null
+}

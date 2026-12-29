@@ -1,0 +1,34 @@
+{
+  "id": "fr3-balance-think",
+  "area": "network",
+  "robot": "fr3",
+  "date": "2026-11-25",
+  "title": "The balance network answers well inside every beat on this Mac",
+  "status": "current",
+  "why": "2,100 answers, quiet and with every core busy, none late. Network and geometry only: no camera, ball finding or link. On battery; 30 s a run cannot show rare stalls.",
+  "kind": "real",
+  "carries_over": "unknown",
+  "options": [
+    {
+      "label": "50 ms beat",
+      "verdict": "ok",
+      "note": "0.4 ms typical, 9.0 ms slowest"
+    },
+    {
+      "label": "100 ms beat",
+      "verdict": "ok",
+      "note": "0.5 ms typical, 10.7 ms slowest"
+    },
+    {
+      "label": "200 ms beat",
+      "verdict": "best",
+      "note": "0.5 ms typical, 1.9 ms slowest"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/balance/timing.json",
+    "fr3/balance/timing.py"
+  ],
+  "replaces": null
+}

@@ -1,0 +1,42 @@
+{
+  "id": "fr3-rally-angles",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-19",
+  "title": "Rally 1 handles side angles, but not flat or very spinny shots",
+  "status": "current",
+  "kind": "sim",
+  "carries_over": "no",
+  "replaces": null,
+  "why": "About 2,200 fresh shots each, without the clamper and guard. Share sent back where you can play them. The spin and angles are guesses until real lobs are recorded.",
+  "options": [
+    {
+      "label": "Straight on",
+      "verdict": "best",
+      "note": "93% come back to you"
+    },
+    {
+      "label": "Up to 30 degrees to a side",
+      "verdict": "ok",
+      "note": "91%; up to 45 degrees 80%"
+    },
+    {
+      "label": "Spin, 6 turns a second",
+      "verdict": "ok",
+      "note": "90%"
+    },
+    {
+      "label": "Spin, 12 turns a second",
+      "verdict": "no",
+      "note": "74%"
+    },
+    {
+      "label": "Flat, 18-28 cm up",
+      "verdict": "no",
+      "note": "48%; too little time to swing"
+    }
+  ],
+  "evidence": [
+    "fr3/rally/angles.py"
+  ]
+}

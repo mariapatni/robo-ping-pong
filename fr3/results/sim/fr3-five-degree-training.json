@@ -1,0 +1,33 @@
+{
+  "id": "fr3-five-degree-training",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-17",
+  "title": "Training with random 5 degree hits did not help",
+  "status": "current",
+  "kind": "sim",
+  "carries_over": "unknown",
+  "why": "Every hit also left 5 degrees off in a random direction. Tuned there, 38% of tries reach 5 hits in that sim; tuned on the measured push, 43%. The gap is within luck, but there is no gain.",
+  "options": [
+    {
+      "label": "Tuned on the measured push",
+      "verdict": "best",
+      "note": "43% there, 64% in the measured sim"
+    },
+    {
+      "label": "Tuned with 5 degree noise",
+      "verdict": "ok",
+      "note": "38% there, 60% in the measured sim"
+    },
+    {
+      "label": "Bounce 8",
+      "verdict": "no",
+      "note": "13% there, 19% in the measured sim"
+    }
+  ],
+  "evidence": [
+    "out/fr3/bounce/pushfix/cmp2.py",
+    "out/fr3/bounce/pushfix/cmp2.json"
+  ],
+  "replaces": null
+}

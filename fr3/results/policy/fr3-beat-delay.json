@@ -1,0 +1,19 @@
+{
+  "id": "fr3-beat-delay",
+  "area": "policy",
+  "robot": "fr3",
+  "date": "2026-11-25",
+  "title": "Deciding every 50 ms copes best with a slow arm",
+  "status": "current",
+  "why": "Three policies, same practice, tested in sim with the arm's delay fixed. All were trained on 10 to 100 ms, so 200 and 300 ms are beyond their practice.",
+  "kind": "sim",
+  "carries_over": "unknown",
+  "options": [
+    {"label": "Every 50 ms", "verdict": "best", "note": "85% kept at 200 ms delay"},
+    {"label": "Every 100 ms", "verdict": "ok", "note": "56%, and 8% at 300 ms"},
+    {"label": "Every 200 ms", "verdict": "no", "note": "30%, and 71% at best"}
+  ],
+  "picture": "out/fr3/balance/delay.png",
+  "evidence": ["out/fr3/balance/eval.json", "fr3/balance/evaluate.py"],
+  "replaces": null
+}

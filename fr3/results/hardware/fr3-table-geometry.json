@@ -1,0 +1,28 @@
+{
+  "id": "fr3-table-geometry",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "Where exactly are the table feet, and how tall is it?",
+  "status": "open",
+  "why": "Tipping depends on how far out the feet are. We read 0.80 m across and 0.42 m tall from a photo. The weight, under 10 lb, is an estimate.",
+  "kind": "guess",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Feet 30 cm out",
+      "verdict": "ok",
+      "note": "needs about 80 lb"
+    },
+    {
+      "label": "Feet 38 cm out",
+      "verdict": "ok",
+      "note": "needs about 60 lb"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/bench/ballast"
+  ],
+  "replaces": "fr3-table-measure"
+}

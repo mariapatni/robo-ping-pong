@@ -1,0 +1,43 @@
+{
+  "id": "fr3-racket-holder",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "A clamp on the flange can hold a real racket",
+  "status": "open",
+  "why": "Designed, not printed. Two prints and six bolts, put together in any order. One lid tilts to fit curved handles and carries the back marker. Butt 3 mm off the flange. Grip and strength are untested.",
+  "kind": "sim",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "One see-saw lid, six bolts",
+      "verdict": "ok",
+      "note": "any order, one hex key"
+    },
+    {
+      "label": "Two saddles and a cover",
+      "verdict": "no",
+      "note": "12 bolts, fixed order"
+    },
+    {
+      "label": "One long flat cap",
+      "verdict": "no",
+      "note": "touches 10 to 21 % of a flare"
+    },
+    {
+      "label": "Butt between the bolts",
+      "verdict": "ok",
+      "note": "3 mm gap, blade centre 180 mm out"
+    },
+    {
+      "label": "Handle sawn to 65 mm",
+      "verdict": "no",
+      "note": "decided to keep it whole"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/cad/racket_holder.py"
+  ],
+  "replaces": null
+}

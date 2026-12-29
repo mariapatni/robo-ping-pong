@@ -1,0 +1,29 @@
+{
+  "id": "fr3-table-measure",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "How heavy and how wide is the coffee table?",
+  "status": "replaced",
+  "why": "The base screw is tight now. What is left is the table: 0.80 m across and 25 kg are guesses from the photo. Weigh and measure it.",
+  "kind": "guess",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "About 0.80 m across",
+      "verdict": "ok",
+      "note": "from the photo"
+    },
+    {
+      "label": "25 kg, legs 0.36 m out",
+      "verdict": "ok",
+      "note": "guess"
+    }
+  ],
+  "picture": "fr3/docs/photos/mount_2026-11-24.jpg",
+  "evidence": [
+    "out/fr3/bench/mount",
+    "fr3/docs/specs.md"
+  ],
+  "replaces": "fr3-mount"
+}

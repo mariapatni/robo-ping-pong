@@ -1,0 +1,2 @@
+keepup/home_dist_cm,keepup/eval_mean_s,keepup/bounces,keepup/stage,time/iterations,keepup/eval_median_s,keepup/stage_mean_bounces,keepup/end_flew_off,keepup/end_hit_the_arm,time/time_elapsed,rollout/ep_rew_mean,keepup/start_dist_cm,rollout/ep_len_mean,time/fps,keepup/end_stalled,keepup/apex_cm,time/total_timesteps
+4.185627640561872,3.0,0.5694444444444446,5,1,2.9,0.0,0.05555555555555555,0.041666666666666664,31,23.73333168029785,2.5870362998578442,482.85,259,0.9027777777777778,4.910349220590381,22008200

@@ -1,0 +1,34 @@
+{
+  "id": "fr3-delay-training-real",
+  "area": "policy",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "Train with the measured delay: about 85 ms to follow",
+  "why": "Measured on all six joints: 36 ms dead time, then a 47 ms smooth lag. The sim now has it. Train around that, with a margin for camera time and wobble, not on 8 ms.",
+  "status": "current",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Measured, plus a margin",
+      "verdict": "best",
+      "note": "sim's 15.5 ms + 45 ms filter"
+    },
+    {
+      "label": "8 ms",
+      "verdict": "no",
+      "note": "10x too quick"
+    },
+    {
+      "label": "8 to 300 ms, random",
+      "verdict": "ok",
+      "note": "safe, but wastes practice"
+    }
+  ],
+  "picture": "out/fr3/sysid/servo.png",
+  "evidence": [
+    "out/fr3/sysid/servo-20261203-224219-fit.json",
+    "out/fr3/sysid/servo-20261203-224219-replay.json"
+  ],
+  "replaces": "fr3-delay-training"
+}

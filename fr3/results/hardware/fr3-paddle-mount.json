@@ -1,0 +1,28 @@
+{
+  "id": "fr3-paddle-mount",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "How does the paddle attach to the FR3?",
+  "status": "open",
+  "why": "The flange has four M6 holes on a 50 mm circle. Threads are 12.5 mm deep, but the manual forbids bolts over 8 mm.",
+  "kind": "spec",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "A plate on the four M6 holes",
+      "verdict": "ok",
+      "note": "8 mm of bolt at most"
+    },
+    {
+      "label": "Reuse the SO-101 horn mount",
+      "verdict": "no",
+      "note": "different holes"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/docs/specs.md"
+  ],
+  "replaces": null
+}

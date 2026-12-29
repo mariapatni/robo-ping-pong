@@ -1,0 +1,29 @@
+{
+  "id": "fr3-joint3-past-limit",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "Joint 3 sits 5.7 deg past its soft limit: fault 3/3",
+  "status": "replaced",
+  "why": "As delivered, joint 3 reads -155.7 deg and its soft limit is -150. Main 3 sub 3 means joint 3 is out of range. It must come back inside before anything else moves.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Jog joint 3 back inside",
+      "verdict": "ok",
+      "note": "slow, someone at the e-stop"
+    },
+    {
+      "label": "Widen the soft limit",
+      "verdict": "no",
+      "note": "weakens a safety setting"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/comms/test0-20261203-203129.json",
+    "fr3/docs/comms.md"
+  ],
+  "replaces": null
+}

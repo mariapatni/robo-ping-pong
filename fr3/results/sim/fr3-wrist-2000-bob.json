@@ -1,0 +1,32 @@
+{
+  "id": "fr3-wrist-2000-bob",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-15",
+  "title": "At the real bounciness, wrist 2000 doubles the bob's hold",
+  "status": "open",
+  "kind": "sim",
+  "carries_over": "unknown",
+  "why": "Up-and-down sim only, ball dropped at random timing, bounciness 0.77. A deader ball needs a stronger bob than 1500 deg/s2 allows with the face level.",
+  "options": [
+    {
+      "label": "Every joint 1500",
+      "verdict": "ok",
+      "note": "bob up to 0.5 g, 20% of drops held"
+    },
+    {
+      "label": "Wrist 2000, others 1500",
+      "verdict": "ok",
+      "note": "0.6 g, 45% held"
+    },
+    {
+      "label": "Wrist 2500",
+      "verdict": "ok",
+      "note": "0.7 g, 53% held"
+    }
+  ],
+  "evidence": [
+    "out/fr3/bounce/toss-study/drop77.py"
+  ],
+  "replaces": null
+}

@@ -1,0 +1,34 @@
+{
+  "id": "fr3-latency",
+  "area": "network",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "How long from a command to the arm moving?",
+  "status": "replaced",
+  "why": "Our biggest unknown. The only figure is one FR5 owner's, through ROS 2, on firmware 3.98. Over about 60 ms we change plan.",
+  "kind": "guess",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Without ServoMoveStart",
+      "verdict": "no",
+      "note": "2.11 s"
+    },
+    {
+      "label": "With it",
+      "verdict": "ok",
+      "note": "0.16 to 0.28 s"
+    },
+    {
+      "label": "What our sim assumes",
+      "verdict": "ok",
+      "note": "8 ms, optimistic"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/docs/comms.md",
+    "frcobot_ros2 issue 39"
+  ],
+  "replaces": null
+}

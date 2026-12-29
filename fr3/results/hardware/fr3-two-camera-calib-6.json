@@ -1,0 +1,18 @@
+{
+  "id": "fr3-two-camera-calib-6",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "Table moved in a live bounce; recalibrated, both pass",
+  "why": "The second live bounce run shook the coffee table: both cameras now sit about 24 cm off where the 22:03 calibration put them, relative to the arm. Poses around the bounce home all failed the clearance margin.",
+  "status": "replaced",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {"label": "Recalibrate both, 45 deg/s", "verdict": "best", "note": "A 0.63 px / 0.9 mm, B 0.46 px / 0.6 mm held out; ray gap 0.1 mm median, worst 0.2; 4 min"},
+    {"label": "Poses around the bounce home too", "verdict": "no", "note": "none survived: the planner keeps links 10+ mm apart, and the bounce home has two wrist links 12 mm apart; flange still within x 0.40 m"}
+  ],
+  "picture": null,
+  "evidence": ["fr3/cams/stereo_calib.py", "fr3/cams/calibrate.py", "fr3/calibration/20261206-222120-elp-a.json", "fr3/calibration/20261206-222120-elp-b.json"],
+  "replaces": "fr3-two-camera-calib-5"
+}

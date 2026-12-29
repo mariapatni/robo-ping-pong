@@ -1,0 +1,32 @@
+{
+  "shoulder_pan": {
+    "offset": 428,
+    "min": 711,
+    "max": 3409,
+    "p_gain": 16
+  },
+  "shoulder_lift": {
+    "offset": 482,
+    "min": 1039,
+    "max": 3397,
+    "p_gain": 16
+  },
+  "elbow_flex": {
+    "offset": -123,
+    "min": 657,
+    "max": 2852,
+    "p_gain": 16
+  },
+  "wrist_flex": {
+    "offset": -248,
+    "min": 946,
+    "max": 3236,
+    "p_gain": 16
+  },
+  "wrist_roll": {
+    "offset": -1651,
+    "min": 122,
+    "max": 3969,
+    "p_gain": 16
+  }
+}

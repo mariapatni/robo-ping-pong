@@ -1,0 +1,3 @@
+# FAIRINO meshes: no licence stated, keep out of the public repo
+*.stl
+!tool_*.stl

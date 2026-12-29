@@ -1,0 +1,19 @@
+{
+  "best_mean_s": 231.5,
+  "history": [
+    {
+      "timesteps": 4,
+      "mean_s": 0.8,
+      "median_s": 0.7,
+      "full": 0.0,
+      "best": true
+    },
+    {
+      "timesteps": 2000004,
+      "mean_s": 231.5,
+      "median_s": 292.0,
+      "full": 0.5,
+      "best": true
+    }
+  ]
+}

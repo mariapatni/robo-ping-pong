@@ -1,0 +1,20 @@
+{
+  "id": "fr3-two-camera-calib",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "Both cameras calibrated together; Camera B needs a shorter exposure",
+  "why": "One run, one pair of tags shared by both cameras. Where both saw the tag, their lines of sight passed 0.8 mm apart (held out). Camera B alone misses by 2.6 px: its picture is overexposed, so tag edges bloom.",
+  "status": "replaced",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {"label": "Joint solve, shared tags", "verdict": "ok", "note": "A 0.97 px / 1.5 mm, B 2.56 px / 3.7 mm held out; ray gap 0.8 mm median"},
+    {"label": "Each camera alone", "verdict": "ok", "note": "tag 8 on the flange 1.3 mm apart between the two"},
+    {"label": "Tag position from corners per camera", "verdict": "no", "note": "40-50 mm apart: small tags give poor depth"}
+  ],
+  "picture": null,
+  "evidence": ["fr3/cams/stereo_calib.py", "fr3/cams/ball_agree.py", "fr3/calibration/20261206-124306-elp-a.json",
+               "fr3/calibration/20261206-124306-elp-b.json", "fr3/tests/test_fr3_stereo_calib.py"],
+  "replaces": null
+}

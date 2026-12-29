@@ -1,0 +1,227 @@
+{
+  "id": "fr3-bounce13",
+  "name": "Bounce 13 draft: gentle return",
+  "task": "bounce",
+  "robot": "fr3",
+  "date": "2026-12-21",
+  "status": "deployable",
+  "parent": "fr3-bounce12",
+  "sample": false,
+  "one_line": "Sim only. Stops the ball's drift firmly, then eases it back to the middle.",
+  "eli5": "Bounce 11 threw a stray ball back so hard that it flew past the middle. This draft stops the sideways drift first, spin included, then brings the ball back over a few hits.",
+  "different": [
+    "The tilt also cancels the speed hidden in the spin",
+    "Takes back half the distance per hit front to back, not 92%",
+    "Starts like Bounce 11, gentle from hit 5; a draft, simulation only"
+  ],
+  "glossary": {
+    "Kalman filter": "a guesser that blends each new picture with where the ball should be by now"
+  },
+  "inputs": [
+    {
+      "name": "Where it will land",
+      "size": 2,
+      "unit": "m",
+      "from": "Kalman filter"
+    },
+    {
+      "name": "How fast it will arrive",
+      "size": 3,
+      "unit": "m/s",
+      "from": "Kalman filter"
+    },
+    {
+      "name": "Time until it lands",
+      "size": 1,
+      "unit": "s",
+      "from": "Kalman filter"
+    },
+    {
+      "name": "How unsure the guess is",
+      "size": 2,
+      "unit": "m",
+      "from": "Kalman filter"
+    },
+    {
+      "name": "Resting ball place and speed",
+      "size": 4,
+      "unit": "m, m/s",
+      "from": "cameras"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "Joint targets, 100 times a second",
+      "size": 6,
+      "unit": "rad",
+      "to": "clamper"
+    }
+  ],
+  "flow": {
+    "nodes": [
+      {
+        "id": "cam",
+        "label": "Cameras",
+        "sub": "2 x 85 frames a second",
+        "kind": "sense"
+      },
+      {
+        "id": "kf",
+        "label": "Kalman filter",
+        "sub": "where and when it lands",
+        "kind": "sense"
+      },
+      {
+        "id": "plan",
+        "label": "Hit planner",
+        "sub": "every 10 ms",
+        "kind": "think"
+      },
+      {
+        "id": "clamp",
+        "label": "Clamper",
+        "sub": "120 deg/s, 10 in floor",
+        "kind": "guard"
+      },
+      {
+        "id": "guard",
+        "label": "Keep-out guard",
+        "sub": "10 mm",
+        "kind": "guard"
+      },
+      {
+        "id": "arm",
+        "label": "FR3 arm",
+        "sub": "balance home",
+        "kind": "act"
+      }
+    ],
+    "edges": [
+      {
+        "from": "cam",
+        "to": "kf",
+        "label": "ball pixel and size"
+      },
+      {
+        "from": "kf",
+        "to": "plan",
+        "label": "landing guess"
+      },
+      {
+        "from": "plan",
+        "to": "clamp",
+        "label": "joint targets"
+      },
+      {
+        "from": "clamp",
+        "to": "guard",
+        "label": "clamped targets"
+      },
+      {
+        "from": "guard",
+        "to": "arm",
+        "label": "safe targets"
+      },
+      {
+        "from": "arm",
+        "to": "kf",
+        "label": "paddle pose"
+      }
+    ]
+  },
+  "network": [
+    {
+      "label": "What the planner reads (no network)",
+      "size": 12
+    },
+    {
+      "label": "Joint targets",
+      "size": 6
+    }
+  ],
+  "training": {
+    "algo": "CMA-ES search over 12 planner settings (no network)",
+    "steps": 14,
+    "loss_label": "Mean cost of every setting tried, per round",
+    "score_label": "Best (lowest) cost in the round"
+  },
+  "deploy": {
+    "entry": "deploy:make",
+    "weights": "weights.npz",
+    "rate_hz": 100,
+    "needs_calibration": true,
+    "needs_ball": true,
+    "max_joint_speed_deg_s": 120,
+    "targets": [
+      "sim"
+    ],
+    "home_deg": [
+      0.0,
+      -110.0,
+      -115.0,
+      45.0,
+      90.0,
+      90.0
+    ],
+    "mount_deg": -90.0,
+    "cameras": 2,
+    "room_deg": [
+      20.0,
+      [
+        22.0,
+        35.0
+      ],
+      35.0,
+      35.0,
+      30.0,
+      25.0
+    ],
+    "track_deg": 25.0,
+    "lock_joint": 0,
+    "clamp": {
+      "kind": "lead",
+      "vmax_deg_s": 120,
+      "amax_deg_s2": 1500,
+      "table_cm": 25.4,
+      "spare_mm": 5,
+      "self_mm": 20,
+      "soft_walls": "room_deg"
+    },
+    "vel_deg_s": 120,
+    "acc_deg_s2": 1500,
+    "keepout": {
+      "passed": true,
+      "tries": 160,
+      "worlds": [
+        "REAL",
+        "R5",
+        "R5-OFF",
+        "R5-HARD",
+        "MEASURED"
+      ],
+      "seconds_each": 30.0,
+      "guard_ends": 0,
+      "first": [],
+      "deploy_sha256": "5a16e6280c022a7e973d6ee3f62ea1609fc180204559cfa96deb7ceaccb3581f",
+      "hits_mean": 33.7,
+      "when": "2026-12-21 22:07",
+      "took_s": 156
+    }
+  },
+  "world": "fitted to 1,577 real hits, heavy exit-angle noise after hit 8 (out/fr3/bounce/day21/late.py)",
+  "results": [
+    {
+      "label": "Balls lost per 1,000 hits under heavy noise, as frozen (Bounce 11: 9.3)",
+      "value": 7.2,
+      "unit": "per 1,000 hits",
+      "kind": "sim"
+    },
+    {
+      "label": "Strays that cross to the other side, front to back (Bounce 11: 75%)",
+      "value": 46,
+      "unit": "%",
+      "kind": "sim"
+    }
+  ],
+  "centre": "balance3"
+}

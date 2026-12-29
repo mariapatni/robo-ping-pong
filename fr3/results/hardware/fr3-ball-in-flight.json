@@ -1,0 +1,29 @@
+{
+  "id": "fr3-ball-in-flight",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "The tracker now follows the ball in the air",
+  "status": "open",
+  "why": "fr3/cams/flight.py searches a column above the paddle and feeds the bounce policy's Kalman filter. Drawn pictures: one camera 8-14 mm in flight, two 0.3 mm. Not yet tried on the real cameras.",
+  "kind": "sim",
+  "carries_over": "unknown",
+  "options": [
+    {
+      "label": "Two cameras, triangulated",
+      "verdict": "ok",
+      "note": "0.3 mm on drawn pictures, 0.9 ms"
+    },
+    {
+      "label": "One camera, size and fall",
+      "verdict": "ok",
+      "note": "8-14 mm on drawn pictures, 0.6 ms"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/cams/flight.py",
+    "fr3/tests/test_fr3_flight.py"
+  ],
+  "replaces": null
+}

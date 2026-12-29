@@ -1,0 +1,27 @@
+{
+  "id": "fr3-slow-stop",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "At full stretch the arm needs half a second to stop",
+  "status": "current",
+  "why": "Up to 0.60 rad and 0.47 s, at full speed and full load. Nobody stands inside the swing.",
+  "kind": "spec",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Stay outside the swing",
+      "verdict": "best"
+    },
+    {
+      "label": "Trust a quick stop",
+      "verdict": "no",
+      "note": "0.47 s"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/docs/specs.md"
+  ],
+  "replaces": null
+}

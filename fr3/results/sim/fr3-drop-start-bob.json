@@ -1,0 +1,27 @@
+{
+  "id": "fr3-drop-start-bob",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-14",
+  "title": "A dropped ball rallies on a steady bob inside today's caps",
+  "status": "open",
+  "kind": "sim",
+  "carries_over": "unknown",
+  "why": "Balance home, 24 drops at random timing, 58+43 ms arm, real clamper. Median 20 hits with ideal sideways correction, 12 with none. Bounciness 0.78-0.90 is a guess: at 0.70 no drop held.",
+  "options": [
+    {
+      "label": "Bob + ideal sideways correction, 100 ms late",
+      "verdict": "ok",
+      "note": "10+ hits in 24 of 24, full 20 s in 7; true ball position, so best case"
+    },
+    {
+      "label": "Bob alone, no sensing",
+      "verdict": "ok",
+      "note": "10+ hits in 54%, never the full 20 s"
+    }
+  ],
+  "evidence": [
+    "out/fr3/bounce/toss-study"
+  ],
+  "replaces": null
+}

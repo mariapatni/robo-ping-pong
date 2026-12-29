@@ -1,0 +1,34 @@
+{
+  "id": "fr3-first-connect",
+  "area": "network",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "First connection: the arm answers but reports fault 5/1",
+  "status": "replaced",
+  "why": "Version and state come back, CNDE runs at 8 ms. But every joint reads 0.0, joint reads return code 14, and it is not enabled. Find what 5/1 means before moving.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Read state, CNDE 8 ms",
+      "verdict": "ok",
+      "note": "1875 frames in 15 s, p99 gap 9.2 ms"
+    },
+    {
+      "label": "Joint angles",
+      "verdict": "no",
+      "note": "all 0.0, rc 14"
+    },
+    {
+      "label": "Move the arm",
+      "verdict": "no",
+      "note": "not tried: fault 5/1"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/comms/test0-20261203-2004.json",
+    "fr3/comms/read_state.py"
+  ],
+  "replaces": null
+}

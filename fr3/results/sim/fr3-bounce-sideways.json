@@ -1,0 +1,33 @@
+{
+  "id": "fr3-bounce-sideways",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "Leaning beats moving: chasing the ball sideways halves the rally",
+  "status": "dead-end",
+  "kind": "sim",
+  "carries_over": "unknown",
+  "why": "Moving the paddle under the predicted landing lags (45 ms smoothing) and drags the ball through the rubber's grip, and with one camera it chases the depth error. Holding still sideways and steering by lean kept the ball longer.",
+  "options": [
+    {
+      "label": "No sideways reach, lean only",
+      "verdict": "best",
+      "note": "81% of tries reached 15 cm (calm world)"
+    },
+    {
+      "label": "Reach 3 to 5 cm",
+      "verdict": "no",
+      "note": "3.5-3.6 hits per try vs 4.6"
+    },
+    {
+      "label": "Reach 12 cm",
+      "verdict": "no",
+      "note": "44% reached 15 cm"
+    }
+  ],
+  "evidence": [
+    "fr3/bounce/core.py#REACH"
+  ],
+  "picture": null,
+  "replaces": null
+}

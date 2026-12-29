@@ -1,0 +1,32 @@
+{
+  "id": "fr3-rally-first",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-19",
+  "title": "In sim, the arm can rally with a steady player",
+  "status": "current",
+  "kind": "sim",
+  "carries_over": "no",
+  "replaces": null,
+  "why": "150 tries each through the clamper and keep-out guard, stopped at 40 returns. The person is a guess, so real shots must be recorded before trusting these numbers.",
+  "options": [
+    {
+      "label": "Steady player, shots 3-5 cm off",
+      "verdict": "best",
+      "note": "typical 18 returns; 74% reach 10"
+    },
+    {
+      "label": "Casual player, 5-11 cm off",
+      "verdict": "ok",
+      "note": "typical 4 returns; 16% reach 10"
+    },
+    {
+      "label": "Wild player, 12-18 cm off",
+      "verdict": "no",
+      "note": "typical 1 return; two thirds ended by a shot over 20 cm off"
+    }
+  ],
+  "evidence": [
+    "fr3/rally/exam.py"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "status": "current",
+  "kind": "sim",
+  "carries_over": "yes",
+  "id": "fr3-moves-land-2",
+  "title": "Sim moves land; a 90\u00b0 swing takes 0.85 to 1.1 s",
+  "why": "Twelve moves, all end within 0.001 deg, now with the measured delay and lag. Each takes 0.1 to 0.15 s longer than with the old guess.",
+  "options": [
+    {
+      "label": "If it may accelerate 1000 deg/s\u00b2",
+      "verdict": "best",
+      "note": "0.85 s"
+    },
+    {
+      "label": "At the manual's 360 deg/s\u00b2",
+      "verdict": "ok",
+      "note": "1.12 s"
+    }
+  ],
+  "picture": "out/fr3/bench/goto/goto.png",
+  "evidence": [
+    "out/fr3/bench/goto/summary.json",
+    "out/fr3/bench/summary.md"
+  ],
+  "replaces": "fr3-moves-land"
+}

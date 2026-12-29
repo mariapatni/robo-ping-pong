@@ -1,0 +1,19 @@
+{
+  "id": "fr3-ball-two-camera-gap",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "Still ball: the two cameras' lines of sight pass 15 mm apart",
+  "why": "Ball resting in the shoulder joint's ring cup, 20 cm above the base. Steady over 143 frame pairs, but 50 times the tag's 0.3 mm. Likely the cup hides a different part of the ball from each camera.",
+  "status": "replaced",
+  "kind": "real",
+  "carries_over": "unknown",
+  "options": [
+    {"label": "Ball in the ring cup", "verdict": "ok", "note": "ray gap 14.6-14.9 mm median, 90% under 15.4 mm; 4-5 px miss per camera"},
+    {"label": "Racket tag, same calibration", "verdict": "ok", "note": "ray gap 0.3 mm held out"},
+    {"label": "Ball fully in view of both", "verdict": "ok", "note": "not measured yet: needed to separate finder from calibration"}
+  ],
+  "picture": null,
+  "evidence": ["fr3/cams/ball_agree.py", "out/fr3/cams/ball_agree/20261206-133841/result.json", "fr3/calibration/20261206-131503-elp-b.json"],
+  "replaces": null
+}

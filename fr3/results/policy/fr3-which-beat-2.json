@@ -1,0 +1,35 @@
+{
+  "id": "fr3-which-beat-2",
+  "area": "policy",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "Which beat: the arm's half of the delay is now measured",
+  "why": "The arm takes about 85 ms to follow a command. Camera and ball finding are still unmeasured. Beats much under 85 ms give answers the arm cannot show yet.",
+  "status": "open",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Every 50 ms",
+      "verdict": "ok",
+      "note": "faster than the arm follows"
+    },
+    {
+      "label": "Every 100 ms",
+      "verdict": "ok",
+      "note": "about the arm's own pace"
+    },
+    {
+      "label": "Every 200 ms",
+      "verdict": "ok",
+      "note": "slow baseline"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/sysid/servo-20261203-224219-fit.json",
+    "out/fr3/sysid/servo-20261203-224219-replay.json",
+    "fr3/balance/README.md"
+  ],
+  "replaces": "fr3-which-beat"
+}

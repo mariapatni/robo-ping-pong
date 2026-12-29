@@ -1,0 +1,73 @@
+{
+ "episodes": 8,
+ "episode_s": 120.0,
+ "seed": 10000,
+ "points": [
+  {
+   "steps": 40000000,
+   "median_s": 88.435,
+   "mean_s": 69.3039375,
+   "mean_bounces": 160.875
+  },
+  {
+   "steps": 42009728,
+   "median_s": 66.39550000000001,
+   "mean_s": 62.840375,
+   "mean_bounces": 147.5
+  },
+  {
+   "steps": 44009728,
+   "median_s": 50.717,
+   "mean_s": 58.0074375,
+   "mean_bounces": 135.75
+  },
+  {
+   "steps": 46009728,
+   "median_s": 116.69500000000002,
+   "mean_s": 74.3569375,
+   "mean_bounces": 176.625
+  },
+  {
+   "steps": 48009728,
+   "median_s": 78.0995,
+   "mean_s": 64.65143750000001,
+   "mean_bounces": 151.125
+  },
+  {
+   "steps": 50009728,
+   "median_s": 17.568,
+   "mean_s": 49.5699375,
+   "mean_bounces": 115.5
+  },
+  {
+   "steps": 52009728,
+   "median_s": 51.147000000000006,
+   "mean_s": 61.824937500000004,
+   "mean_bounces": 148.875
+  },
+  {
+   "steps": 54009728,
+   "median_s": 56.3305,
+   "mean_s": 63.9428125,
+   "mean_bounces": 149.5
+  },
+  {
+   "steps": 56009728,
+   "median_s": 60.96325,
+   "mean_s": 58.44556250000001,
+   "mean_bounces": 135.125
+  },
+  {
+   "steps": 58009728,
+   "median_s": 36.228,
+   "mean_s": 54.0019375,
+   "mean_bounces": 123.0
+  },
+  {
+   "steps": 60009728,
+   "median_s": 0.8932500000000001,
+   "mean_s": 25.464750000000002,
+   "mean_bounces": 59.375
+  }
+ ]
+}

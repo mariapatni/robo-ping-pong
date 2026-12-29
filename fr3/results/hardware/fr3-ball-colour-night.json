@@ -1,0 +1,30 @@
+{
+  "id": "fr3-ball-colour-night",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-07",
+  "title": "Daylight ball colours find nothing in evening light",
+  "why": "The ball colours were measured in daylight (ball L 224, b 178). Under the evening lamp the ball is L 110, b 150, so a balance run found it in 0 of 4740 frames. Colours must be picked per light.",
+  "status": "current",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Night colours (b >= 143, L >= 70)",
+      "verdict": "best",
+      "note": "258/504 recorded frames found, every one with the ball in view; no false hits on the red rubber (L 35, b 134)"
+    },
+    {
+      "label": "Daylight colours (b >= 166, L >= 170)",
+      "verdict": "no",
+      "note": "0/4740 frames at night; kept as ball_colour_daylight_20261206.json"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/balance/real/20261207-222826-live/summary.json",
+    "out/fr3/cams/ball_colour.json",
+    "fr3/cams/ball.py"
+  ],
+  "replaces": null
+}

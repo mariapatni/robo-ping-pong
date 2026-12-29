@@ -1,0 +1,39 @@
+{
+  "id": "fr3-first-task",
+  "area": "policy",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "What should the FR3 learn first?",
+  "status": "open",
+  "why": "A level paddle only moves 0.7 to 0.8 m/s in sim: plenty for balancing and keep-up, not for hard shots. Start where being late hurts least.",
+  "kind": "guess",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Hold still at a target",
+      "verdict": "ok",
+      "note": "tests the whole chain"
+    },
+    {
+      "label": "Balance a ball",
+      "verdict": "ok",
+      "note": "forgiving if slow"
+    },
+    {
+      "label": "Keep-up",
+      "verdict": "ok",
+      "note": "needs short delay"
+    },
+    {
+      "label": "Rally",
+      "verdict": "ok",
+      "note": "needs swings"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/bench/instant",
+    "out/fr3/bench/goto"
+  ],
+  "replaces": null
+}

@@ -1,0 +1,34 @@
+{
+  "id": "fr3-calib-visits",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "The arm reaches every calibration position it plans, touching nothing",
+  "status": "current",
+  "why": "40 simulated sessions, 687 stops: all reached, all still, no contact. The camera read the marker in 673 real renders. One session found too few positions.",
+  "options": [
+    {
+      "label": "Sessions that passed",
+      "verdict": "best",
+      "note": "39 of 40"
+    },
+    {
+      "label": "Stops reached",
+      "verdict": "ok",
+      "note": "687 of 687"
+    },
+    {
+      "label": "Markers read",
+      "verdict": "ok",
+      "note": "673 of 687, 6 hidden by the arm"
+    }
+  ],
+  "picture": "out/fr3/bench/calib_visit/calib_visit.png",
+  "kind": "sim",
+  "carries_over": "yes",
+  "evidence": [
+    "out/fr3/bench/calib_visit",
+    "fr3/bench/calib_visit.py"
+  ],
+  "replaces": null
+}

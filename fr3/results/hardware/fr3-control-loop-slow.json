@@ -1,0 +1,28 @@
+{
+  "id": "fr3-control-loop-slow",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-15",
+  "title": "The bounce loop runs every 11.4 ms, not 10",
+  "status": "current",
+  "kind": "real",
+  "carries_over": "yes",
+  "why": "It sleeps after its work, so every tick runs long. It does not drop 14% of ticks at random, as our sim had it. A fixed clock held 10.00 ms with seven sims running.",
+  "options": [
+    {
+      "label": "Fixed clock",
+      "verdict": "best",
+      "note": "median 10.00 ms on the busy Mac; not yet in real.py"
+    },
+    {
+      "label": "Sleep after the work (today)",
+      "verdict": "no",
+      "note": "median 11.4 ms in real runs"
+    }
+  ],
+  "evidence": [
+    "out/fr3/bounce/overnight/looptest.py",
+    "fr3/bounce/real.py"
+  ],
+  "replaces": null
+}

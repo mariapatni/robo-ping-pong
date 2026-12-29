@@ -1,0 +1,36 @@
+{
+  "id": "fr3-two-camera-calib-3",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "Recalibrated after the cable move: both cameras pass, 0.3 mm apart",
+  "why": "Evening light: both cameras at a fixed 10 ms, full gain (auto clipped the tag). The run stopped at pose 18 of 24 (arm feedback late, Mac busy); the 41 pictures it had were enough.",
+  "status": "replaced",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Both fixed 10 ms, gain 190",
+      "verdict": "best",
+      "note": "A 0.47 px / 0.7 mm, B 0.63 px / 0.9 mm held out; ray gap 0.3 mm median, worst 1.2"
+    },
+    {
+      "label": "A on auto exposure",
+      "verdict": "no",
+      "note": "evening: tag black reads 175 of 255, 6.7% of the picture blown out"
+    },
+    {
+      "label": "Midday setting 3.75 ms, gain 128",
+      "verdict": "no",
+      "note": "evening: picture almost black"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/cams/stereo_calib.py",
+    "fr3/calibration/20261206-182437-elp-a.json",
+    "fr3/calibration/20261206-182437-elp-b.json"
+  ],
+  "replaces": "fr3-two-camera-calib-2",
+  "replaced_by": "fr3-two-camera-calib-4"
+}

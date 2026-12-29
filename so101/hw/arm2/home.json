@@ -1,0 +1,9 @@
+{
+  "arm": "arm2",
+  "port": "/dev/cu.usbmodem5A7A0567111",
+  "date": "2026-11-12",
+  "pose": "fully extended, straight out and level with the table, posed by hand with torque off",
+  "ids": {"pan": 1, "lift": 2, "elbow": 3, "wrist_flex": 4, "wrist_roll": 5, "gripper": 6},
+  "extended_ticks": {"pan": 1997, "lift": 2631, "elbow": 1461, "wrist_flex": 2199, "wrist_roll": 1045, "gripper": 2044},
+  "spread_ticks": {"pan": 9, "lift": 10, "elbow": 1, "wrist_flex": 1, "wrist_roll": 0, "gripper": 0}
+}

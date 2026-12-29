@@ -1,0 +1,33 @@
+{
+  "id": "fr3-firmware",
+  "area": "network",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "Which firmware is on the controller?",
+  "status": "replaced",
+  "why": "Streaming by UDP needs 3.9.4 or newer, per-joint tuning 4.0.1. Read it in the web page before writing code around it.",
+  "kind": "spec",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Older than 3.9.4",
+      "verdict": "no",
+      "note": "no UDP streaming"
+    },
+    {
+      "label": "3.9.4 to 4.0",
+      "verdict": "ok",
+      "note": "UDP works"
+    },
+    {
+      "label": "4.0.1 or newer",
+      "verdict": "ok",
+      "note": "tuning too"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/docs/comms.md"
+  ],
+  "replaces": null
+}

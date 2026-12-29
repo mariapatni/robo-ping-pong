@@ -1,0 +1,43 @@
+{
+  "id": "fr3-which-computer",
+  "area": "network",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "Mac now, a small Linux box before the arm lives elsewhere",
+  "status": "current",
+  "why": "Not for timing: for the lid, sleep, two USB ports, cameras, and you being away. Nothing is bought.",
+  "kind": "guess",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Small Linux box, later",
+      "verdict": "best",
+      "note": "about $296 used"
+    },
+    {
+      "label": "MacBook, this week",
+      "verdict": "ok",
+      "note": "with you beside the arm"
+    },
+    {
+      "label": "Jetson",
+      "verdict": "no",
+      "note": "only for heavy vision"
+    },
+    {
+      "label": "Raspberry Pi 5",
+      "verdict": "no",
+      "note": "slow"
+    },
+    {
+      "label": "Mini PC, N150",
+      "verdict": "no",
+      "note": "more money, less speed"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/docs/compute.md"
+  ],
+  "replaces": null
+}

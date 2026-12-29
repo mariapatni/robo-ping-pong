@@ -1,0 +1,35 @@
+{
+  "id": "fr3-sim-servo-fitted",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "The sim now follows commands like the real arm",
+  "status": "current",
+  "why": "The real recording, replayed through the sim: within 0.02-0.10 deg on every joint, from 0.43-0.52. Inside the sim the delay is 15.5 ms plus a 45 ms filter; the sim's own ramp and servo add the rest.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "15.5 ms + 45 ms filter",
+      "verdict": "best",
+      "note": "now in spec.py"
+    },
+    {
+      "label": "36 ms + 47 ms copied",
+      "verdict": "no",
+      "note": "counts the sim's own lag twice"
+    },
+    {
+      "label": "8 ms, no filter (old)",
+      "verdict": "no",
+      "note": "far too quick"
+    }
+  ],
+  "picture": "out/fr3/sysid/servo.png",
+  "evidence": [
+    "out/fr3/sysid/servo-20261203-224219-replay.json",
+    "fr3/sysid/replay.py",
+    "fr3/sim/spec.py"
+  ],
+  "replaces": null
+}

@@ -1,0 +1,19 @@
+{
+  "id": "fr3-bounce8-first-rallies",
+  "area": "policy",
+  "robot": "fr3",
+  "date": "2026-12-17",
+  "title": "Bounce 8 rallies 2 to 3 hits on the real arm",
+  "status": "replaced",
+  "kind": "real",
+  "carries_over": "yes",
+  "why": "Three rallies without a hit limit on 2026-12-16: 3, 3 and 2 hits, no safety stops. The first hit sends the ball off course and the paddle, about 0.12 s late, cannot lean back in time.",
+  "options": [],
+  "evidence": [
+    "out/fr3/bounce/real/20261216-112444-live",
+    "out/fr3/bounce/real/20261216-212850-live",
+    "out/fr3/bounce/real/20261216-215110-live"
+  ],
+  "replaces": null,
+  "picture": "out/fr3/bounce/pushfix/video/expected-vs-real-215110.png"
+}

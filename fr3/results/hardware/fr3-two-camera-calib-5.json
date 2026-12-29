@@ -1,0 +1,37 @@
+{
+  "id": "fr3-two-camera-calib-5",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "Cameras shifted again; recalibrated at 45 deg/s in 5 minutes",
+  "why": "By 21:53 tag 8 sat 35 px from where B's 19:50 calibration put it (A 5 px), steady over 75 s: one more knock, not a sag. Joints now move at 45 deg/s, not 10.",
+  "status": "replaced",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "45 deg/s, wrist turns not undone",
+      "verdict": "best",
+      "note": "5 min for 47 pictures (was 21 min for 45); A 0.47 px / 0.7 mm, B 0.42 px / 0.6 mm held out; ray gap 0.2 mm median, worst 0.4"
+    },
+    {
+      "label": "45 deg/s with a 4 deg tracking limit",
+      "verdict": "no",
+      "note": "stopped at picture 34: feedback lags ~0.1 s, so 4.5 deg behind is normal; the limit is now 0.15 s of motion"
+    },
+    {
+      "label": "10 deg/s",
+      "verdict": "no",
+      "note": "a 180 deg wrist turn alone took 34 s"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/cams/stereo_calib.py",
+    "fr3/cams/calibrate.py",
+    "fr3/calibration/20261206-220331-elp-a.json",
+    "fr3/calibration/20261206-220331-elp-b.json"
+  ],
+  "replaces": "fr3-two-camera-calib-4",
+  "replaced_by": "fr3-two-camera-calib-6"
+}

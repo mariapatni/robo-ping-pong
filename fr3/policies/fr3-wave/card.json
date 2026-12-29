@@ -1,0 +1,124 @@
+{
+  "id": "fr3-wave",
+  "name": "Wave at the camera",
+  "task": "wave",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "status": "deployable",
+  "parent": null,
+  "sample": true,
+  "one_line": "Turns to face the camera and waves hello.",
+  "eli5": "Calibration tells the arm where the camera is. So it turns that way and waves, like saying hi in a photo.",
+  "different": [
+    "Uses the calibrated camera, so it must be calibrated first",
+    "Written by hand, not trained"
+  ],
+  "glossary": {
+    "calibration": "working out where the camera is, seen from the arm"
+  },
+  "inputs": [
+    {
+      "name": "Joint angles",
+      "size": 6,
+      "unit": "rad",
+      "from": "encoders"
+    },
+    {
+      "name": "Camera place",
+      "size": 3,
+      "unit": "m",
+      "from": "calibration"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "Joint targets",
+      "size": 6,
+      "unit": "rad",
+      "to": "arm"
+    }
+  ],
+  "flow": {
+    "nodes": [
+      {
+        "id": "cal",
+        "label": "Calibration",
+        "sub": "this session",
+        "kind": "sense"
+      },
+      {
+        "id": "enc",
+        "label": "Encoders",
+        "sub": "6 joints",
+        "kind": "sense"
+      },
+      {
+        "id": "script",
+        "label": "Script",
+        "sub": "turn, then wave",
+        "kind": "think"
+      },
+      {
+        "id": "lim",
+        "label": "Limiter",
+        "sub": "70°/s at most",
+        "kind": "guard"
+      },
+      {
+        "id": "arm",
+        "label": "FR3 arm",
+        "sub": "6 joints",
+        "kind": "act"
+      }
+    ],
+    "edges": [
+      {
+        "from": "cal",
+        "to": "script",
+        "label": "camera place"
+      },
+      {
+        "from": "enc",
+        "to": "script",
+        "label": "angles"
+      },
+      {
+        "from": "script",
+        "to": "lim",
+        "label": "targets"
+      },
+      {
+        "from": "lim",
+        "to": "arm",
+        "label": "safe targets"
+      },
+      {
+        "from": "arm",
+        "to": "enc",
+        "label": "moves"
+      }
+    ]
+  },
+  "network": [],
+  "training": null,
+  "results": [
+    {
+      "label": "Speed cap",
+      "value": 70,
+      "unit": "°/s",
+      "kind": "spec"
+    }
+  ],
+  "deploy": {
+    "entry": "deploy:make",
+    "weights": null,
+    "rate_hz": 100,
+    "needs_calibration": true,
+    "max_joint_speed_deg_s": 70,
+    "targets": [
+      "sim",
+      "real"
+    ]
+  },
+  "clip_note": "Sim"
+}

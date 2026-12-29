@@ -1,0 +1,28 @@
+{
+  "id": "fr3-mount",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "How do we hold the FR3 down safely?",
+  "status": "replaced",
+  "why": "It stands on a round coffee table and a base screw sticks up. The manual wants four M6 screws, class 8.8, at 10 N m.",
+  "kind": "spec",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "As it stood",
+      "verdict": "no",
+      "note": "a screw stood proud"
+    },
+    {
+      "label": "Four M6 8.8 at 10 N m",
+      "verdict": "ok",
+      "note": "what the manual asks for"
+    }
+  ],
+  "picture": "fr3/docs/photos/mount_2026-11-24.jpg",
+  "evidence": [
+    "fr3/docs/specs.md"
+  ],
+  "replaces": null
+}

@@ -1,0 +1,191 @@
+{
+  "id": "fr3-balance-200ms",
+  "name": "Balance, every 200 ms",
+  "task": "balance",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "status": "deployable",
+  "parent": "fr3-balance-100ms",
+  "sample": false,
+  "one_line": "Keeps an orange ball on the paddle, deciding five times a second.",
+  "eli5": "Imagine keeping a marble on a plate, but you may only look and tilt five times a second. It looks, thinks, and tips the plate a little so the ball rolls back. Only the wrist moves.",
+  "different": [
+    "Decides every 200 ms, not every 100",
+    "Same inputs, same network, same practice time"
+  ],
+  "glossary": {
+    "beat": "one look and one answer, every 200 ms",
+    "inference": "the network working out its answer"
+  },
+  "inputs": [
+    {
+      "name": "Ball on the paddle, last 8 looks",
+      "size": 16,
+      "unit": "fraction of 8 cm",
+      "from": "camera"
+    },
+    {
+      "name": "Its own last 8 answers",
+      "size": 16,
+      "unit": "fraction of 6°",
+      "from": "policy"
+    },
+    {
+      "name": "Paddle tilt now",
+      "size": 2,
+      "unit": "fraction of 6°",
+      "from": "encoders"
+    },
+    {
+      "name": "Ball place, slow average",
+      "size": 2,
+      "unit": "fraction of 8 cm",
+      "from": "camera"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "Paddle tilt, sideways and forwards",
+      "size": 2,
+      "unit": "fraction of 6°",
+      "to": "joints 6 and 4"
+    }
+  ],
+  "flow": {
+    "nodes": [
+      {
+        "id": "cam",
+        "label": "Camera",
+        "sub": "orange ball",
+        "kind": "sense"
+      },
+      {
+        "id": "enc",
+        "label": "Encoders",
+        "sub": "6 joints",
+        "kind": "sense"
+      },
+      {
+        "id": "net",
+        "label": "Policy",
+        "sub": "asked every 200 ms",
+        "kind": "think"
+      },
+      {
+        "id": "gate",
+        "label": "Beat gate",
+        "sub": "waits for the beat",
+        "kind": "guard"
+      },
+      {
+        "id": "lim",
+        "label": "Limiter",
+        "sub": "40°/s at most",
+        "kind": "guard"
+      },
+      {
+        "id": "arm",
+        "label": "FR3 wrist",
+        "sub": "joints 4 and 6",
+        "kind": "act"
+      }
+    ],
+    "edges": [
+      {
+        "from": "cam",
+        "to": "net",
+        "label": "ball place"
+      },
+      {
+        "from": "enc",
+        "to": "net",
+        "label": "tilt"
+      },
+      {
+        "from": "net",
+        "to": "gate",
+        "label": "tilt wanted"
+      },
+      {
+        "from": "gate",
+        "to": "lim",
+        "label": "one per 200 ms"
+      },
+      {
+        "from": "lim",
+        "to": "arm",
+        "label": "safe targets"
+      },
+      {
+        "from": "arm",
+        "to": "enc",
+        "label": "moves"
+      }
+    ]
+  },
+  "network": [
+    {
+      "label": "Input",
+      "size": 36
+    },
+    {
+      "label": "Hidden",
+      "size": 64,
+      "act": "tanh"
+    },
+    {
+      "label": "Hidden",
+      "size": 64,
+      "act": "tanh"
+    },
+    {
+      "label": "Output",
+      "size": 2
+    }
+  ],
+  "training": {
+    "algo": "PPO",
+    "steps": 720896,
+    "loss_label": "Training loss",
+    "score_label": "Mean seconds over 96 tries in sim, stopped at 20"
+  },
+  "results": [
+    {
+      "label": "Kept the ball 20 s, new worlds",
+      "value": 66,
+      "unit": "% of 192 tries",
+      "kind": "sim"
+    },
+    {
+      "label": "Same, arm 200 ms late",
+      "value": 30,
+      "unit": "% of 192 tries",
+      "kind": "sim"
+    },
+    {
+      "label": "One answer every",
+      "value": 200,
+      "unit": "ms",
+      "kind": "spec"
+    },
+    {
+      "label": "Slowest of 300 answers, this Mac",
+      "value": 1.9,
+      "unit": "ms",
+      "kind": "real"
+    }
+  ],
+  "deploy": {
+    "entry": "deploy:make",
+    "weights": "weights.npz",
+    "rate_hz": 5.0,
+    "beat_ms": 200,
+    "needs_calibration": true,
+    "needs_ball": true,
+    "max_joint_speed_deg_s": 40,
+    "targets": [
+      "sim"
+    ]
+  },
+  "clip_note": "Sim, real speed, pushed every few seconds"
+}

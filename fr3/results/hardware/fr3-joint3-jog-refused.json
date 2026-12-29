@@ -1,0 +1,39 @@
+{
+  "id": "fr3-joint3-jog-refused",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "Out of range, the box re-raises 3/3 and will not stream",
+  "status": "replaced",
+  "why": "Clearing the fault once from our code does not stick while joint 3 is past -150 deg. Nothing moved. It needs FAIRINO's own jog or hand-guiding, or a supervised temporary limit change.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Stream from our code",
+      "verdict": "no",
+      "note": "fault returns at once, nothing moved"
+    },
+    {
+      "label": "FAIRINO web app jog (58.2)",
+      "verdict": "ok",
+      "note": "try first"
+    },
+    {
+      "label": "Hand-guide (drag) the elbow",
+      "verdict": "ok",
+      "note": "if the box allows it"
+    },
+    {
+      "label": "Widen the limit briefly",
+      "verdict": "ok",
+      "note": "user's call, restore after"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/comms/jog-j3-20261203-204106.json",
+    "fr3/comms/jog_in.py"
+  ],
+  "replaces": "fr3-joint3-past-limit"
+}

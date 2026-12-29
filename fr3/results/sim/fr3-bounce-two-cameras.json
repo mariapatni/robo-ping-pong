@@ -1,0 +1,33 @@
+{
+  "id": "fr3-bounce-two-cameras",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "A second camera quadruples the rally: 40 hits instead of 10",
+  "status": "current",
+  "kind": "sim",
+  "carries_over": "unknown",
+  "why": "One camera judges a falling ball's depth only from its 12 px size and its fall: landing guesses miss by 14-23 mm. With Camera B at a right angle, 9 mm, and a real 16 cm rally.",
+  "options": [
+    {
+      "label": "Two cameras, trained",
+      "verdict": "best",
+      "note": "40.4 hits, 67% last 30 s, 2.7 tosses per try"
+    },
+    {
+      "label": "Two cameras, planner alone",
+      "verdict": "ok",
+      "note": "11.2 hits"
+    },
+    {
+      "label": "One camera, best trained",
+      "verdict": "no",
+      "note": "10.0 hits, by dribbling"
+    }
+  ],
+  "evidence": [
+    "out/fr3/bounce/eval.json"
+  ],
+  "picture": null,
+  "replaces": null
+}

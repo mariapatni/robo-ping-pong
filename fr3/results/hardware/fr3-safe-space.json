@@ -1,0 +1,33 @@
+{
+  "id": "fr3-safe-space",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "What can the arm hit, and where is the e-stop?",
+  "status": "open",
+  "why": "It reaches about 0.8 m with the paddle, well past the table edge: window, curtains, plants, people. The e-stop must be outside the swing.",
+  "kind": "guess",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Soft limits on joints",
+      "verdict": "ok",
+      "note": "set in the controller"
+    },
+    {
+      "label": "Safety wall",
+      "verdict": "ok",
+      "note": "set in the controller"
+    },
+    {
+      "label": "Taped floor circle",
+      "verdict": "ok",
+      "note": "for people"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/docs/specs.md"
+  ],
+  "replaces": null
+}

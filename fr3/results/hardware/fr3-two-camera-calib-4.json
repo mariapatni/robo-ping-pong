@@ -1,0 +1,31 @@
+{
+  "id": "fr3-two-camera-calib-4",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "Camera B was knocked 5.7 deg; recalibrated, both pass",
+  "why": "In the first bounce shadow run, the two cameras' lines of sight to the ball missed by 84 mm. Tag 8 sat 82 px from where B's calibration put it; A was within 2 px. All 23 poses ran.",
+  "status": "replaced",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Recalibrate both, fixed 10 ms, gain 190",
+      "verdict": "best",
+      "note": "A 0.47 px / 0.7 mm, B 0.96 px / 1.2 mm held out; ray gap 0.2 mm median, worst 1.3; B turned 5.7 deg, moved 20 mm"
+    },
+    {
+      "label": "Keep the 18:24 calibration",
+      "verdict": "no",
+      "note": "B's rays 84 mm off the ball: the bounce filter would be fed wrong positions"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/cams/stereo_calib.py",
+    "fr3/calibration/20261206-195027-elp-a.json",
+    "fr3/calibration/20261206-195027-elp-b.json"
+  ],
+  "replaces": "fr3-two-camera-calib-3",
+  "replaced_by": "fr3-two-camera-calib-5"
+}

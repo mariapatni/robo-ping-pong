@@ -1,0 +1,43 @@
+{
+  "id": "fr3-bounce-flaws",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-06",
+  "title": "Bumpy rubber and a sluggish arm break the best bouncer",
+  "status": "current",
+  "kind": "sim",
+  "carries_over": "unknown",
+  "why": "One flaw at a time, two cameras: 70 hits per 30 s with none. A face that tilts 2-3 deg at random each bounce, or 80-100 ms of arm smoothing (now 45), drops it to 8. Measure both first.",
+  "options": [
+    {
+      "label": "No flaw",
+      "verdict": "best",
+      "note": "70.4 hits"
+    },
+    {
+      "label": "Bumpy rubber 2-3 deg",
+      "verdict": "no",
+      "note": "7.8 hits"
+    },
+    {
+      "label": "Arm smoothing 80-100 ms",
+      "verdict": "no",
+      "note": "8.1 hits"
+    },
+    {
+      "label": "Joint acceleration 1500-2000 deg/s2",
+      "verdict": "ok",
+      "note": "23.4 hits"
+    },
+    {
+      "label": "Paddle 3 deg off level",
+      "verdict": "ok",
+      "note": "21.8 hits"
+    }
+  ],
+  "evidence": [
+    "out/fr3/bounce/eval.json#fr3-bounce-stereo-1"
+  ],
+  "picture": null,
+  "replaces": null
+}

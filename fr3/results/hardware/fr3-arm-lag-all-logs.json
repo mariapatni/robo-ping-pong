@@ -1,0 +1,33 @@
+{
+  "id": "fr3-arm-lag-all-logs",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-15",
+  "title": "One arm model fits every log: 47 ms late, 44 ms smoothing",
+  "status": "current",
+  "kind": "real",
+  "carries_over": "yes",
+  "why": "With our streamer's limiter in front, one lag fits 12 logs to 0.15 deg. Run by run the delay is 36-52 ms and the smoothing 42-51 ms. More complex arm models fit no better.",
+  "options": [
+    {
+      "label": "47 ms delay, 44 ms smoothing",
+      "verdict": "best",
+      "note": "after the streamer's limiter"
+    },
+    {
+      "label": "58 ms and 43 ms (14 Dec)",
+      "verdict": "no",
+      "note": "left the limiter out"
+    },
+    {
+      "label": "Second-order arm",
+      "verdict": "no",
+      "note": "same error"
+    }
+  ],
+  "evidence": [
+    "out/fr3/bounce/overnight/arm_fit2.py",
+    "out/fr3/bounce/overnight/arm_fit3.py"
+  ],
+  "replaces": null
+}

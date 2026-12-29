@@ -1,0 +1,41 @@
+{
+ "id": "fr3-camera-calib-overnight",
+ "area": "hardware",
+ "robot": "fr3",
+ "date": "2026-12-05",
+ "title": "Overnight: calibrations repeat to 1 px, but disagree by 5 cm",
+ "status": "current",
+ "why": "0.6 px, 1 mm held out; tag size right. But sessions place the camera 54 mm apart, the paddle 5.6 mm off sideways and 22 mm in depth. Tags are 31-45 px from 2 m: move the camera closer.",
+ "kind": "real",
+ "carries_over": "no",
+ "options": [
+  {
+   "label": "Raw detector corners",
+   "verdict": "best",
+   "note": "paddle 5.6 mm sideways, camera spread 54 mm"
+  },
+  {
+   "label": "Edge-refined corners",
+   "verdict": "no",
+   "note": "less jitter, 0.23 vs 0.38 px, but 10 mm and 114 mm"
+  },
+  {
+   "label": "Smallest tag 45 px",
+   "verdict": "no",
+   "note": "4 of 5 sessions found too few tags"
+  },
+  {
+   "label": "Smallest tag 30-38 px",
+   "verdict": "ok",
+   "note": "all 3 passed, 0.54-0.84 px"
+  }
+ ],
+ "picture": null,
+ "evidence": [
+  "out/fr3/cams/overnight/20261205-0048/progress.jsonl",
+  "out/fr3/cams/overnight/20261205-0048/eval-006.json",
+  "fr3/cams/overnight.py",
+  "fr3/cams/calib_eval.py"
+ ],
+ "replaces": "fr3-camera-calib-real"
+}

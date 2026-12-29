@@ -1,0 +1,33 @@
+{
+  "id": "fr3-rally-seat-measured",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-12-20",
+  "title": "Your seat, measured: closer than guessed, and easier to play",
+  "status": "current",
+  "kind": "real",
+  "carries_over": "yes",
+  "replaces": null,
+  "why": "Both cameras saw you on the couch during the Bounce run of 19 December. Your hands, face and slippers, matched in both views, put you 55 cm past the paddle, not 0.95 m out.",
+  "options": [
+    {
+      "label": "Measured seat (Rally 3)",
+      "verdict": "best",
+      "note": "93% of mixed shots sent back to you"
+    },
+    {
+      "label": "Guessed seat (Rally 2)",
+      "verdict": "ok",
+      "note": "83% at the guess, 91% when moved to the real seat"
+    },
+    {
+      "label": "Paddle lean capped at 30 degrees (Rally 1)",
+      "verdict": "no",
+      "note": "flat balls need about 45: 48% sent back"
+    }
+  ],
+  "evidence": [
+    "fr3/rally/core.py",
+    "fr3/policies/fr3-rally3/notes.md"
+  ]
+}

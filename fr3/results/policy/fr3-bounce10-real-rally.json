@@ -1,0 +1,29 @@
+{
+  "id": "fr3-bounce10-real-rally",
+  "area": "policy",
+  "robot": "fr3",
+  "date": "2026-12-18",
+  "title": "Bounce 10 rallies 31 and 34 real hits, height held",
+  "status": "replaced",
+  "kind": "real",
+  "carries_over": "yes",
+  "why": "Two no-limit runs on 2026-12-18: 31 and 34 hits, flights steady at 0.27-0.40 s instead of shrinking. Both ended on the slow-tick check: thinking bursts of 13-26 ms (median 2.5 ms; Bounce 9 1.6).",
+  "options": [
+    {
+      "label": "Bounce 10",
+      "verdict": "best",
+      "note": "31 hits, height held, ended on slow ticks"
+    },
+    {
+      "label": "Bounce 9",
+      "verdict": "no",
+      "note": "14 and 18 hits, lost height"
+    }
+  ],
+  "evidence": [
+    "out/fr3/bounce/real/20261218-003353-live",
+    "out/fr3/bounce/real/20261218-002118-live",
+    "out/fr3/bounce/real/20261218-001346-live"
+  ],
+  "replaces": "fr3-bounce9-real-rallies"
+}

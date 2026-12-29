@@ -1,0 +1,21 @@
+{
+  "id": "fr3-fault-5-1-again",
+  "area": "network",
+  "robot": "fr3",
+  "date": "2026-12-13",
+  "title": "Fault 5/1 came back at power-on; reseating the plugs cleared it",
+  "status": "current",
+  "why": "Second time (first 12-03): no green light, no brake whirr, every joint read 0, motors off. Reseating the plugs and a power-cycle fixed it: real angles, enabled, no fault. A plug works loose; worth finding which and securing it.",
+  "kind": "real",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Replug the cables, power-cycle",
+      "verdict": "best",
+      "note": "joints read, enabled, main code 0"
+    }
+  ],
+  "picture": null,
+  "evidence": [],
+  "replaces": null
+}

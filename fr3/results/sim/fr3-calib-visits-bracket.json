@@ -1,0 +1,29 @@
+{
+  "id": "fr3-calib-visits-bracket",
+  "area": "sim",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "With the marker on the wrist bracket, every position works",
+  "status": "current",
+  "why": "20 simulated sessions, 360 stops with a 0.5 s rest: all reached, no contact, 357 markers read. The bracket itself has no shape in sim yet.",
+  "kind": "sim",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Wrist bracket",
+      "verdict": "best",
+      "note": "20 of 20 sessions passed"
+    },
+    {
+      "label": "Back of the paddle",
+      "verdict": "ok",
+      "note": "39 of 40 sessions passed"
+    }
+  ],
+  "picture": "out/fr3/bench/calib_visit_bracket/calib_visit_bracket.png",
+  "evidence": [
+    "out/fr3/bench/calib_visit_bracket",
+    "fr3/bench/calib_visit.py"
+  ],
+  "replaces": null
+}

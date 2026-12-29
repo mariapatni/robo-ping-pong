@@ -1,0 +1,30 @@
+{
+  "id": "fr3-camera-calib-real",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-12-05",
+  "title": "Camera A calibrated on the real arm: 0.95 px held out",
+  "status": "replaced",
+  "why": "Both holder tags, 27 pictures, camera about 2 m away so tags are only 31-45 px. Tag gap 62.5 mm vs CAD 65.8. An overnight run of many sessions measures how close to reality it gets.",
+  "kind": "real",
+  "carries_over": "no",
+  "options": [
+    {
+      "label": "Two tags, wrist turns",
+      "verdict": "ok",
+      "note": "0.95 px, 1.5 mm held out"
+    },
+    {
+      "label": "Tag 8 only, CAD mount",
+      "verdict": "no",
+      "note": "marker solved 37.5 mm off"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "fr3/calibration/20261205-002231.json",
+    "out/fr3/cams/calib/",
+    "out/fr3/cams/overnight/"
+  ],
+  "replaces": null
+}

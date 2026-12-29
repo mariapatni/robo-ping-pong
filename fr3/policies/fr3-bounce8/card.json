@@ -1,0 +1,229 @@
+{
+  "id": "fr3-bounce8",
+  "name": "Bounce 8: tosses the ball itself",
+  "task": "bounce",
+  "robot": "fr3",
+  "date": "2026-12-15",
+  "status": "deployable",
+  "parent": "fr3-bounce7",
+  "sample": false,
+  "one_line": "Centres the ball, tosses it and keeps bouncing it, with no network.",
+  "eli5": "The arm rolls the ball to the middle of the paddle, waits until it lies still, then flicks it up. The cameras watch it fall, and the arm times each hit to meet it. No network learnt this: every move is worked out from where the ball is.",
+  "different": [
+    "The arm tosses the ball itself",
+    "The cameras time the first hit",
+    "No network: every hit is planned"
+  ],
+  "glossary": {
+    "Kalman filter": "a guesser that blends each new picture with where the ball should be by now"
+  },
+  "inputs": [
+    {
+      "name": "Where it will land",
+      "size": 2,
+      "unit": "m",
+      "from": "Kalman filter"
+    },
+    {
+      "name": "How fast it will arrive",
+      "size": 3,
+      "unit": "m/s",
+      "from": "Kalman filter"
+    },
+    {
+      "name": "Time until it lands",
+      "size": 1,
+      "unit": "s",
+      "from": "Kalman filter"
+    },
+    {
+      "name": "How unsure the guess is",
+      "size": 2,
+      "unit": "m",
+      "from": "Kalman filter"
+    },
+    {
+      "name": "Resting ball place and speed",
+      "size": 4,
+      "unit": "m, m/s",
+      "from": "cameras"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "Joint targets, 100 times a second",
+      "size": 6,
+      "unit": "rad",
+      "to": "clamper"
+    }
+  ],
+  "flow": {
+    "nodes": [
+      {
+        "id": "cam",
+        "label": "Cameras",
+        "sub": "2 x 85 frames a second",
+        "kind": "sense"
+      },
+      {
+        "id": "kf",
+        "label": "Kalman filter",
+        "sub": "where and when it lands",
+        "kind": "sense"
+      },
+      {
+        "id": "plan",
+        "label": "Hit planner",
+        "sub": "every 10 ms",
+        "kind": "think"
+      },
+      {
+        "id": "clamp",
+        "label": "Clamper",
+        "sub": "120 deg/s, 10 in floor",
+        "kind": "guard"
+      },
+      {
+        "id": "guard",
+        "label": "Keep-out guard",
+        "sub": "10 mm",
+        "kind": "guard"
+      },
+      {
+        "id": "arm",
+        "label": "FR3 arm",
+        "sub": "balance home",
+        "kind": "act"
+      }
+    ],
+    "edges": [
+      {
+        "from": "cam",
+        "to": "kf",
+        "label": "ball pixel and size"
+      },
+      {
+        "from": "kf",
+        "to": "plan",
+        "label": "landing guess"
+      },
+      {
+        "from": "plan",
+        "to": "clamp",
+        "label": "joint targets"
+      },
+      {
+        "from": "clamp",
+        "to": "guard",
+        "label": "clamped targets"
+      },
+      {
+        "from": "guard",
+        "to": "arm",
+        "label": "safe targets"
+      },
+      {
+        "from": "arm",
+        "to": "kf",
+        "label": "paddle pose"
+      }
+    ]
+  },
+  "network": [
+    {
+      "label": "What the planner reads (no network)",
+      "size": 12
+    },
+    {
+      "label": "Joint targets",
+      "size": 6
+    }
+  ],
+  "training": {
+    "algo": "cross-entropy search over 16 settings",
+    "steps": 5,
+    "loss_label": "Minus the mean score of every setting tried (last tuning run, per round)",
+    "score_label": "Mean score of the best few settings: hits after the toss, plus time alive"
+  },
+  "deploy": {
+    "entry": "deploy:make",
+    "weights": "weights.npz",
+    "rate_hz": 100,
+    "needs_calibration": true,
+    "needs_ball": true,
+    "max_joint_speed_deg_s": 120,
+    "targets": [
+      "sim",
+      "real"
+    ],
+    "home_deg": [
+      0.0,
+      -110.0,
+      -115.0,
+      45.0,
+      90.0,
+      90.0
+    ],
+    "mount_deg": -90.0,
+    "cameras": 2,
+    "room_deg": [
+      20.0,
+      [
+        22.0,
+        35.0
+      ],
+      35.0,
+      35.0,
+      30.0,
+      25.0
+    ],
+    "track_deg": 25.0,
+    "real_entry": "fr3.bounce.real",
+    "lock_joint": 0,
+    "clamp": {
+      "kind": "lead",
+      "vmax_deg_s": 120,
+      "amax_deg_s2": 1500,
+      "table_cm": 25.4,
+      "spare_mm": 5,
+      "self_mm": 20,
+      "soft_walls": "room_deg"
+    },
+    "vel_deg_s": 120,
+    "acc_deg_s2": 1500,
+    "keepout": {
+      "passed": true,
+      "tries": 160,
+      "worlds": [
+        "REAL",
+        "R5",
+        "R5-OFF",
+        "R5-HARD",
+        "MEASURED"
+      ],
+      "seconds_each": 30.0,
+      "guard_ends": 0,
+      "first": [],
+      "deploy_sha256": "95a696c596250715ce59709b2d0602080b13b1afa44644c9012a996db62d59c4",
+      "hits_mean": 25.2,
+      "when": "2026-12-15 23:02",
+      "took_s": 124
+    }
+  },
+  "world": "measured 2026-12-15",
+  "results": [
+    {
+      "label": "Tries that reach 10 hits, 200 fresh tries",
+      "value": 80,
+      "unit": "%",
+      "kind": "sim"
+    },
+    {
+      "label": "Typical try",
+      "value": 34,
+      "unit": "hits",
+      "kind": "sim"
+    }
+  ],
+  "centre": "balance3"
+}

@@ -1,0 +1,34 @@
+{
+  "id": "fr3-fault-5-1",
+  "area": "network",
+  "robot": "fr3",
+  "date": "2026-12-03",
+  "title": "Fault 5/1: the box cannot see the arm's joint drives",
+  "status": "replaced",
+  "why": "5/1 is 'active slave count error', not resettable: the box counts the wrong number of motor drives, so it reads every joint as 0. Check the arm cable and arm power, then power-cycle.",
+  "kind": "spec",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Arm cable box-to-arm loose",
+      "verdict": "ok",
+      "note": "check first"
+    },
+    {
+      "label": "Arm power off",
+      "verdict": "ok",
+      "note": "check second"
+    },
+    {
+      "label": "Clear it in software",
+      "verdict": "no",
+      "note": "not resettable"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "https://fairino-doc-en.readthedocs.io/3.9.2/CobotsManual/appendix.html",
+    "fr3/results/network/fr3-first-connect.json"
+  ],
+  "replaces": "fr3-first-connect"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "fr3-screws-in-wood",
+  "area": "hardware",
+  "robot": "fr3",
+  "date": "2026-11-24",
+  "title": "Will the screws hold in a light tabletop?",
+  "status": "open",
+  "why": "Sim checked the bolts, not the wood. A top this light may be thin or hollow. Going right through with a plate underneath is the safe answer.",
+  "kind": "guess",
+  "carries_over": "yes",
+  "options": [
+    {
+      "label": "Screws into the wood",
+      "verdict": "ok",
+      "note": "unchecked"
+    },
+    {
+      "label": "Bolts through, plate below",
+      "verdict": "ok",
+      "note": "strongest"
+    }
+  ],
+  "picture": null,
+  "evidence": [
+    "out/fr3/bench/mount"
+  ],
+  "replaces": null
+}
