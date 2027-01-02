@@ -37,6 +37,13 @@ def read_json(p: Path, default=None):
         return default
 
 
+def made_here(rec: dict) -> bool:
+    """Was this real calibration made with this copy's own cameras? Its pictures (out/, never on GitHub) say so.
+    The repo carries our calibrations: on anyone else's arm they would send the racket to the wrong place."""
+    pics = rec.get("pictures")
+    return isinstance(pics, str) and bool(pics) and (ROOT / pics).is_dir()
+
+
 def write_json(p: Path, obj) -> None:
     """Write whole or not at all: a reader never sees half a file."""
     p = Path(p)

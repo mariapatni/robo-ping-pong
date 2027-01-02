@@ -91,7 +91,7 @@ def newest(calib_dir: Path | None = None) -> dict:
         except (OSError, ValueError):
             continue
         lab, r = (d.get("settings") or {}).get("camera"), d.get("result") or {}
-        if d.get("kind") != "real" or lab not in LABELS or lab in out or "camera_in_base" not in r:
+        if d.get("kind") != "real" or lab not in LABELS or lab in out or "camera_in_base" not in r or not paths.made_here(d):
             continue
         gap = ((d.get("stereo") or {}).get("agreement") or {}).get("joint", {}).get("held_out") or {}
         out[lab] = {"file": f.name, "session": d.get("session"), "made": d.get("made"), "pass": bool(r.get("pass")),

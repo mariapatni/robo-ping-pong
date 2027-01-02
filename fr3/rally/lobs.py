@@ -595,9 +595,10 @@ class DrawnCam:
 
 def drawn(n=4, folder=None, net=False, freeze=None):
     """Draw n known lobs, record them as if real, and compare -> (true lobs, measured lobs, summary)."""
-    from fr3.bounce.real import Dater, Lens, newest_pair
+    from fr3.bounce.real import Dater, Lens
+    from fr3.cams.ball_agree import newest_stereo
     from fr3.cams.flight import BrightFinder
-    session, recs = newest_pair()
+    session, recs = newest_stereo(anyones=True)
     folder = Path(folder or OUT / ("drawn-" + time.strftime("%Y%m%d-%H%M%S")))
     folder.mkdir(parents=True, exist_ok=True)
     r, ready = np.random.default_rng(1), ready_place()

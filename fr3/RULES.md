@@ -290,7 +290,8 @@ a terminal.
 A new session starts **uncalibrated**. Cameras are assumed to have moved.
 A calibration records the marker (family, id, size in mm, where it is mounted),
 the lens, the camera's pose relative to the arm base, and the error on views it
-was not fitted to. Pass: under 2 px and under 5 mm on the held-out views.
+was not fitted to. Only calibrations made on this computer count (their pictures are in `out/`,
+which is not on GitHub): ours are in the repo and fit nobody else's cameras. Pass: under 2 px and under 5 mm on the held-out views.
 Editing the marker, the camera or the mount voids it. Before each picture the arm
 rests for the settle time (`settle_s`, 0.5 s, 0 = off); changing that voids nothing.
 

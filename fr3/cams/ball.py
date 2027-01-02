@@ -29,6 +29,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from fr3.dash import paths
+
 ROOT = Path(__file__).resolve().parents[2]
 CALIB = ROOT / "fr3" / "calibration"
 COLOUR_FILE = ROOT / "out" / "fr3" / "cams" / "ball_colour.json"
@@ -154,9 +156,9 @@ def newest_calibration() -> Path:
     before: after a port change that kept returning one from before the camera was moved (8 cm, 2026-12-16)."""
     for f in sorted(CALIB.glob(f"*-{CAM}.json"), reverse=True):
         d = json.loads(f.read_text())
-        if d.get("kind") == "real" and (d.get("result") or {}).get("pass"):
+        if d.get("kind") == "real" and (d.get("result") or {}).get("pass") and paths.made_here(d):
             return f
-    raise FileNotFoundError("no passing real calibration of Camera A in fr3/calibration/")
+    raise FileNotFoundError("no passing real calibration of Camera A made on this computer: calibrate first")
 
 
 class Paddle:

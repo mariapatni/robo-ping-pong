@@ -21,6 +21,7 @@ CARRIES = ("yes", "no", "unknown")
 VERDICTS = ("best", "ok", "no")
 PICTURES = {".png", ".jpg", ".jpeg", ".webp"}
 # Where a picture may come from. Read where it lies: never copied, never linked elsewhere.
+LOCAL = ("out/", "fr3/docs/photos/")  # never on GitHub
 PICTURE_ROOTS = ("out/", "so101/cad/out/", "fr3/docs/photos/", "fr3/results/")
 ARCHIVE = "http://localhost:8801"  # the old lab dashboard, which serves the originals
 ARCHIVED = ("out/", "so101/cad/out/", "so101/policies/keepup/", "so101/lab/content/")
@@ -106,8 +107,14 @@ def _str(x) -> bool:
     return isinstance(x, str) and bool(x.strip())
 
 
-def check(f: Path, entries: dict[str, dict], where: dict[str, int]) -> list[str]:
-    """What is wrong with one conclusion. `entries` is id -> content, `where` how often each id is used."""
+def has_pictures(entries) -> bool:
+    """Are our pictures here? LOCAL is never on GitHub, so a fresh copy has none of them, and that is no mistake."""
+    return any(str(e.get("picture")).startswith(LOCAL) and picture_path(e) for e in entries)
+
+
+def check(f: Path, entries: dict[str, dict], where: dict[str, int], pictures: bool = True) -> list[str]:
+    """What is wrong with one conclusion. `entries` is id -> content, `where` how often each id is used;
+    `pictures` False: a picture in LOCAL may be missing."""
     e = read_json(f)
     if not isinstance(e, dict):
         return ["not valid JSON"]
@@ -145,7 +152,7 @@ def check(f: Path, entries: dict[str, dict], where: dict[str, int]) -> list[str]
         bad.append("an open question cannot have a best option yet")
     elif best > 1:
         bad.append("options has more than one best")
-    if e.get("picture") is not None and picture_path(e) is None:
+    if e.get("picture") is not None and picture_path(e) is None and (pictures or not str(e["picture"]).startswith(LOCAL)):
         bad.append(f"picture {e['picture']!r} is missing or not somewhere we may show")
     if not opts and not e.get("picture"):
         bad.append("needs a picture or options")
@@ -169,9 +176,9 @@ def check_all(base: Path | None = None) -> list[dict]:
         e = read_json(f)
         entries[f.stem] = e if isinstance(e, dict) else {}
         where[f.stem] = where.get(f.stem, 0) + 1
-    out = []
+    out, pictures = [], has_pictures(entries.values())
     for f in fs:
-        bad = check(f, entries, where)
+        bad = check(f, entries, where, pictures)
         out.append({"what": "result", "id": f.stem, "ok": not bad, "problems": bad, "note": ""})
     for d in sorted(p for p in base.glob("*") if p.is_dir() and p.name not in AREAS and not p.name.startswith(".")):
         out.append({"what": "result", "id": d.name, "ok": False, "problems": [f"there is no area called {d.name}"], "note": ""})
