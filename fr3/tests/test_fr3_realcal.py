@@ -89,7 +89,7 @@ def test_newest_reads_each_camera(tmp_path):
     import json
     for name, cam, ok in (("20261207-222126-elp-b.json", "elp-b", True), ("20261206-222120-elp-b.json", "elp-b", False),
                           ("20261207-222126-elp-a.json", "elp-a", True)):
-        (tmp_path / name).write_text(json.dumps({"kind": "real", "made": "2026-12-07 22:31", "settings": {"camera": cam},
+        (tmp_path / name).write_text(json.dumps({"kind": "real", "pictures": str(tmp_path), "made": "2026-12-07 22:31", "settings": {"camera": cam},
                                                  "result": {"pass": ok, "px": 0.4, "mm": 0.6, "camera_in_base": {}}}))
     n = R.newest(tmp_path)
     assert set(n) == {"elp-a", "elp-b"} and n["elp-b"]["file"].startswith("20261207") and n["elp-b"]["pass"]

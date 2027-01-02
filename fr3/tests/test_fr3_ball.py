@@ -80,6 +80,6 @@ def test_camera_a_is_found_in_whatever_port_it_is(monkeypatch, tmp_path):
     assert B.cam_uid() == "0x121000032e45234"
     for name, uid, ok in (("1-elp-a", "0x21000032e45234", True), ("2-elp-a", "0x121000032e45234", True),
                           ("3-elp-a", "0x121000032e45234", False), ("4-elp-b", "0x24100032e45234", True)):
-        (tmp_path / f"{name}.json").write_text(json.dumps({"kind": "real", "result": {"pass": ok}, "settings": {"camera_id": uid}}))
+        (tmp_path / f"{name}.json").write_text(json.dumps({"kind": "real", "pictures": str(tmp_path), "result": {"pass": ok}, "settings": {"camera_id": uid}}))
     monkeypatch.setattr(B, "CALIB", tmp_path)
     assert B.newest_calibration().name == "2-elp-a.json"

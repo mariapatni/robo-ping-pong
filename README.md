@@ -110,7 +110,14 @@ fr3/            everything current
 so101/          deprecated, see below
 ```
 
-Tests: `.venv/bin/python -m pytest -q fr3/tests`
+Tests:
+
+```bash
+uv pip install --python .venv/bin/python -r requirements-train.txt
+```
+```bash
+.venv/bin/python -m pytest -q fr3/tests
+```
 
 ## Deprecated: SO-101
 

@@ -206,11 +206,19 @@ def test_a_good_result_passes_and_is_shown(place):
     ({"options": [{"label": "A", "verdict": "best"}] * 6}, "0 to 5"), ({"status": "open"}, "open question"), ({"picture": "out/nothing.png"}, "picture"),
     ({"picture": "README.md"}, "picture"), ({"picture": "out/../README.md"}, "picture"), ({"replaces": "ghost"}, "replaces"), ({"status": "replaced"}, "nothing replaces"),
     ({"id": "other"}, "id")])
-def test_result_rules(place, change, word):
+def test_result_rules(place, change, word, monkeypatch):
+    monkeypatch.setattr(results, "has_pictures", lambda entries: True)
     put(place, result())
     (place / "results" / "hardware" / "r-1.json").write_text(json.dumps({**result(), **change}))
     bad = " ".join(results.check_all()[0]["problems"])
     assert word in bad, bad
+
+
+def test_a_fresh_copy_has_none_of_our_pictures(place):
+    """Our out/ and photos are not on GitHub: there they may be missing, any other picture may not."""
+    put(place, result(picture="out/nothing.png"), result("r-2", picture="fr3/results/nothing.png"),
+        result("r-3", picture="fr3/docs/photos/nothing.jpg"))
+    assert {r["id"]: r["ok"] for r in results.check_all()} == {"r-1": True, "r-2": False, "r-3": True}
 
 
 def test_replacing_keeps_both(place):

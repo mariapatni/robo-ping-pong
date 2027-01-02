@@ -43,6 +43,7 @@ import cv2
 import numpy as np
 
 from fr3.bounce import core
+from fr3.dash import paths
 
 from .ball import BLADE_R, BALL_R, CALIB, Colours, Finder, H, W, load_colours
 
@@ -210,9 +211,9 @@ def lens_from(calib_file: Path, name: str) -> Lens:
 def newest_calibration(cam_id: str) -> Path:
     for f in sorted(CALIB.glob("*.json"), reverse=True):
         d = json.loads(f.read_text())
-        if d.get("kind") == "real" and (d.get("result") or {}).get("pass") and d.get("settings", {}).get("camera_id") == cam_id:
+        if d.get("kind") == "real" and (d.get("result") or {}).get("pass") and d.get("settings", {}).get("camera_id") == cam_id and paths.made_here(d):
             return f
-    raise FileNotFoundError(f"no passing real calibration for camera {cam_id} in fr3/calibration/: calibrate it first")
+    raise FileNotFoundError(f"no passing real calibration for camera {cam_id} made on this computer: calibrate it first")
 
 
 def bounce_geometry() -> core.Geometry:

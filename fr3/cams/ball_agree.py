@@ -40,17 +40,18 @@ from .ball import BALL_R
 OUT = C.ROOT / "out" / "fr3" / "cams" / "ball_agree"
 
 
-def newest_stereo():
-    """{label: record} of the newest two-camera calibration (both files of one session)."""
+def newest_stereo(anyones=False):
+    """{label: record} of the newest two-camera calibration (both files of one session). `anyones`: also one made on
+    another computer, for drawn pictures only, never for a real arm or camera."""
     by = {}
     for f in sorted(paths.CALIBRATION.glob("*.json"), reverse=True):
         r = json.loads(f.read_text())
         st = r.get("stereo")
-        if r.get("kind") == "real" and st:
+        if r.get("kind") == "real" and st and (anyones or paths.made_here(r)):
             by.setdefault(st["session"], {})[r["settings"]["camera"]] = r
             if len(by[st["session"]]) >= 2:
                 return st["session"], by[st["session"]]
-    raise FileNotFoundError("no two-camera calibration in fr3/calibration: run fr3.cams.stereo_calib first")
+    raise FileNotFoundError("no two-camera calibration made on this computer: run fr3.cams.stereo_calib first")
 
 
 def cam_of(rec):

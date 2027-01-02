@@ -832,7 +832,7 @@ def last_camera():
             r = json.loads(f.read_text())
         except (OSError, ValueError):
             continue
-        if r.get("kind") == "real" and "camera_in_base" in r.get("result", {}):
+        if r.get("kind") == "real" and "camera_in_base" in r.get("result", {}) and paths.made_here(r):
             c = r["result"]["camera_in_base"]
             T = np.eye(4)
             T[:3, :3] = Rot.from_quat(c["quat_xyzw"]).as_matrix()

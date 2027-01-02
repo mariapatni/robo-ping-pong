@@ -52,14 +52,13 @@ import numpy as np
 from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation as Rot
 
-from fr3.dash import calib, paths
+from fr3.dash import calib, hardware, paths
 
 from . import calibrate as C
 from .exposure import SWITCH_S
 
 ROOT = C.ROOT
 LABELS = {"elp-a": "Camera A", "elp-b": "Camera B"}
-USUAL = {"elp-a": "0x21000032e45234", "elp-b": "0x24000032e45234"}
 POSES_TOTAL = 24          # poses over both cameras (each pose photographs with both)
 BOTH_FRAC = 0.5           # at most this share of the poses are picked because both cameras see tag 8
 GAP_PASS_MM = 5.0         # median ray gap on held-out poses
@@ -380,7 +379,7 @@ def known_cameras(uids: dict):
         except (OSError, ValueError):
             continue
         res, s = r.get("result") or {}, r.get("settings") or {}
-        if r.get("kind") != "real" or "camera_in_base" not in res:
+        if r.get("kind") != "real" or "camera_in_base" not in res or not paths.made_here(r):
             continue
         lab = s.get("camera") if s.get("camera") in uids else next((k for k, u in uids.items() if u == s.get("camera_id")), None)
         if lab is None or lab in out:
@@ -698,16 +697,17 @@ def _json(o):
 
 
 def present_uids():
-    """{label: unique id} of the cameras plugged in now, as the dashboard names them (ports move ids)."""
+    """{label: unique id} of the cameras plugged in now, as the dashboard names them (ports move ids). No dashboard:
+    asked of the USB bus itself, named the same way."""
     try:
         with urllib.request.urlopen("http://localhost:8800/api/state", timeout=3) as r:
             hw = json.load(r)["hardware"]["cameras"]
         got = {c["id"]: c["uid"] for c in hw if c.get("present") and c.get("uid")}
         if got:
             return got
-    except Exception:  # noqa: BLE001 - the dashboard may be down: fall back to the usual ports
+    except Exception:  # noqa: BLE001 - the dashboard may be down
         pass
-    return dict(USUAL)
+    return hardware.assign(hardware.usb_devices(hardware._sh(["ioreg", "-p", "IOUSB", "-l", "-a"], binary=True)))
 
 
 def load_views(run_dir: Path, corners=None):
